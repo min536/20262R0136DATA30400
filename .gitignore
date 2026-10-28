@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.DS_Store
+data/
+runs/
+dist/
+*.csv
+*.npz
+*.pt
+*.pth
+.env
+.env.*

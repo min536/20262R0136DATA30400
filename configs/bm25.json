@@ -1,0 +1,17 @@
+{
+  "method": "bm25",
+  "seed": 42,
+  "validation_fraction": 0.2,
+  "top_k": 10,
+  "batch_size": 32,
+  "k1": 1.2,
+  "b": 0.75,
+  "preprocessing": {
+    "version": "nfkc-casefold-html-alnum-v1",
+    "catalog_fields": ["title", "store", "features", "description"],
+    "review_aggregation": "concatenate_all_five",
+    "query_term_weighting": "raw_count",
+    "stopwords": false,
+    "stemming": false
+  }
+}
