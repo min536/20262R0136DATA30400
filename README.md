@@ -1,6 +1,6 @@
 # DATA304 final project foundation
 
-This repository implements a fixed, CPU-only BM25 baseline for matching five reviews to one product in a 50,000-product catalog. It provides data validation, a reusable held-out split, deterministic retrieval, local evaluation, prediction CSVs, source snapshots, and reproducibility checks. Dense retrieval and learning-to-rank fine-tuning are future GPU stages; neither is implemented or evaluated here.
+This repository implements a reproducible BM25 baseline and pre-AWS preparation for matching five reviews to one product in a 50,000-product catalog. It includes a CUDA experiment queue for cached BERT dense retrieval, projection ranking, and partial-encoder learning-to-rank fine-tuning. The neural code is exercised with actual tiny BERT training/recovery on CPU and a pinned pretrained BERT CPU forward check. Full-data neural training, CUDA mixed precision/throughput, and AWS execution remain unverified.
 
 The original release files are read-only inputs. No original notebook, PDF, data file, previous assignment, or previously completed run is overwritten. Baseline runtime makes no LLM API calls and does not download models or datasets. Development used Codex assistance; the runtime's zero API-call count does not describe development assistance or establish compliance with the course's separate LLM policy. Review the course policy before academic submission.
 
@@ -63,7 +63,7 @@ All runtime output is aggregate information; prediction artifacts contain IDs on
 
 The generated test CSV has the official columns `query_id,item_id_1,...,item_id_10`. Before actual submission, copy it to the filename containing your own student ID, as required by `studentID_final.csv`, and confirm the assigned Kaggle team/User ID. The baseline output has no actual student ID and has not been uploaded. Local validation results are not Kaggle scores.
 
-The final repository must be named `20262R0136DATA30400`. No remote repository is created by these scripts. The final English report, at most eight pages in the supplied template, must include Kaggle comparisons for BM25, dense retrieval, and learning-to-rank fine-tuning, plus the framework figure, training details, and success/failure analysis. This foundation completes only the BM25 method. Commit history and final submission remain separate actions.
+The final repository must be named `20262R0136DATA30400`. No remote repository is created by these scripts. The final English report, at most eight pages in the supplied template, must include Kaggle comparisons for BM25, dense retrieval, and learning-to-rank fine-tuning, plus the framework figure, training details, and success/failure analysis. Observed full-data scores currently cover BM25 only. Prepared neural code does not count as completed dense/LTR experiments until actual runs and scores exist. Commit history and final submission remain separate actions.
 
 See [the frozen evaluation protocol](docs/PROTOCOL.md) and [the AWS handoff](docs/AWS_HANDOFF.md).
 
@@ -76,3 +76,51 @@ To package source for transfer without any reviews or generated data:
 ```bash
 .venv/bin/python scripts/package_source.py --output dist/final_project_foundation.zip
 ```
+
+## Pre-AWS preparation and experiment queue
+
+See [the November 2 preparation and InThon evidence review](docs/INTHON_TRANSFER_AND_PREAWS_20261102.md) for the actual audit, CPU trials, batching choices and remaining checks. The initial October baseline, source snapshot and CSVs remain intact.
+
+Use a separate neural-check environment and the pinned reference dependencies. The supplied Mac CPU reference lock is not a CUDA wheel bundle; select a compatible CUDA build in the course environment and record its actual package versions.
+
+```bash
+python3.11 -m venv .venv-neural
+.venv-neural/bin/python -m pip install -r requirements-neural.txt
+PYTHONPATH=src .venv-neural/bin/python -m unittest discover -s tests -v
+```
+
+The following CPU steps have already run locally. They create new directories and must not overwrite existing preparation:
+
+```bash
+PYTHONPATH=src .venv/bin/python -m reviewmatch.preparation --data-dir ../project_release --baseline runs/bm25_baseline_20261028 --output prepared/NEW_PREPARATION
+PYTHONPATH=src .venv-neural/bin/python -m reviewmatch.token_cache stage-model --output caches/NEW_BERT
+PYTHONPATH=src .venv-neural/bin/python -m reviewmatch.token_cache build --data-dir ../project_release --model-dir caches/NEW_BERT --output prepared/NEW_TOKENS
+```
+
+Local prepared inputs are `prepared/preaws_20261102_ready`, `prepared/tokens_20261102_clean` and `caches/bert_base_86b5e093`. Token caches are private, reversible review-derived data. They are excluded from Git and public source archives. Staged original BERT assets have a fixed Hub revision and individual checksums; reviews are never sent to the Hub.
+
+Inspect the schedule without starting a GPU workload:
+
+```bash
+PYTHON_BIN=.venv-neural/bin/python bash scripts/run_aws_queue.sh --dry-run
+```
+
+On the assigned AWS CUDA environment, after transferring and checking inputs:
+
+```bash
+PYTHON_BIN=python bash scripts/run_aws_queue.sh --prepared ../aws_inputs/preparation --tokens ../aws_inputs/tokens --model-dir ../aws_inputs/model --output runs/aws_core
+```
+
+Core: one balanced-five-review 128-token encoding pass yields mean and CLS embeddings; two projection-learning rates reuse those features; a two-last-layer BERT contrastive ranking trial fine-tunes actual encoder parameters. Optional `--include-optional` adds concatenation-head 128, balanced 256, and four-last-layer fine-tuning. Same tokenized catalog inputs share feature caches across review-packing variants. Fine-tuned query encoding skips the 16,000 training-only queries.
+
+Length-sorted batches obey padded-token and row caps, with dynamic padding and inference OOM splitting. Training starts at 32 examples per optimizer update. A pre-step OOM halves the microbatch, clears partial gradients, restores RNG and retries before any optimizer update; the actual microbatch and changed in-batch-negative scope are recorded. This is not a claim that accumulation reproduces a full-batch contrastive loss. Hardware-optimal batch size remains a CUDA measurement.
+
+The queue locks its output, binds inputs/config/code, skips hash-verified completed stages, checkpoints training model/optimizer/scheduler/AMP/RNG/cursor, and resumes embedding shards. Its default wall-clock session budget is two hours with ten minutes reserved; this is a configurable session cap, not observed remaining AWS credit. Resume retains the original deadline. `--new-session` explicitly records another budgeted session while reusing completed artifacts.
+
+After GPU results exist, generate test predictions on CPU without keeping AWS running:
+
+```bash
+PYTHONPATH=src .venv-neural/bin/python -m reviewmatch.export_predictions --queue-dir runs/aws_core --prepared ../aws_inputs/preparation --method balanced128_mean --output runs/SELECTED_test.csv
+```
+
+Select the method using the frozen development protocol. Optional `--bm25-weight 0.5` applies declared reciprocal-rank fusion; do not describe a DEV-selected weight as independent confirmation. Final CSV naming and actual Kaggle submission remain separate.

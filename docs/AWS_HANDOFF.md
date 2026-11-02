@@ -2,7 +2,7 @@
 
 ## Scope and current state
 
-The preparation scripts never start or stop an AWS instance, use cloud credentials, or contact AWS. CPU BM25 is implemented. Dense retrieval and learning-to-rank fine-tuning are still future work; a CUDA preflight is not evidence that those stages ran. No pretrained model has been downloaded, approved, or selected here.
+The preparation scripts never start or stop an AWS instance, use cloud credentials, or contact AWS. BM25 is fully exercised on the supplied data. Dense retrieval, cached projection and partial-encoder ranking code are now prepared, with synthetic CPU training/resume tests. Actual CUDA/AWS execution remains pending. Original BERT base revision `86b5e0934494bd15c9632b12f734a8a67f723594` is staged locally with model-card provenance and individual asset hashes; no InThon weights or data are reused.
 
 The saved course guide specifies SageMaker notebook `ml.g6.2xlarge`, NVIDIA L4 24GB, 32GB RAM, and 50GB disk, in `us-east-1`. These are documented specifications, not freshly observed instance state or remaining budget. Follow the course account's own notebook restrictions. Do not create a notebook, change instance type, or access another student's instance.
 
@@ -31,6 +31,8 @@ Run the preflight with the active `conda_pytorch` interpreter. It uses the stand
 For CPU-only baseline reproduction on AWS, create a separate Python 3.11 CPU environment with `scripts/setup_cpu.sh`, then run the same baseline and verification commands with the transferred data path. Use the frozen `split.json` from the verified baseline for future learned methods. Data/config/source hashes must match the corresponding snapshot.
 
 ## Future GPU implementation acceptance
+
+The implementation below now exists in `reviewmatch.aws_queue` and `reviewmatch.neural`; these are acceptance conditions for the first real GPU run, not a claim it already passed. See the November 2 report and README for code/inputs/schedule.
 
 - Dense retrieval must encode reviews and the complete catalog with a verified model/revision, record pooling/normalization/truncation, and evaluate Recall@10 on the frozen holdout.
 - Learning-to-rank must actually train/fine-tune a matching/ranking objective with labeled training pairs. An untrained reranking score alone does not establish that experiment. Negative sampling must not consume held-out labels.

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "model_id": "google-bert/bert-base-uncased",
+  "revision": "86b5e0934494bd15c9632b12f734a8a67f723594",
+  "seed": 42,
+  "max_session_seconds": 7200,
+  "reserve_seconds": 600,
+  "inference": {"token_budget": 8192, "max_batch_size": 128, "pad_multiple": 8, "shard_rows": 2048},
+  "dense_variants": [
+    {"id": "balanced128", "max_length": 128, "review_mode": "balanced5", "tier": "core"},
+    {"id": "concat128", "max_length": 128, "review_mode": "concat_head", "tier": "optional"},
+    {"id": "balanced256", "max_length": 256, "review_mode": "balanced5", "tier": "optional"}
+  ],
+  "projection_trials": [
+    {"id": "projection_lr001", "learning_rate": 0.001, "steps": 400, "batch_size": 256, "temperature": 0.07},
+    {"id": "projection_lr0003", "learning_rate": 0.0003, "steps": 400, "batch_size": 256, "temperature": 0.07}
+  ],
+  "finetune_trials": [
+    {"id": "bert_top2", "tier": "core", "learning_rate": 0.00002, "epochs": 2, "microbatch": 32, "accumulation": 1, "temperature": 0.07, "unfreeze_last_layers": 2, "hard_negatives": 1},
+    {"id": "bert_top4", "tier": "optional", "learning_rate": 0.00002, "epochs": 2, "microbatch": 32, "accumulation": 1, "temperature": 0.07, "unfreeze_last_layers": 4, "hard_negatives": 1}
+  ],
+  "selection": {"metric": "recall_at_10", "split_role": "reused_selection_dev", "fusion_weights": [0.25, 0.5, 0.75], "rrf_constant": 60}
+}

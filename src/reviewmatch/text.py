@@ -10,6 +10,13 @@ _TAGS = re.compile(r"<[^>]*>")
 _TOKENS = re.compile(r"[^\W_]+", re.UNICODE)
 
 
+def clean_for_encoder(text: str) -> str:
+    if not isinstance(text, str):
+        raise TypeError("Text must be a string")
+    text = _VIDEO.sub(" ", html.unescape(text))
+    return unicodedata.normalize("NFKC", _TAGS.sub(" ", text))
+
+
 def tokenize(text: str) -> list[str]:
     if not isinstance(text, str):
         raise TypeError("Text must be a string")

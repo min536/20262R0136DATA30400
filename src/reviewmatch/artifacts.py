@@ -37,15 +37,15 @@ def source_fingerprint():
         for path in sorted((PROJECT_ROOT / folder).rglob("*")):
             if path.suffix in extensions and "__pycache__" not in path.parts:
                 files[path.relative_to(PROJECT_ROOT).as_posix()] = sha256_file(path)
-    for name in ("pyproject.toml", "requirements-cpu.txt"):
-        files[name] = sha256_file(PROJECT_ROOT / name)
+    for path in [PROJECT_ROOT / "pyproject.toml", *sorted(PROJECT_ROOT.glob("requirements-*.txt"))]:
+        files[path.name] = sha256_file(path)
     digest = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
     return {"sha256": digest, "files": files}
 
 
 def environment_snapshot():
     versions = {}
-    for package in ("numpy", "scipy", "torch"):
+    for package in ("numpy", "scipy", "torch", "transformers", "tokenizers", "huggingface-hub", "safetensors"):
         try:
             versions[package] = importlib.metadata.version(package)
         except importlib.metadata.PackageNotFoundError:

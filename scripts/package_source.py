@@ -12,7 +12,8 @@ def main():
     files = []
     for folder in ("src", "scripts", "configs", "tests", "docs"):
         files.extend(path for path in (root / folder).rglob("*") if path.is_file() and "__pycache__" not in path.parts and path.suffix in {".py", ".sh", ".json", ".md"})
-    files.extend(root / name for name in ("README.md", "pyproject.toml", "requirements-cpu.txt", ".gitignore"))
+    files.extend(root / name for name in ("README.md", "pyproject.toml", ".gitignore"))
+    files.extend(root.glob("requirements-*.txt"))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(args.output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(files):
