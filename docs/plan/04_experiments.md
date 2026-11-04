@@ -8,6 +8,7 @@
 | ID | 방법 | 상태 | 실행 |
 |---|---|---|---|
 | A1 | BM25 (메타데이터 4필드, 리뷰 5개 연결) | 원래 기준선 18.20%, 추가 DEV 최선 19.825%, Kaggle 미제출 | `scripts/run_bm25.sh`, `scripts/verify_cpu_trials.py` |
+| S1 | **BM25F + binary 질의 (Stage 1 확정, B7 완료)** | DEV R@10 51.40%, R@200 87.725%, Kaggle 미제출 | `scripts/run_stage1_lexical.sh --plan configs/stage1_lexical_v3.json` |
 | A2 | Dense retrieval: 고정 BERT, balanced5·128토큰, mean / CLS pooling | 코드 준비 | `scripts/run_aws_queue.sh` (core) |
 | A2' | Dense + projection head (lr 1e-3, 3e-4, 대조 학습) | 코드 준비 | 같은 큐 |
 | A3 | LTR fine-tuning: BERT 마지막 2층 해제, in-batch + 하드 네거티브 1, 대조 손실 | 코드 준비 | 같은 큐 (bert_top2) |

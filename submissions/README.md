@@ -6,6 +6,7 @@ CSV 파일 자체는 `.gitignore`(`*.csv`)로 커밋되지 않는다. 여기에�
 | 제출 일시 (KST) | 방법 ID | 원본 CSV 경로 | SHA-256 | Public R@10 | 상태 | 비고 |
 |---|---|---|---|---:|---|---|
 | | A1 BM25 | `runs/bm25_baseline_20261028/test_predictions.csv` | `5fc9e99a370c05da784c60302e2e2b3e5b5d4d3f77f65be8d790777c4ca6a95c` | | 미제출 | 원래 k1=1.2/b=0.75, 공식 학번 파일명으로 복사 전 |
+| | S1 BM25F (Stage 1 확정) | `runs/stage1_lexical_v3_20261104/test_predictions.csv` | `fa4ae798b6513f5c7de80077f8be27f3c54ee39871bf2c3c76d3321e0e092ffd` | | 미제출 | DEV R@10 51.40%. 보고서 BM25 필수 행 후보. 학번 파일명으로 복사 전 |
 | | A2 Dense | | | | 미제출 | |
 | | A3 LTR | | | | 미제출 | |
 

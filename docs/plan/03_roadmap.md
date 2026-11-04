@@ -35,6 +35,7 @@
 - 실험: 기존 4설정에 title 등 필드 가중(B7). CPU만 사용.
 - 판단: DEV 최선 BM25를 보고서 필수 행이자 이후 융합·hard negative의 어휘 기준으로 고정한다.
 - 남길 결론: 어휘 한계(R@10, R@100)와 실패 구간(`data-error-slices`).
+- **2026-11-04 결과 (완료):** BM25F + binary 질의로 DEV R@10 18.20% → **51.40%**, R@100 81.3%, R@200 87.7% (`runs/stage1_lexical_v3_20261104`). 이 설정을 어휘 기준(필수 BM25 행·융합·hard negative·후보 top-200)으로 고정한다. 정답의 다수가 11–200위에 있어 3단계 진단에서는 순위 병목 쪽 가능성이 크다. 기존 AWS 묶음의 hard negative·top100은 원래 BM25 기준이므로, 2단계에서 그대로 쓸지 새 후보로 다시 만들지 결정이 필요하다. 상세는 [실험 기록](../../experiments/results_log.md).
 
 ## 2. 의미 표현은 학습 없이 충분한가 — dense: 동결 → projection → LTR
 

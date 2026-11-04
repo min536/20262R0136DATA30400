@@ -43,6 +43,22 @@ The fixed baseline uses `configs/bm25.json`: seed 42, nominal 20% category-strat
 
 Four metadata fields are concatenated with equal treatment. All five review texts form the query. Tokenization performs HTML unescaping/tag removal, VIDEOID marker removal, Unicode NFKC normalization, case folding, and alphanumeric token extraction. Hyphens separate tokens. There is no stopword list or stemming. Query word repetitions contribute their raw count. BM25 uses positive smoothed IDF `log(1 + (N - df + 0.5)/(df + 0.5))`; ties are broken by product ID ascending.
 
+## Stage 1 lexical study
+
+The first research-flow stage compares field-weighted BM25 and BM25F settings against the frozen baseline. The grid and selection rule are preregistered in `configs/stage1_lexical.json`; selection uses the 16,000 training-partition queries and the DEV is evaluated once afterwards. It runs on CPU in a new output directory:
+
+```bash
+bash scripts/run_stage1_lexical.sh --data-dir ../project_release --baseline runs/bm25_baseline_20261028 --previous-trials prepared/preaws_20261102_ready/cpu_trials.json --plan configs/stage1_lexical.json --output runs/NEW_STAGE1 --workers 4
+```
+
+The run first reproduces the frozen baseline index and validation CSV exactly, then writes the setting table, DEV comparison with paired bootstrap intervals, error slices, validation/test CSVs and top-200 candidates. Aggregate results are in [the experiment log](experiments/results_log.md).
+
+The final lexical setting comes from the second boundary extension. Reproduce it with `--plan configs/stage1_lexical_v3.json` (about 4 minutes on 4 CPU workers; the v1 and v2 plans take about 34 and 15 minutes). Write aggregate-only evidence with:
+
+```bash
+.venv/bin/python scripts/build_stage1_evidence.py --run runs/NEW_STAGE1 --output experiments/evidence/NEW_STAGE1.json
+```
+
 ## Outputs
 
 | Artifact within the run directory | Purpose |

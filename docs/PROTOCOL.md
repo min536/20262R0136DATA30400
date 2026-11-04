@@ -32,4 +32,14 @@ The initial baseline remains immutable. Four later BM25 settings were evaluated 
 
 The original top100 candidate recall is 0.47275 on this DEV. Reranking only that pool cannot recover omitted gold items. A later restricted-candidate experiment must report its candidate generator and recall ceiling alongside final Recall@10. Full-catalog dense retrieval and a BM25/dense union have different candidate coverage.
 
+## Stage 1 lexical selection (November 4)
+
+The research-flow Stage 1 study asks how far lexical matching goes. Its grid, selection rule and DEV roles were fixed in `configs/stage1_lexical.json` before any result was seen. Settings vary field weights (title, store, description), joint versus per-field (BM25F) length normalization, `k1`, `b`, and how the five reviews weight query terms (raw counts, once per review mentioning the term, or once per query).
+
+BM25 fits no parameters to labels, so the setting is selected by Recall@10 on the 16,000 training-partition queries of the frozen split, with hits@100 and then grid order breaking ties. The 4,000-query DEV is evaluated once after selection for five predeclared roles: the frozen baseline, the November 2 DEV best, the selected setting, and two ablations isolating the field and query/saturation changes. DEV remains a reused set, so its Stage 1 numbers are not independent confirmation. Paired bootstrap intervals compare DEV hit vectors.
+
+The runner first reproduces the frozen baseline: its own unit-weight joint index must equal the saved index exactly, and the saved validation CSV must be regenerated row for row. All candidates remain the full 50,000-product catalog; training products are not excluded from test candidates. The selected setting exports top-200 candidates for training, DEV and test queries for later stages; these are local review-derived artifacts and are not committed.
+
+Two boundary extensions followed because the selected values sat on grid edges: `configs/stage1_lexical_v2.json` (written after v1 results) and `configs/stage1_lexical_v3.json` (written after v2 results). Each was fixed before its own results, selected on the same 16,000 training-partition queries, and evaluated the reused DEV once more. They are post-hoc extensions, not part of the original preregistration. The final lexical setting is the v3 selection (`field_t5_s3_f0.5_d0.25_k9_b1_binary`, DEV Recall@10 0.514).
+
 If later experiments reserve additional confirmation data, fix and version its membership and role before fitting or selection. Preserve the existing DEV evidence and explicitly report any change in training exposure. No separate confirmation result currently exists.

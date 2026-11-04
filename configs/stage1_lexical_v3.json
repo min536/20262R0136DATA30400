@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "stage": "1_lexical_limits_v3",
+  "hypotheses": {
+    "H1_fields": "v2 selected features 0.5 (grid minimum, +941 training hits over 1.0) and store 2 (grid maximum). v3 extends features downward and store upward with the other v2 choices fixed.",
+    "H2_normalization": "Kept from v2: per-field normalization with b at its upper limit 1.0.",
+    "H3_five_reviews": "Kept from v2: binary query counts; k1 6 and 9 were within 2 training hits, so both are carried."
+  },
+  "selection": {
+    "set": "train_query_ids of the frozen split (16,000 queries); BM25 fits no parameters to labels",
+    "metric": "hits_at_10",
+    "ties": [
+      "hits_at_100",
+      "grid_order"
+    ],
+    "scope": "post-hoc boundary check written after v2 results (runs/stage1_lexical_v2_20261104) and before any v3 result; best over v3 phase 1 and phase 2 only"
+  },
+  "phase1": {
+    "fixed": {
+      "k1": 6.0,
+      "b": 1.0,
+      "query_mode": "binary"
+    },
+    "normalization": [
+      "field"
+    ],
+    "title": [
+      5
+    ],
+    "description": [
+      0.25
+    ],
+    "store": [
+      2,
+      3
+    ],
+    "features": [
+      0.5,
+      0.25,
+      0.1
+    ]
+  },
+  "phase2": {
+    "carry_top_field_settings": 2,
+    "include_baseline_fields": false,
+    "k1": [
+      6.0,
+      9.0
+    ],
+    "b": [
+      1.0
+    ],
+    "query_mode": [
+      "binary"
+    ]
+  },
+  "dev_evaluation": {
+    "role": "reused selection DEV (4,000 queries); evaluated by 2026-11-02 trials and Stage 1 v1/v2; v3 evaluates it once after selection; not an independent confirmation",
+    "settings": [
+      "A1_baseline",
+      "A1_previous_dev_best",
+      "S1_selected",
+      "S1_fields_only",
+      "S1_query_and_saturation_only"
+    ]
+  },
+  "bootstrap": {
+    "resamples": 10000,
+    "seed": 42,
+    "reference": "A1_baseline"
+  },
+  "export": {
+    "top_k": 200,
+    "query_sets": [
+      "train",
+      "validation",
+      "test"
+    ]
+  }
+}
