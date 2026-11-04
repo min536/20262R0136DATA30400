@@ -12,6 +12,14 @@
 | 토큰 캐시·BERT 자산 사전 준비 (CPU) | `prepared/tokens_20261102_clean`, `caches/bert_base_86b5e093` |
 | tiny BERT CPU 학습·재개 테스트 | `tests/test_neural_preparation.py` |
 | GitHub private 저장소 생성·push | `min536/20262R0136DATA30400` |
+| BM25 4설정 재실행·CSV 저장·별도 hit 계산 | `runs/preaws_20261102/cpu_trials_verified/verification.json` |
+| 전체 데이터 중복·길이·대응 교란 감사 | `docs/INTHON_TRANSFER_AND_PREAWS_20261102.md` |
+| BM25 top100·학습 16,000 positive/hard-negative 쌍 | `prepared/preaws_20261102_ready` |
+| 신경 환경 60/60, CPU 전용 51 통과·9 선택 의존성 skip | 11/02 로컬 로그, `experiments/evidence/preaws_20261102.json` |
+| 포장 소스를 공백·# 경로에 풀어 테스트 60개 통과 | `runs/preaws_20261102/relocated_source_tests.log` |
+| 고정 원본 BERT CPU 2행 forward, 768차원 유한 출력 | `runs/preaws_20261102/model_smoke_clean.json` |
+| SHA 검증한 소스 ZIP·비공개 AWS 입력 묶음 | [합의·인계 기록](08_decisions_and_handoff.md) |
+| Python·NumPy·PyTorch·CUDA 시드 고정 구현 | `src/reviewmatch/artifacts.py::seed_everything`, seed 42 |
 
 ## BM25 로컬 검증 결과 (Kaggle 점수 아님)
 
@@ -22,17 +30,19 @@
 | **Recall@10** | **18.20%** |
 | MRR@10 | 0.0840 |
 
+추가 4설정 중 같은 재사용 DEV에서 가장 높은 값은 `k1=1.8, b=0.75`의 **19.825% (793/4,000)**다. 원래 18.20% 기준선과 제출 CSV는 보존했다. 독립 확인·Kaggle 결과가 아니며 현재 GPU 큐의 BM25 후보는 원래 기준선에서 준비한 것이다. 전체 비교는 [실험 기록](../../experiments/results_log.md)에 있다.
+
 ## 미완료
 
 - [ ] AWS GPU에서 전체 데이터 dense retrieval 실행
 - [ ] AWS GPU에서 LTR fine-tuning 실행 (bert_top2)
 - [ ] Kaggle 제출 0회. 세 방법의 리더보드 점수 없음
-- [ ] 학번·Kaggle 팀 이름(User ID) 확인
+- [ ] 최종 프로젝트용 학번·Kaggle 팀 이름(User ID) 재확인 (이전 과제 배정으로 대체하지 않음)
 - [ ] 최종 결과를 한 번에 재현하는 단일 `.sh`
 - [ ] 학습 모델·캐시 외부 다운로드 링크
-- [ ] 최종 코드의 시드 4줄 명시 여부 확인
+- [ ] 최종 GPU 실행에서 시드·결정성 설정 적용과 환경 기록 확인 (구현은 완료)
 - [ ] 영문 보고서 (0%)
-- [ ] 커밋 10개 이상 (현재 초기 2개 + 이번 정리분)
+- [ ] 의미 있는 커밋 10개 이상 (이번 대조 시작 시 main 5개; 현재 수는 `git rev-list --count HEAD`)
 - [ ] 개발 과정 Codex 사용이 LLM 정책에 맞는지 검토
 
 ## 검증되지 않은 것
@@ -40,3 +50,7 @@
 - 전체 데이터 신경망 학습, CUDA mixed precision·처리량, 실제 AWS 실행
 - RTX PRO 6000 사용 가능 여부 (선택 자원, 미확인)
 - 남은 AWS 사용 시간 (수업 접근 종료 2026-12-19 23:59 KST)
+
+GPU 큐의 기본 2시간/10분 예비는 운영 설정이며 총 실험 예산·Kaggle 추론 제한이 아니다. 더 깊은 모델·넓은 파인튜닝·선택적 PRO 6000을 성능 기준으로 검토할 수 있다. [11월 2일 합의](08_decisions_and_handoff.md)를 유지한다.
+
+이 문서의 테스트·재현·신경망 결과는 날짜가 표시된 기존 로컬 증거다. 이번 문서 대조를 새 CUDA 실행이나 전체 학습으로 기록하지 않는다.

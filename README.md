@@ -63,11 +63,17 @@ All runtime output is aggregate information; prediction artifacts contain IDs on
 
 The generated test CSV has the official columns `query_id,item_id_1,...,item_id_10`. Before actual submission, copy it to the filename containing your own student ID, as required by `studentID_final.csv`, and confirm the assigned Kaggle team/User ID. The baseline output has no actual student ID and has not been uploaded. Local validation results are not Kaggle scores.
 
-The final repository must be named `20262R0136DATA30400`. No remote repository is created by these scripts. The final English report, at most eight pages in the supplied template, must include Kaggle comparisons for BM25, dense retrieval, and learning-to-rank fine-tuning, plus the framework figure, training details, and success/failure analysis. Observed full-data scores currently cover BM25 only. Prepared neural code does not count as completed dense/LTR experiments until actual runs and scores exist. Commit history and final submission remain separate actions.
+The repository is now hosted privately at [min536/20262R0136DATA30400](https://github.com/min536/20262R0136DATA30400), checked on November 4. These scripts do not create or publish a remote repository. The final English report, at most eight pages in the supplied template, must include Kaggle comparisons for BM25, dense retrieval, and learning-to-rank fine-tuning, plus the framework figure, training details, and success/failure analysis. Observed full-data scores currently cover BM25 only. Prepared neural code does not count as completed dense/LTR experiments until actual runs and scores exist. Commit history and final submission remain separate actions.
 
 See [the frozen evaluation protocol](docs/PROTOCOL.md) and [the AWS handoff](docs/AWS_HANDOFF.md).
 
 Work plan, requirements checklist and status: [docs/plan/](docs/plan/README.md). Experiment numbers go in `experiments/results_log.md`, Kaggle submission records in `submissions/README.md`, and the report draft in `report/`.
+
+Start a handoff with [the agreed decisions and transfer inventory](docs/plan/08_decisions_and_handoff.md). The November 2 agreement prioritizes validation performance without imposing a Kaggle grading-time model inference deadline or VRAM cap, because the provided assignment submits predictions as CSV. Deeper models and broader fine-tuning may be compared; a possible RTX PRO 6000 is unverified. Actual compute costs, device capacity and reproducibility still need measurement. The two-hour queue cap is a default session budget.
+
+[Shareable CPU evidence](experiments/evidence/preaws_20261102.json) records the original 18.20% BM25 Recall@10 and four reused-DEV trials, whose highest value is 19.825%. It also records historical test counts and artifact hashes. These are local observations, with no Kaggle score or GPU run. The private token/model inputs and detailed local logs are excluded from this clone; final large-artifact download links and the selected end-to-end reproduction script remain pending.
+
+Seed handling is implemented centrally in `reviewmatch.artifacts.seed_everything(42)` and called by the BM25, queue and training paths: `random.seed`, `np.random.seed`, `torch.manual_seed` and `torch.cuda.manual_seed_all`. GPU determinism and the actual CUDA environment still require the first device check.
 
 ## Small synthetic checks
 

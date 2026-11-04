@@ -25,3 +25,11 @@ Record local scores and actual Kaggle scores separately. Later methods must use 
 Every run is immutable and has a complete source snapshot, data/config hashes, environment versions, seeds, ID split, index and prediction checksums, local metrics, and state. A failed stage is recorded without saving raw errors or review contents. Start a fresh run after changing a setting. `verify --recompute` checks the actual saved index in a new process and regenerates both CSVs. It is a CPU baseline reproduction check, not evidence of GPU execution, Kaggle acceptance, or leaderboard performance.
 
 The tests use independent scalar calculations and synthetic datasets for BM25 and end-to-end contracts. No additional tuning experiment is required to establish the initial foundation.
+
+## Subsequent DEV comparisons (November 2)
+
+The initial baseline remains immutable. Four later BM25 settings were evaluated on the same 4,000-query selection DEV and independently recomputed with saved CSVs and hit counts. Their Recall@10 values are 0.182, 0.19825, 0.11375 and 0.12125; see [the experiment log](../experiments/results_log.md). A fresh process verifies computation, not statistical independence of this reused DEV. The precomputed top100 and training hard negatives still use the original BM25 setting.
+
+The original top100 candidate recall is 0.47275 on this DEV. Reranking only that pool cannot recover omitted gold items. A later restricted-candidate experiment must report its candidate generator and recall ceiling alongside final Recall@10. Full-catalog dense retrieval and a BM25/dense union have different candidate coverage.
+
+If later experiments reserve additional confirmation data, fix and version its membership and role before fitting or selection. Preserve the existing DEV evidence and explicitly report any change in training exposure. No separate confirmation result currently exists.

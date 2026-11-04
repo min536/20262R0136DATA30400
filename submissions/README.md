@@ -5,8 +5,10 @@ CSV 파일 자체는 `.gitignore`(`*.csv`)로 커밋되지 않는다. 여기에�
 
 | 제출 일시 (KST) | 방법 ID | 원본 CSV 경로 | SHA-256 | Public R@10 | 상태 | 비고 |
 |---|---|---|---|---:|---|---|
-| | A1 BM25 | `runs/bm25_baseline_20261028/test_predictions.csv` | | | 미제출 | |
+| | A1 BM25 | `runs/bm25_baseline_20261028/test_predictions.csv` | `5fc9e99a370c05da784c60302e2e2b3e5b5d4d3f77f65be8d790777c4ca6a95c` | | 미제출 | 원래 k1=1.2/b=0.75, 공식 학번 파일명으로 복사 전 |
 | | A2 Dense | | | | 미제출 | |
 | | A3 LTR | | | | 미제출 | |
 
-상태는 직접 Kaggle에서 확인한 `Complete` 여부만 적는다.
+상태는 직접 Kaggle에서 확인한 `Complete` 여부만 적는다. 로컬 CSV 생성/검증과 실제 접수는 구분한다. 11월 2일 DEV 최고 19.825% 설정의 최종 test CSV가 준비됐다는 뜻도 아니다.
+
+학번은 최종 제출 때 확인하고, 이전 과제에서 쓴 User ID를 final 프로젝트 배정으로 자동 재사용하지 않는다. Kaggle receipt/제출 시각/파일 SHA/관측된 점수를 함께 기록한다. Public 점수와 최종 private 채점을 구분한다.

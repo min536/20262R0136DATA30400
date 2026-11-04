@@ -10,8 +10,8 @@ The saved course guide specifies SageMaker notebook `ml.g6.2xlarge`, NVIDIA L4 2
 
 1. Retain the official release ZIP and verify source integrity. Keep reviews/data out of Git and LLM logs.
 2. Run the CPU tests and baseline verification. Preserve its source snapshot, frozen split, index, predictions, local metrics, and hashes.
-3. Transfer the code-only archive, the existing official data through the approved course workflow, and the completed baseline run. Do not include local environments or credentials.
-4. Choose a pretrained model only after verifying it was not fine-tuned on Amazon product data, as required by the course. Save model identity, exact revision, provenance evidence, and intended token limits before any download/training. No model compatibility or training-memory fit is claimed by this CPU foundation.
+3. Use the current Git checkout for source/docs and the private prepared-input bundle listed in [the transfer inventory](plan/08_decisions_and_handoff.md). The existing November 2 source ZIP is a historical snapshot. The prepared queue can run with `aws_inputs/{preparation,tokens,model}` without rereading raw JSON; retain the official data and baseline run for regeneration and full reproduction. Transfer private inputs only through the approved course workflow. Do not include local environments or credentials.
+4. The pinned original BERT is already staged and its CPU forward has been checked. Verify any additional pretrained model was not fine-tuned on Amazon product data, as required by the course, and save identity, exact revision, provenance and token limits before download/training. Training-memory fit on the actual GPU remains unverified.
 5. Start only the assigned course notebook when GPU work is requested, use `conda_pytorch`, and record actual Python/PyTorch/CUDA versions before changing packages. The CPU `.venv` has no PyTorch and is separate from this GPU environment.
 
 ## Persistent locations and read-only preflight
