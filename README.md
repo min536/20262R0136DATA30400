@@ -67,6 +67,8 @@ The final repository must be named `20262R0136DATA30400`. No remote repository i
 
 See [the frozen evaluation protocol](docs/PROTOCOL.md) and [the AWS handoff](docs/AWS_HANDOFF.md).
 
+Work plan, requirements checklist and status: [docs/plan/](docs/plan/README.md). Experiment numbers go in `experiments/results_log.md`, Kaggle submission records in `submissions/README.md`, and the report draft in `report/`.
+
 ## Small synthetic checks
 
 The test suite uses synthetic text and item IDs. The CLI's `--allow-small-data` option is only for these fixtures; every such run records that official size checks were disabled. Normal runs enforce the official counts.
