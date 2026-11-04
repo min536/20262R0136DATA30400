@@ -41,3 +41,23 @@ The implementation below now exists in `reviewmatch.aws_queue` and `reviewmatch.
 ## End of a GPU session
 
 Save artifacts and checkpoints, back up required outputs, stop the assigned notebook through the course console, and confirm `Stopped`. Closing a tab is insufficient. The course guide's approximate GPU allowance is not a verified remaining balance. Back up outputs before the documented course access end, 2026-12-19 23:59 KST.
+
+
+## Additional resource and skill options (2026-11-02)
+
+The user permits considering greater model depth if the current coursework rules and compute budget allow it, and notes that an RTX PRO 6000 may become available when needed. This is an optional resource lead, not a confirmed allocation or an instruction to connect, start training, change hardware, or replace the course AWS baseline. Current availability and access have not been checked.
+
+The current original BERT has 12 encoder layers. The existing top2/top4 trials unfreeze the last two/four existing layers; they do not create two/four-layer encoders or add new layers. Deeper trainable heads, unfreezing more encoder layers, or a genuinely deeper architecture are distinct later comparisons. Evaluate their Recall@10 and measured full-step cost on the same frozen development protocol before selecting them. No depth expansion was implemented in response to this note.
+
+All ten project-local InThon skill entry points were found. Relevant reusable procedures from inthon-experiment, inthon-error-slices, inthon-run-ops and inthon-submit were read. Use current-course metrics, data restrictions, environment and authorization; do not import InThon competition schedules, model/data allowlists or GPU operating rules. The original skill files remain at their existing project-local paths, unchanged.
+
+Competition hardware rules and Kaggle Notebook service quota are different questions. Kaggle's official efficient-GPU-usage documentation describes a weekly quota, so Notebook compute must not be assumed unlimited: https://www.kaggle.com/docs/efficient-gpu-usage . Confirm any current course/competition hardware restrictions before changing the execution device.
+
+
+## Agreed planning assumption: CSV grading has no model runtime/VRAM cap (2026-11-02)
+
+The user explicitly agreed to prepare this final project on the basis that Kaggle grades the submitted prediction CSV and does not run our model. Do not impose a Kaggle grading-time inference deadline or GPU-memory ceiling on candidate selection. This follows the currently provided final-project submission instructions; retain any later explicit course rule changes if announced. Do not import InThon's T4/16GB or inference-time restrictions into this project.
+
+Consider deeper trainable heads, a deeper architecture, and broader encoder fine-tuning when justified by validation Recall@10. An RTX PRO 6000 remains an optional possible resource; its current availability and access are unverified. Actual device memory, available hours, monetary budget, Kaggle Notebook quotas and TA reproducibility remain real, separate operational constraints. Continue to minimize AWS time through batching and cache reuse.
+
+The current queue's two-hour session cap/ten-minute reserve are configurable safety and scheduling settings, not a Kaggle inference deadline or a user-imposed total training budget. Set an explicit suitable experiment budget when a larger run is actually planned. This record changes planning assumptions only; it does not start training, connect to a device, alter experiment configuration, or replace the sealed transfer bundles.
