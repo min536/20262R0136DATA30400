@@ -20,6 +20,7 @@
 | 고정 원본 BERT CPU 2행 forward, 768차원 유한 출력 | `runs/preaws_20261102/model_smoke_clean.json` |
 | SHA 검증한 소스 ZIP·비공개 AWS 입력 묶음 | [합의·인계 기록](08_decisions_and_handoff.md) |
 | Python·NumPy·PyTorch·CUDA 시드 고정 구현 | `src/reviewmatch/artifacts.py::seed_everything`, seed 42 |
+| 카탈로그 구성 집계 (2026-11-04): train 20,000 질의 = 서로 다른 상품 20,000개, 모두 카탈로그에 포함, 나머지 30,000개 | 이번 대화의 로컬 집계(개수만 출력). 활용은 TA 확인 전 보류, [연구 흐름](03_roadmap.md) 별도 트랙 |
 
 ## BM25 로컬 검증 결과 (Kaggle 점수 아님)
 
@@ -44,6 +45,7 @@
 - [ ] 영문 보고서 (0%)
 - [ ] 의미 있는 커밋 10개 이상 (이번 대조 시작 시 main 5개; 현재 수는 `git rev-list --count HEAD`)
 - [ ] 개발 과정 Codex 사용이 LLM 정책에 맞는지 검토
+- [ ] TA 확인: test 후보에서 train 정답 상품 제외 허용 여부 (개발 보조 정책 문의와 함께)
 
 ## 검증되지 않은 것
 

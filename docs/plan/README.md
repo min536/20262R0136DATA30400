@@ -9,7 +9,7 @@
 |---|---|
 | [01_requirements.md](01_requirements.md) | 과제 원문 요구사항 정리 |
 | [02_current_status.md](02_current_status.md) | 현재 완료/미완료 상태 |
-| [03_roadmap.md](03_roadmap.md) | 우선순위별 할 일과 일정 |
+| [03_roadmap.md](03_roadmap.md) | 연구 흐름: 단계별 질문·분기·남길 결론 |
 | [04_experiments.md](04_experiments.md) | 실험 계획 (BM25 / dense / LTR / 개선 후보) |
 | [05_submission_checklist.md](05_submission_checklist.md) | Kaggle·GitHub·LMS 제출 체크리스트 |
 | [06_report_outline.md](06_report_outline.md) | 영문 보고서 구성안 |
