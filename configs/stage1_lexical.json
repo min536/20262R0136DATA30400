@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "stage": "1_lexical_limits",
+  "hypotheses": {
+    "H1_fields": "Weighting the title above long descriptions and store names improves review-to-product lexical matching over equal concatenation.",
+    "H2_normalization": "Per-field length normalization (BM25F) handles the 39.7% empty descriptions and long feature lists better than one joint document length.",
+    "H3_five_reviews": "Counting a term once per review that mentions it (presence) or once per query (binary) reduces domination by one long review compared with raw counts."
+  },
+  "selection": {
+    "set": "train_query_ids of the frozen split (16,000 queries); BM25 fits no parameters to labels",
+    "metric": "hits_at_10",
+    "ties": ["hits_at_100", "grid_order"],
+    "scope": "best over all phase 1 and phase 2 settings; no setting is added after results are seen without a new plan version"
+  },
+  "phase1": {
+    "fixed": {"k1": 1.2, "b": 0.75, "query_mode": "raw"},
+    "normalization": ["joint", "field"],
+    "title": [1, 2, 3, 5],
+    "description": [1, 0.5],
+    "store": [1, 0],
+    "features": [1]
+  },
+  "phase2": {
+    "carry_top_field_settings": 2,
+    "include_baseline_fields": true,
+    "k1": [0.9, 1.2, 1.8, 2.5, 4.0],
+    "b": [0.6, 0.75, 0.9],
+    "query_mode": ["raw", "presence", "binary"]
+  },
+  "dev_evaluation": {
+    "role": "reused selection DEV (4,000 queries; four BM25 settings were evaluated on it on 2026-11-02); evaluated once after selection; not an independent confirmation",
+    "settings": ["A1_baseline", "A1_previous_dev_best", "S1_selected", "S1_fields_only", "S1_query_and_saturation_only"]
+  },
+  "bootstrap": {"resamples": 10000, "seed": 42, "reference": "A1_baseline"},
+  "export": {"top_k": 200, "query_sets": ["train", "validation", "test"]}
+}
