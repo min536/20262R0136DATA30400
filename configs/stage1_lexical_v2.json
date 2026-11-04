@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "stage": "1_lexical_limits_v2",
+  "hypotheses": {
+    "H1_fields": "v1 selected title 5 and description 0.5, both grid edges, and never varied features. Extending title upward, description downward and varying store/features finds whether field weighting has more headroom.",
+    "H2_normalization": "v1 per-field normalization beat joint at every top position, so v2 keeps BM25F only and extends b to its upper limit 1.0.",
+    "H3_five_reviews": "v1 binary query counts beat raw counts by a wide margin at the k1 grid edge 4.0. v2 keeps binary and extends k1 upward to test whether saturation still has headroom."
+  },
+  "selection": {
+    "set": "train_query_ids of the frozen split (16,000 queries); BM25 fits no parameters to labels",
+    "metric": "hits_at_10",
+    "ties": ["hits_at_100", "grid_order"],
+    "scope": "post-hoc boundary extension written after v1 results (runs/stage1_lexical_20261104) and before any v2 result; best over v2 phase 1 and phase 2 only"
+  },
+  "phase1": {
+    "fixed": {"k1": 4.0, "b": 0.9, "query_mode": "binary"},
+    "normalization": ["field"],
+    "title": [5, 8, 12],
+    "description": [0.5, 0.25, 0.1],
+    "store": [1, 2],
+    "features": [0.5, 1, 2]
+  },
+  "phase2": {
+    "carry_top_field_settings": 2,
+    "include_baseline_fields": false,
+    "k1": [4.0, 6.0, 9.0, 14.0],
+    "b": [0.9, 1.0],
+    "query_mode": ["binary"]
+  },
+  "dev_evaluation": {
+    "role": "reused selection DEV (4,000 queries); four BM25 settings on 2026-11-02 and five Stage 1 v1 roles on 2026-11-04 were evaluated on it; v2 evaluates it once after selection; not an independent confirmation",
+    "settings": ["A1_baseline", "A1_previous_dev_best", "S1_selected", "S1_fields_only", "S1_query_and_saturation_only"]
+  },
+  "bootstrap": {"resamples": 10000, "seed": 42, "reference": "A1_baseline"},
+  "export": {"top_k": 200, "query_sets": ["train", "validation", "test"]}
+}
