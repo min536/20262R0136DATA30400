@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "stage": "5_rerank_v2_course_signals",
+  "question": "Do signals from course methods beyond BM25 (TF-IDF cosine, dense static LSA via truncated SVD, a supervised LSA projection, and review/product category classifiers over the 4-level taxonomy) move more gold products from Stage 1 ranks 11-200 into the top 10 than lexical features alone?",
+  "hypotheses": {
+    "H1_category": "Category agreement between a review-group classifier and a product-metadata classifier pushes wrong-category candidates down.",
+    "H2_semantic": "TF-IDF cosine, LSA cosine and a learned LSA projection add evidence beyond exact BM25F term matching.",
+    "H3_objective": "On the same features, the list-wise LambdaMART objective is at least as good as point-wise (binary) and list-wise softmax (rank_xendcg) objectives."
+  },
+  "candidates": {"stage1_run": "runs/stage1_lexical_v3_20261104", "depth": 200, "reference_rerank_run": "runs/stage5_lexical_rerank_20261105"},
+  "lexical_setting": {"normalization": "field", "field_weights": {"title": 5.0, "store": 3.0, "features": 0.5, "description": 0.25}, "k1": 9.0, "b": 1.0, "query_mode": "binary"},
+  "folds": {"k": 5, "seed": 42, "stratify": "category_path", "role": "out-of-fold signals for the 16,000 training-partition queries and their gold products; DEV, test and all other products use models fit on all 16,000"},
+  "text": {"tokenizer": "reviewmatch.text.tokenize", "min_df": 2, "sublinear_tf": true, "vocabulary_corpus": "all 50,000 catalog documents + 16,000 training-partition review groups (no DEV or test reviews)"},
+  "tfidf_cosine": {"document": "sublinear tf x idf, l2", "query": "sublinear tf without idf, l2 (lecture convention)"},
+  "lsa": {"components": 256, "n_iter": 7, "seed": 42, "fit_corpus": "same as vocabulary_corpus, symmetric sublinear tf-idf"},
+  "projection": {"type": "ridge map from query LSA to gold-product LSA", "alphas": [0.1, 1.0, 10.0], "selection": "out-of-fold full-catalog hits_at_10, ties hits_at_100 then alpha order"},
+  "category": {
+    "classifier": "TfidfTransformer(sublinear_tf) + SGDClassifier(log_loss) per side, refit inside each fold",
+    "alphas": [1e-4, 1e-5, 1e-6], "epochs": 15, "seed": 42, "n_jobs": 4,
+    "selection": "per side, out-of-fold multiclass log loss on 500 leaf paths, ties accuracy then alpha order",
+    "levels": "leaf probabilities summed to taxonomy levels 1-3"
+  },
+  "feature_sets": {
+    "lexical": "the 20 Stage 5 v1 lexical features",
+    "category": ["cat_leaf_agree", "cat_leaf_ratio_to_max", "cat_l3_agree", "cat_l2_agree", "cat_l1_agree", "cat_query_confidence", "cat_item_confidence"],
+    "semantic": ["tfidf_cosine", "tfidf_ratio_to_max", "lsa_cosine", "lsa_ratio_to_max", "proj_cosine", "proj_ratio_to_max"]
+  },
+  "inner_split": {"holdout_queries": 2000, "seed": 42, "role": "early stopping and trial choice; identical to Stage 5 v1"},
+  "ranker": {
+    "metric": "ndcg", "eval_at": [10], "learning_rate": 0.05, "max_rounds": 3000, "early_stopping_rounds": 100, "seed": 42, "num_threads": 4,
+    "configurations": {
+      "leaves31": {"num_leaves": 31, "min_data_in_leaf": 50, "feature_fraction": 0.8, "bagging_fraction": 0.8, "bagging_freq": 1, "lambda_l2": 1.0},
+      "leaves63": {"num_leaves": 63, "min_data_in_leaf": 100, "feature_fraction": 0.8, "bagging_fraction": 0.8, "bagging_freq": 1, "lambda_l2": 1.0}
+    }
+  },
+  "trials": [
+    {"id": "T1_lexical", "features": ["lexical"], "configuration": "leaves31", "objective": "lambdarank", "role": "anchor: same inputs as Stage 5 v1 selected model"},
+    {"id": "T2_lexical_category", "features": ["lexical", "category"], "configuration": "leaves31", "objective": "lambdarank", "role": "H1"},
+    {"id": "T3_lexical_semantic", "features": ["lexical", "semantic"], "configuration": "leaves31", "objective": "lambdarank", "role": "H2"},
+    {"id": "T4_all", "features": ["lexical", "category", "semantic"], "configuration": "leaves31", "objective": "lambdarank", "role": "combined"},
+    {"id": "T5_all_leaves63", "features": ["lexical", "category", "semantic"], "configuration": "leaves63", "objective": "lambdarank", "role": "capacity"},
+    {"id": "T6_all_pointwise", "features": ["lexical", "category", "semantic"], "configuration": "leaves31", "objective": "binary", "role": "H3 point-wise"},
+    {"id": "T7_all_xendcg", "features": ["lexical", "category", "semantic"], "configuration": "leaves31", "objective": "rank_xendcg", "role": "H3 list-wise softmax"}
+  ],
+  "selection": {"set": "inner holdout (2,000 training-partition queries)", "metric": "hits_at_10", "ties": ["hits_at_100", "trial_order"]},
+  "dev_evaluation": {"role": "reused selection DEV (4,000 queries). The selected trial is the result; every other trial is a pre-declared ablation row evaluated once and never used for selection.", "references": ["Stage 1 BM25F order", "T1_lexical"]},
+  "diagnostics": {"full_catalog_retrieval": ["tfidf_cosine", "lsa_cosine", "proj_cosine"], "candidate_union": {"base": "Stage 1 top-200", "add": "proj top-k", "k": [50, 100]}, "role": "report rows and recall-ceiling analysis only; not used for selection"},
+  "bootstrap": {"resamples": 10000, "seed": 42}
+}

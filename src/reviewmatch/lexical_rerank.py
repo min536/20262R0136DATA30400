@@ -135,11 +135,11 @@ def rank_summary(ranks, depth):
     return result
 
 
-def train_ranker(lightgbm, config, ranker, train_x, train_y, valid_x, valid_y):
+def train_ranker(lightgbm, config, ranker, train_x, train_y, valid_x, valid_y, feature_names=FEATURES):
     def dataset(x, y):
         keep = y.max(axis=1) > 0
         x, y = x[keep], y[keep]
-        return lightgbm.Dataset(x.reshape(-1, x.shape[2]), label=y.reshape(-1), group=[x.shape[1]] * len(x), feature_name=list(FEATURES), free_raw_data=False)
+        return lightgbm.Dataset(x.reshape(-1, x.shape[2]), label=y.reshape(-1), group=[x.shape[1]] * len(x), feature_name=list(feature_names), free_raw_data=False)
 
     params = {
         "objective": ranker["objective"], "metric": ranker["metric"], "eval_at": ranker["eval_at"], "learning_rate": ranker["learning_rate"],
