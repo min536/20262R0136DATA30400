@@ -295,14 +295,23 @@ def run(args):
         diagnostics["candidate_union_dev"] = union
         write_json(output / "diagnostics.json", {"role": plan["diagnostics"]["role"], **diagnostics})
 
+        selected_scores = {}
         for name in ("validation", "test"):
-            ordered = dev_ordered[selected] if name == "validation" else rerank(predict(model, features[selected_pool]["test"][:, :, columns]), candidates[selected_pool]["test"])
+            selected_scores[name] = predict(model, features[selected_pool][name][:, :, columns])
+            ordered = rerank(selected_scores[name], candidates[selected_pool][name])
+            if name == "validation" and not np.array_equal(ordered, dev_ordered[selected]):
+                raise ValueError("Saved ranker scores do not reproduce the selected DEV order")
             write_predictions(output / f"{name}_predictions.csv", [row["query_id"] for row in sets[name]], [[counts.item_ids[i] for i in row[:10]] for row in ordered], counts.item_ids)
+        # Selected-trial scores per candidate (catalog positions in FieldCounts order) for later score fusion.
+        np.savez(output / "candidate_scores.npz", item_ids=np.asarray(counts.item_ids),
+                 **{f"{name}_{kind}": value for name in ("validation", "test") for kind, value in
+                    (("query_ids", np.asarray([row["query_id"] for row in sets[name]])), ("candidates", candidates[selected_pool][name].astype(np.int32)),
+                     ("scores", selected_scores[name].astype(np.float64)))})
         _, _, rows = read_predictions(output / "validation_predictions.csv")
         csv_metrics = evaluate_retrieval(rows, [row["item_id"] for row in validation])
         if csv_metrics["hits_at_10"] != dev["trials"][selected]["hits_at_10"]:
             raise ValueError("Validation CSV does not reproduce the rank-based result")
-        artifacts = {name: sha256_file(output / name) for name in ("ranker.txt", "validation_predictions.csv", "test_predictions.csv", "dev_ranks.npz")}
+        artifacts = {name: sha256_file(output / name) for name in ("ranker.txt", "validation_predictions.csv", "test_predictions.csv", "dev_ranks.npz", "candidate_scores.npz")}
         summary = {
             "state": "complete", "stage": plan["stage"], "plan_sha256": sha256_file(args.plan), "selected": selected, "selected_features": trial_features(trials[chosen])[0],
             "dev_stage1": dev["stage1_order"], "dev_selected": dev["trials"][selected], "anchor": anchor, "dev_comparison": comparisons["selected_vs_stage1"],
