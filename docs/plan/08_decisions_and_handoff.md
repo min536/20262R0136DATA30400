@@ -72,10 +72,30 @@ Kaggle Notebook 서비스 quota, 실제 장비 메모리·비용·가용 시간,
 | `caches/bert_base_86b5e093` | 고정 원본 BERT 자산·provenance | 제외 |
 | `dist/final_project_preaws_20261102.zip` | 11/02 소스 41파일, 그 이후 문서 정리 전 snapshot | 제외, 최신 소스는 Git |
 | `dist/private_aws_inputs_20261102.tar.gz` | 소스+prepared+token+model, 492,629,608 bytes / 74파일 | 비공개 전송용, 제외 |
+| `prepared/stage2_s1_20261105` | 위 준비 입력에서 `bm25_top100.npy`·`train_pairs.npy`만 Stage 1 BM25F 후보로 교체. DEV top100 recall 81.275%, train hard negative 15,349/16,000 변경 | 제외 |
+| `dist/final_project_stage2_20261105.zip` | Stage 1 코드 포함 소스 59파일, SHA-256 `9b4699a87d418423cc2c125f53f01f830c1742b261e61070784148231c21a9b1` | 제외 |
+| **`dist/private_aws_inputs_20261105.tar.gz`** | **Stage 2용 비공개 묶음**: 위 소스 + `stage2_s1_20261105` + 토큰 + 모델, 494,302,165 bytes / 93파일, SHA-256 `0c7a96f88e6ae835ba3ceb0bbef4b18bdc5790f0d12cbcffdc2bd10c12bc6464`, verify 통과 | 비공개 전송용, 제외 |
 
 소스 ZIP SHA-256: `0c21ead58afb33391ec7b01a62fcea1772569e257e9fa0eeac175c35d4be8904`.
 
 private 묶음 SHA-256: `7d0b086b3cc25aad8503759908e92c8db089e594aa93299a5f60b262a1d1c17e`. 전체/개별 파일 해시 검증 기록이 있다. 내용은 `final_project/`와 `aws_inputs/{preparation,tokens,model}/`, `TRANSFER_MANIFEST.json`이다. **현재 GitHub clone에는 이 비공개 입력이 자동 포함되지 않는다.** 기존 묶음은 보존하며 문서 변경 때문에 같은 이름으로 재포장하지 않는다.
+
+### 2026-11-05 Stage 2 입력 결정
+
+- 결정: Stage 2 core 큐는 Stage 1 BM25F 후보로 만든 `stage2_s1_20261105`를 쓴다. LTR의 hard negative가 더 강한 어휘 검색기의 오답이 되고, dense–BM25 융합 비교도 확정한 BM25F(DEV R@10 51.40%)와 하게 된다. 기존 11/02 묶음은 비교·재현용으로 보존한다.
+- 확인: 큐 입력 검증(`preparation_binding`) 통과, 토큰 캐시와 질의·상품 순서 일치, `run_aws_queue.sh --dry-run` 통과, 묶음 `verify` 93파일 통과. GPU 실행은 아직 없다.
+- AWS에서 할 일 (`/home/ec2-user/SageMaker/`, `conda_pytorch`):
+
+```bash
+tar -xzf private_aws_inputs_20261105.tar.gz
+cd final_project
+python scripts/private_aws_bundle.py verify --archive ../private_aws_inputs_20261105.tar.gz
+export HF_HOME=/home/ec2-user/SageMaker/hf PYTHONHASHSEED=42 CUBLAS_WORKSPACE_CONFIG=:4096:8 TOKENIZERS_PARALLELISM=false
+python scripts/preflight_aws.py --require-cuda --output aws_preflight.json
+PYTHON_BIN=python bash scripts/run_aws_queue.sh --prepared ../aws_inputs/preparation --tokens ../aws_inputs/tokens --model-dir ../aws_inputs/model --output runs/aws_core_20261105
+```
+
+  끝나면 `runs/aws_core_20261105`를 백업하고 노트북을 `Stopped`로 확인한다. test CSV 생성은 로컬 CPU에서 `reviewmatch.export_predictions`로 한다.
 
 ## 7. 다음 실행 순서
 
