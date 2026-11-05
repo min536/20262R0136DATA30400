@@ -28,12 +28,18 @@ PLAN_KEYS = {
 FEATURE_GROUPS = {"lexical": FEATURES, "category": CATEGORY_FEATURES, "semantic": SEMANTIC_FEATURES}
 ALL_FEATURES = FEATURES + CATEGORY_FEATURES + SEMANTIC_FEATURES
 OBJECTIVES = {"lambdarank", "binary", "rank_xendcg"}
+OPTIONAL_KEYS = {"candidate_pools"}
+DEFAULT_POOL = {"id": "s1_200", "projection_fill": 0}
 
 
 def load_plan(path):
     plan = read_json(path)
-    if not isinstance(plan, dict) or set(plan) != PLAN_KEYS or plan["schema_version"] != 1:
+    if not isinstance(plan, dict) or not PLAN_KEYS <= set(plan) or set(plan) - PLAN_KEYS - OPTIONAL_KEYS or plan["schema_version"] != 1:
         raise ValueError("Unsupported stage 5 v2 plan")
+    pools = candidate_pools(plan)
+    pool_ids = [pool["id"] for pool in pools]
+    if len(pool_ids) != len(set(pool_ids)) or any(not isinstance(pool["projection_fill"], int) or pool["projection_fill"] < 0 for pool in pools):
+        raise ValueError("Candidate pools need unique IDs and a nonnegative integer projection fill")
     validate_setting(plan["lexical_setting"])
     if plan["selection"]["metric"] != "hits_at_10" or plan["selection"]["ties"] != ["hits_at_100", "trial_order"]:
         raise ValueError("Selection rule differs from the implemented rule")
@@ -47,7 +53,38 @@ def load_plan(path):
             raise ValueError(f"Unsupported trial {trial['id']}")
         if not trial["features"] or set(trial["features"]) - set(FEATURE_GROUPS):
             raise ValueError(f"Unknown feature group in {trial['id']}")
+        if trial_pool(plan, trial) not in pool_ids:
+            raise ValueError(f"Unknown candidate pool in {trial['id']}")
     return plan
+
+
+def candidate_pools(plan):
+    return plan.get("candidate_pools", [DEFAULT_POOL])
+
+
+def trial_pool(plan, trial):
+    return trial.get("pool", candidate_pools(plan)[0]["id"])
+
+
+def pool_candidates(base, extra, fill):
+    """Stage 1 candidates in their order, then the first `fill` projection candidates not already present."""
+    if fill == 0:
+        return base
+    result = np.empty((len(base), base.shape[1] + fill), dtype=np.int64)
+    for row in range(len(base)):
+        present = set(base[row].tolist())
+        added = [candidate for candidate in extra[row].tolist() if candidate not in present][:fill]
+        if len(added) < fill:
+            raise ValueError("The projection list is too short to fill the candidate pool")
+        result[row, : base.shape[1]] = base[row]
+        result[row, base.shape[1] :] = added
+    return result
+
+
+def cap_stage1_rank(features, depth):
+    """Candidates added after the Stage 1 list are marked as rank depth + 1 (outside the Stage 1 list)."""
+    features[:, depth:, FEATURES.index("s1_rank")] = depth + 1
+    return features
 
 
 def trial_features(trial):
@@ -97,15 +134,12 @@ def run(args):
         catalog_by_id = {item["item_id"]: item for item in dataset.catalog}
         items = ItemSide(counts, plan["lexical_setting"])
         sets = {"train": training, "validation": validation, "test": dataset.test}
-        lexical, candidates = {}, {}
+        stage1_candidates = {}
         for name, instances in sets.items():
             if read_json(stage1 / f"candidates_{name}_query_ids.json") != [row["query_id"] for row in instances]:
                 raise ValueError(f"Stage 1 {name} candidate order differs from the frozen split")
-            candidates[name] = np.load(stage1 / f"candidates_top200_{name}.npy", allow_pickle=False)[:, :depth].astype(np.int64)
-            lexical[name] = build_features(instances, candidates[name], items, counts.vocabulary)
-            print(f"Lexical features {name}: {lexical[name].shape}", flush=True)
+            stage1_candidates[name] = np.load(stage1 / f"candidates_top200_{name}.npy", allow_pickle=False)[:, :depth].astype(np.int64)
         gold = {name: np.asarray([positions[row["item_id"]] for row in sets[name]]) for name in ("train", "validation")}
-        labels = {name: labels_for(candidates[name], gold[name]) for name in gold}
         taxonomy = dataset.taxonomy
         maps = level_maps(taxonomy)
         train_labels = [row["category_path"] for row in training]
@@ -150,15 +184,33 @@ def run(args):
         query_projection = {"train": projection_trials[chosen]["oof"], **{name: project(query_lsa[name], mapping) for name in ("validation", "test")}}
         projection_record = {"selected_alpha": alpha, "trials": [{"alpha": t["alpha"], "oof_full_catalog": t["metrics"]} for t in projection_trials],
                              "seconds": round(time.perf_counter() - begin, 1)}
-        print(f"Projection alpha {alpha}: OOF hits@10 {projection_trials[chosen]['metrics']['hits_at_10']}", flush=True)
+        del projection_trials
+        print(f"Projection alpha {alpha}: OOF hits@10 {projection_record['trials'][chosen]['oof_full_catalog']['hits_at_10']}", flush=True)
 
-        features = {}
-        for name in sets:
-            category_columns = category_features(query_probabilities[name], item_probabilities, candidates[name], maps)
-            semantic_columns = semantic_features(space.query_tf(query_counts[name]), query_lsa[name], query_projection[name], space, candidates[name], gather)
-            extra = stack(category_columns, semantic_columns, names=CATEGORY_FEATURES + SEMANTIC_FEATURES)
-            features[name] = np.concatenate((lexical.pop(name), extra), axis=2)
-            print(f"All features {name}: {features[name].shape}", flush=True)
+        pools = candidate_pools(plan)
+        max_fill = max(pool["projection_fill"] for pool in pools)
+        projection_top = {}
+        if max_fill:
+            for name in sets:
+                _, projection_top[name] = rank_dense(query_projection[name], space.item_lsa, counts.tie_rank, top_k=depth + max_fill)
+        candidates, features, labels, pool_records = {}, {}, {}, {}
+        for pool in pools:
+            pool_id, fill = pool["id"], pool["projection_fill"]
+            candidates[pool_id], features[pool_id] = {}, {}
+            for name, instances in sets.items():
+                pooled = pool_candidates(stage1_candidates[name], projection_top.get(name), fill)
+                lexical = cap_stage1_rank(build_features(instances, pooled, items, counts.vocabulary), depth)
+                category_columns = category_features(query_probabilities[name], item_probabilities, pooled, maps)
+                semantic_columns = semantic_features(space.query_tf(query_counts[name]), query_lsa[name], query_projection[name], space, pooled, gather)
+                extra = stack(category_columns, semantic_columns, names=CATEGORY_FEATURES + SEMANTIC_FEATURES)
+                candidates[pool_id][name] = pooled
+                features[pool_id][name] = np.concatenate((lexical, extra), axis=2)
+                del lexical, extra, category_columns, semantic_columns
+                print(f"Pool {pool_id} features {name}: {features[pool_id][name].shape}", flush=True)
+            labels[pool_id] = {name: labels_for(candidates[pool_id][name], gold[name]) for name in gold}
+            pool_records[pool_id] = {"size": int(candidates[pool_id]["validation"].shape[1]), "projection_fill": fill,
+                                     "train_recall": float(labels[pool_id]["train"].max(axis=1).mean()),
+                                     "dev_recall": float(labels[pool_id]["validation"].max(axis=1).mean())}
 
         rng = np.random.default_rng(plan["inner_split"]["seed"])
         order = rng.permutation(len(training))
@@ -169,39 +221,45 @@ def run(args):
         trials, models = [], {}
         for trial in plan["trials"]:
             names, columns = trial_features(trial)
+            pool_id = trial_pool(plan, trial)
+            size = pool_records[pool_id]["size"]
+            pool_features, pool_labels, pool_candidates_train = features[pool_id]["train"], labels[pool_id]["train"], candidates[pool_id]["train"]
             ranker = {**plan["ranker"], "objective": trial["objective"]}
             config = {"id": trial["configuration"], **plan["ranker"]["configurations"][trial["configuration"]]}
             begin = time.perf_counter()
-            model = train_ranker(lightgbm, config, ranker, features["train"][fit][:, :, columns], labels["train"][fit],
-                                 features["train"][holdout][:, :, columns], labels["train"][holdout], feature_names=names)
-            ordered = rerank(predict(model, features["train"][holdout][:, :, columns]), candidates["train"][holdout])
-            metrics = rank_summary(ranks_of(ordered, gold["train"][holdout], depth + 1), depth)
+            model = train_ranker(lightgbm, config, ranker, pool_features[fit][:, :, columns], pool_labels[fit],
+                                 pool_features[holdout][:, :, columns], pool_labels[holdout], feature_names=names)
+            ordered = rerank(predict(model, pool_features[holdout][:, :, columns]), pool_candidates_train[holdout])
+            metrics = rank_summary(ranks_of(ordered, gold["train"][holdout], size + 1), size)
             importance = dict(zip(names, (float(v) for v in model.feature_importance(importance_type="gain", iteration=model.best_iteration))))
-            models[trial["id"]] = (model, columns)
+            models[trial["id"]] = (model, columns, pool_id)
             trials.append({"id": trial["id"], "role": trial["role"], "features": trial["features"], "objective": trial["objective"], "configuration": trial["configuration"],
-                           "best_iteration": int(model.best_iteration), "inner_holdout": metrics, "gain_importance": importance, "seconds": round(time.perf_counter() - begin, 1)})
+                           "pool": pool_id, "best_iteration": int(model.best_iteration), "inner_holdout": metrics, "gain_importance": importance,
+                           "seconds": round(time.perf_counter() - begin, 1)})
             print(f"Trial {trial['id']}: inner hits@10={metrics['hits_at_10']}/{len(holdout)} rounds={model.best_iteration}", flush=True)
-        stage1_inner = rank_summary(ranks_of(candidates["train"][holdout], gold["train"][holdout], depth + 1), depth)
+        stage1_inner = rank_summary(ranks_of(stage1_candidates["train"][holdout], gold["train"][holdout], depth + 1), depth)
         chosen = sorted(range(len(trials)), key=lambda i: (-trials[i]["inner_holdout"]["hits_at_10"], -trials[i]["inner_holdout"]["hits_at_100"], i))[0]
         selected = trials[chosen]["id"]
-        model, columns = models[selected]
+        model, columns, selected_pool = models[selected]
         model.save_model(str(output / "ranker.txt"), num_iteration=model.best_iteration)
         write_json(output / "selection.json", {"rule": plan["selection"], "selected": selected, "trials": trials, "stage1_order_inner_holdout": stage1_inner,
-                                               "text_space": text_record, "category": category_record, "projection": projection_record})
+                                               "text_space": text_record, "category": category_record, "projection": projection_record, "candidate_pools": pool_records})
         print(f"Selected {selected}", flush=True)
 
-        stage1_ranks = ranks_of(candidates["validation"], gold["validation"], depth + 1)
-        dev_ranks, dev_ordered = {}, {}
-        for trial_id, (trial_model, trial_columns) in models.items():
-            dev_ordered[trial_id] = rerank(predict(trial_model, features["validation"][:, :, trial_columns]), candidates["validation"])
-            dev_ranks[trial_id] = ranks_of(dev_ordered[trial_id], gold["validation"], depth + 1)
-        reference_dev = read_json(reference / "summary.json")["dev"]["reranked"]["hits_at_10"]
-        anchor = {"trial": plan["trials"][0]["id"], "dev_hits_at_10": int((dev_ranks[plan["trials"][0]["id"]] <= 10).sum()), "stage5_v1_dev_hits_at_10": reference_dev}
-        anchor["reproduces_stage5_v1"] = anchor["dev_hits_at_10"] == reference_dev
+        stage1_ranks = ranks_of(stage1_candidates["validation"], gold["validation"], depth + 1)
+        dev_ranks, dev_ordered, dev_sizes = {}, {}, {}
+        for trial_id, (trial_model, trial_columns, pool_id) in models.items():
+            dev_sizes[trial_id] = pool_records[pool_id]["size"]
+            dev_ordered[trial_id] = rerank(predict(trial_model, features[pool_id]["validation"][:, :, trial_columns]), candidates[pool_id]["validation"])
+            dev_ranks[trial_id] = ranks_of(dev_ordered[trial_id], gold["validation"], dev_sizes[trial_id] + 1)
+        reference_summary = read_json(reference / "summary.json")
+        reference_dev = reference_summary["dev"]["reranked"]["hits_at_10"] if "dev" in reference_summary else reference_summary["dev_selected"]["hits_at_10"]
+        anchor = {"trial": plan["trials"][0]["id"], "dev_hits_at_10": int((dev_ranks[plan["trials"][0]["id"]] <= 10).sum()), "reference_run": reference.name, "reference_dev_hits_at_10": reference_dev}
+        anchor["matches_reference"] = anchor["dev_hits_at_10"] == reference_dev
         selected_ranks = dev_ranks[selected]
         dev = {
             "stage1_order": rank_summary(stage1_ranks, depth),
-            "trials": {trial_id: rank_summary(ranks, depth) for trial_id, ranks in dev_ranks.items()},
+            "trials": {trial_id: rank_summary(ranks, dev_sizes[trial_id]) for trial_id, ranks in dev_ranks.items()},
             "selected": selected,
         }
         if dev["stage1_order"]["hits_at_10"] != read_json(stage1 / "summary.json")["dev_metrics"]["S1_selected"]["hits_at_10"]:
@@ -213,7 +271,7 @@ def run(args):
         }
         write_json(output / "dev_evaluation.json", {
             "role": plan["dev_evaluation"]["role"], "results": dev, "anchor": anchor, "paired_bootstrap": comparisons,
-            "gold_rank": {"stage1_order": gold_rank_buckets(stage1_ranks, depth), **{trial_id: gold_rank_buckets(r, depth) for trial_id, r in dev_ranks.items()}},
+            "gold_rank": {"stage1_order": gold_rank_buckets(stage1_ranks, depth), **{trial_id: gold_rank_buckets(r, dev_sizes[trial_id]) for trial_id, r in dev_ranks.items()}},
         })
         metadata_lengths = {item_id: int(sum(counts.lengths[field][index] for field in FIELDS)) for index, item_id in enumerate(counts.item_ids)}
         roles = {"stage1_order": stage1_ranks, anchor["trial"]: dev_ranks[anchor["trial"]], "selected": selected_ranks}
@@ -228,7 +286,7 @@ def run(args):
         k_max = max(plan["diagnostics"]["candidate_union"]["k"])
         proj_ranks, proj_top = rank_dense(query_projection["validation"], space.item_lsa, counts.tie_rank, gold["validation"], top_k=k_max)
         diagnostics["proj_cosine_full_catalog_dev"] = rank_metrics(proj_ranks)
-        in_stage1 = (candidates["validation"] == gold["validation"][:, None]).any(axis=1)
+        in_stage1 = (stage1_candidates["validation"] == gold["validation"][:, None]).any(axis=1)
         union = {"stage1_top200_recall": float(in_stage1.mean())}
         for k in plan["diagnostics"]["candidate_union"]["k"]:
             in_proj = (proj_top[:, :k] == gold["validation"][:, None]).any(axis=1)
@@ -238,7 +296,7 @@ def run(args):
         write_json(output / "diagnostics.json", {"role": plan["diagnostics"]["role"], **diagnostics})
 
         for name in ("validation", "test"):
-            ordered = dev_ordered[selected] if name == "validation" else rerank(predict(model, features["test"][:, :, columns]), candidates["test"])
+            ordered = dev_ordered[selected] if name == "validation" else rerank(predict(model, features[selected_pool]["test"][:, :, columns]), candidates[selected_pool]["test"])
             write_predictions(output / f"{name}_predictions.csv", [row["query_id"] for row in sets[name]], [[counts.item_ids[i] for i in row[:10]] for row in ordered], counts.item_ids)
         _, _, rows = read_predictions(output / "validation_predictions.csv")
         csv_metrics = evaluate_retrieval(rows, [row["item_id"] for row in validation])

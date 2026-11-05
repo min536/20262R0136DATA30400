@@ -105,6 +105,31 @@ class SignalPlanTests(unittest.TestCase):
         names, columns = trial_features(plan["trials"][3])
         self.assertEqual(tuple(names), ALL_FEATURES)
 
+    def test_union_plan_loads_with_pools(self):
+        from reviewmatch.signal_rerank import candidate_pools, load_plan, trial_pool
+
+        plan = load_plan(PROJECT_ROOT / "configs" / "stage5_rerank_v3.json")
+        self.assertEqual([pool["projection_fill"] for pool in candidate_pools(plan)], [0, 100])
+        self.assertEqual(trial_pool(plan, plan["trials"][1]), "s1_200_proj100")
+        v2 = load_plan(PROJECT_ROOT / "configs" / "stage5_rerank_v2.json")
+        self.assertEqual(trial_pool(v2, v2["trials"][0]), "s1_200")
+
+    def test_pool_candidates_and_rank_cap(self):
+        from reviewmatch.lexical_rerank import FEATURES
+        from reviewmatch.signal_rerank import cap_stage1_rank, pool_candidates
+
+        base = np.array([[5, 3, 1], [0, 2, 4]])
+        extra = np.array([[3, 7, 5, 8, 9], [9, 0, 6, 2, 1]])
+        pooled = pool_candidates(base, extra, 2)
+        np.testing.assert_array_equal(pooled, [[5, 3, 1, 7, 8], [0, 2, 4, 9, 6]])
+        self.assertIs(pool_candidates(base, None, 0), base)
+        with self.assertRaises(ValueError):
+            pool_candidates(base, extra[:, :2], 2)
+        features = np.zeros((2, 5, len(FEATURES)), dtype=np.float32)
+        features[:, :, FEATURES.index("s1_rank")] = np.arange(1, 6)
+        capped = cap_stage1_rank(features, 3)
+        np.testing.assert_array_equal(capped[0, :, FEATURES.index("s1_rank")], [1, 2, 3, 4, 4])
+
 
 if __name__ == "__main__":
     unittest.main()

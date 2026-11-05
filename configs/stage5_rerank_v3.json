@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "stage": "5_rerank_v3_candidate_union",
+  "question": "Does adding learned-projection candidates outside the Stage 1 top-200 raise Recall@10 beyond the v2 reranker, and do the category and projection regularization optima lie past the v2 grid edges?",
+  "hypotheses": {
+    "H1_union": "Filling the pool with the first 100 LSA-projection candidates not in the Stage 1 top-200 (DEV pool recall 87.725% to about 91.6%) lets the ranker recover gold products Stage 1 missed without hurting the others.",
+    "H2_edges": "Category SGD alpha below 1e-6 and projection ridge alpha below 0.1 (both v2 grid edges) improve the out-of-fold criteria."
+  },
+  "candidates": {
+    "stage1_run": "runs/stage1_lexical_v3_20261104",
+    "depth": 200,
+    "reference_rerank_run": "runs/stage5_rerank_v2_20261105"
+  },
+  "candidate_pools": [
+    {
+      "id": "s1_200",
+      "projection_fill": 0
+    },
+    {
+      "id": "s1_200_proj100",
+      "projection_fill": 100
+    }
+  ],
+  "lexical_setting": {
+    "normalization": "field",
+    "field_weights": {
+      "title": 5.0,
+      "store": 3.0,
+      "features": 0.5,
+      "description": 0.25
+    },
+    "k1": 9.0,
+    "b": 1.0,
+    "query_mode": "binary"
+  },
+  "folds": {
+    "k": 5,
+    "seed": 42,
+    "stratify": "category_path",
+    "role": "out-of-fold signals for the 16,000 training-partition queries and their gold products; DEV, test and all other products use models fit on all 16,000"
+  },
+  "text": {
+    "tokenizer": "reviewmatch.text.tokenize",
+    "min_df": 2,
+    "sublinear_tf": true,
+    "vocabulary_corpus": "all 50,000 catalog documents + 16,000 training-partition review groups (no DEV or test reviews)"
+  },
+  "tfidf_cosine": {
+    "document": "sublinear tf x idf, l2",
+    "query": "sublinear tf without idf, l2 (lecture convention)"
+  },
+  "lsa": {
+    "components": 256,
+    "n_iter": 7,
+    "seed": 42,
+    "fit_corpus": "same as vocabulary_corpus, symmetric sublinear tf-idf"
+  },
+  "projection": {
+    "type": "ridge map from query LSA to gold-product LSA",
+    "alphas": [
+      0.1,
+      0.03,
+      0.01
+    ],
+    "selection": "out-of-fold full-catalog hits_at_10, ties hits_at_100 then alpha order"
+  },
+  "category": {
+    "classifier": "TfidfTransformer(sublinear_tf) + SGDClassifier(log_loss) per side, refit inside each fold",
+    "alphas": [
+      1e-05,
+      1e-06,
+      1e-07
+    ],
+    "epochs": 15,
+    "seed": 42,
+    "n_jobs": 4,
+    "selection": "per side, out-of-fold multiclass log loss on 500 leaf paths, ties accuracy then alpha order",
+    "levels": "leaf probabilities summed to taxonomy levels 1-3"
+  },
+  "feature_sets": {
+    "lexical": "the 20 Stage 5 v1 lexical features",
+    "category": [
+      "cat_leaf_agree",
+      "cat_leaf_ratio_to_max",
+      "cat_l3_agree",
+      "cat_l2_agree",
+      "cat_l1_agree",
+      "cat_query_confidence",
+      "cat_item_confidence"
+    ],
+    "semantic": [
+      "tfidf_cosine",
+      "tfidf_ratio_to_max",
+      "lsa_cosine",
+      "lsa_ratio_to_max",
+      "proj_cosine",
+      "proj_ratio_to_max"
+    ]
+  },
+  "inner_split": {
+    "holdout_queries": 2000,
+    "seed": 42,
+    "role": "early stopping and trial choice; identical to Stage 5 v1"
+  },
+  "ranker": {
+    "metric": "ndcg",
+    "eval_at": [
+      10
+    ],
+    "learning_rate": 0.05,
+    "max_rounds": 3000,
+    "early_stopping_rounds": 100,
+    "seed": 42,
+    "num_threads": 4,
+    "configurations": {
+      "leaves31": {
+        "num_leaves": 31,
+        "min_data_in_leaf": 50,
+        "feature_fraction": 0.8,
+        "bagging_fraction": 0.8,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0
+      },
+      "leaves63": {
+        "num_leaves": 63,
+        "min_data_in_leaf": 100,
+        "feature_fraction": 0.8,
+        "bagging_fraction": 0.8,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0
+      }
+    }
+  },
+  "trials": [
+    {
+      "id": "U1_pool200_all",
+      "features": [
+        "lexical",
+        "category",
+        "semantic"
+      ],
+      "configuration": "leaves31",
+      "objective": "lambdarank",
+      "pool": "s1_200",
+      "role": "v2 selected trial with re-selected signal regularization"
+    },
+    {
+      "id": "U2_pool300_all",
+      "features": [
+        "lexical",
+        "category",
+        "semantic"
+      ],
+      "configuration": "leaves31",
+      "objective": "lambdarank",
+      "pool": "s1_200_proj100",
+      "role": "H1"
+    },
+    {
+      "id": "U3_pool300_all_leaves63",
+      "features": [
+        "lexical",
+        "category",
+        "semantic"
+      ],
+      "configuration": "leaves63",
+      "objective": "lambdarank",
+      "pool": "s1_200_proj100",
+      "role": "H1 capacity"
+    }
+  ],
+  "selection": {
+    "set": "inner holdout (2,000 training-partition queries)",
+    "metric": "hits_at_10",
+    "ties": [
+      "hits_at_100",
+      "trial_order"
+    ]
+  },
+  "dev_evaluation": {
+    "role": "reused selection DEV (4,000 queries). The selected trial is the result; the other trials are pre-declared ablations evaluated once and never used for selection.",
+    "references": [
+      "Stage 1 BM25F order",
+      "U1_pool200_all",
+      "Stage 5 v2 T4_all (59.575%)"
+    ]
+  },
+  "diagnostics": {
+    "full_catalog_retrieval": [
+      "tfidf_cosine",
+      "lsa_cosine",
+      "proj_cosine"
+    ],
+    "candidate_union": {
+      "base": "Stage 1 top-200",
+      "add": "proj top-k",
+      "k": [
+        50,
+        100
+      ]
+    },
+    "role": "report rows and recall-ceiling analysis only; not used for selection"
+  },
+  "bootstrap": {
+    "resamples": 10000,
+    "seed": 42
+  }
+}
