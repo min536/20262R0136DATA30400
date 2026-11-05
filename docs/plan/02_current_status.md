@@ -37,6 +37,8 @@
 
 **2026-11-05 BERT 점수 결합 (CPU, 현재 최고):** AWS core의 bert_top2 임베딩으로 같은 S1 top-200 후보의 BERT cosine을 계산해 v2 점수와 질의별 z점수로 더했다(BERT 가중치 0.5). DEV R@10 **62.125% (2,485/4,000)**, v2 대비 +2.55%p [1.7, 3.4]. BERT가 train 질의 전체로 학습되어 결합은 DEV 5-fold 교차적합으로 고르고 평가했다. test CSV는 `runs/stage5_dense_fusion_20261105`에 있고 Kaggle 미제출. A2·A2'·A3 단독/융합 test CSV도 `runs/aws_core_20261105_exports`에 로컬로 만들어 두었다.
 
+**다음 AWS 후보: cross-encoder (준비 완료, 미실행).** S5-dense 상위 50개를 리뷰·상품 쌍으로 다시 매긴다. 입력·코드·로컬 CPU 시험·7.5MB 전송 ZIP 준비 완료. [실행 순서](../AWS_CROSS_ENCODER_20261105.md)
+
 추가 4설정 중 같은 재사용 DEV에서 가장 높은 값은 `k1=1.8, b=0.75`의 **19.825% (793/4,000)**다. 원래 18.20% 기준선과 제출 CSV는 보존했다. 독립 확인·Kaggle 결과가 아니며 11/02 GPU 큐 입력은 원래 기준선이며, 11/05 실제 core는 Stage 1 BM25F로 다시 준비한 후보를 사용했다. 전체 비교는 [실험 기록](../../experiments/results_log.md)에 있다.
 
 ## 미완료
