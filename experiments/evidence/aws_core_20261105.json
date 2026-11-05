@@ -1,0 +1,469 @@
+{
+  "run": "aws_core_20261105",
+  "status": {
+    "status": "complete",
+    "intended_run": "aws_core_20261105",
+    "instance": "ku-bda-85",
+    "region": "us-east-1",
+    "last_confirmed_instance_state": "Stopped",
+    "last_confirmed_upload_progress_percent": 100,
+    "uploaded_file": "aws_core_deploy_20261105_v2.zip",
+    "deploy_receipt": {
+      "bytes": 494306600,
+      "sha256": "6e72c08d6cce27b993df56134d057962b27212761e2a389d6831f0f0eb9e46e3",
+      "private": true
+    },
+    "core_started": true,
+    "gpu_smoke_started": true,
+    "remote_upload_complete": true,
+    "remote_stop_confirmed": true,
+    "input_archive_local_verification": "93 files PASS",
+    "first_start_failure": "ml.g6.2xlarge temporarily unavailable",
+    "second_start": "InService 2026-11-05 08:09 UTC",
+    "blocker": null,
+    "user_notified_to_check_or_stop_instance": true,
+    "core_complete": true,
+    "queue_exit_code": 0,
+    "queue_seconds": 356.3771092891693,
+    "gpu_smoke_weights_resume_exact": true,
+    "gpu_smoke_seconds": 8.668436249000024,
+    "dev_recall_at_10": {
+      "balanced128_mean": 0.0195,
+      "balanced128_cls": 0.00175,
+      "projection_lr001": 0.20175,
+      "projection_lr0003": 0.1905,
+      "bert_top2": 0.27575
+    },
+    "remote_backup_bytes": 3452505753,
+    "remote_backup_sha256": "51792cc2b0dfdf5507b19e5f0ca5039d07a5651d460417d70bedb5ad9f19ffb3",
+    "runtime": {
+      "python": "3.10.20",
+      "torch": "2.10.0+cu128",
+      "cuda": "12.8",
+      "device": "NVIDIA L4"
+    },
+    "stop_observed_utc": "2026-11-05T08:55:46.744579+00:00",
+    "backup_download_complete": true,
+    "backup_whole_sha256_match": true,
+    "run_file_checksums_verified": 233,
+    "complete_jobs_verified": 5,
+    "fusion_trials_recomputed": 15,
+    "kaggle_submitted": false
+  },
+  "results": {
+    "run_file_checksums_verified": 233,
+    "complete_jobs_verified": 5,
+    "saved_validation_csv_metrics_recomputed": true,
+    "fusion_trials_recomputed": 15,
+    "results": [
+      {
+        "method": "balanced128_cls",
+        "metrics": {
+          "n_queries": 4000,
+          "hits_at_10": 7,
+          "recall_at_1": 0.00025,
+          "recall_at_5": 0.001,
+          "recall_at_10": 0.00175,
+          "mrr_at_10": 0.0005756944444444445
+        },
+        "fusion_trials": [
+          {
+            "bm25_weight": 0.25,
+            "metrics": {
+              "hits_at_10": 32,
+              "mrr_at_10": 0.0048312500000000005,
+              "n_queries": 4000,
+              "recall_at_1": 0.00375,
+              "recall_at_10": 0.008,
+              "recall_at_5": 0.006
+            }
+          },
+          {
+            "bm25_weight": 0.5,
+            "metrics": {
+              "hits_at_10": 1625,
+              "mrr_at_10": 0.15802152777777767,
+              "n_queries": 4000,
+              "recall_at_1": 0.06325,
+              "recall_at_10": 0.40625,
+              "recall_at_5": 0.293
+            }
+          },
+          {
+            "bm25_weight": 0.75,
+            "metrics": {
+              "hits_at_10": 2048,
+              "mrr_at_10": 0.28199960317460326,
+              "n_queries": 4000,
+              "recall_at_1": 0.1855,
+              "recall_at_10": 0.512,
+              "recall_at_5": 0.41375
+            }
+          }
+        ],
+        "training": null,
+        "peak": {
+          "device": "NVIDIA L4",
+          "session_lifetime_peak_allocated_bytes_so_far": 856997888,
+          "session_lifetime_peak_reserved_bytes_so_far": 941621248,
+          "torch_cuda_build": "12.8"
+        }
+      },
+      {
+        "method": "balanced128_mean",
+        "metrics": {
+          "n_queries": 4000,
+          "hits_at_10": 78,
+          "recall_at_1": 0.003,
+          "recall_at_5": 0.01125,
+          "recall_at_10": 0.0195,
+          "mrr_at_10": 0.0070427579365079365
+        },
+        "fusion_trials": [
+          {
+            "bm25_weight": 0.25,
+            "metrics": {
+              "hits_at_10": 195,
+              "mrr_at_10": 0.028735416666666673,
+              "n_queries": 4000,
+              "recall_at_1": 0.02075,
+              "recall_at_10": 0.04875,
+              "recall_at_5": 0.0375
+            }
+          },
+          {
+            "bm25_weight": 0.5,
+            "metrics": {
+              "hits_at_10": 1470,
+              "mrr_at_10": 0.11845942460317414,
+              "n_queries": 4000,
+              "recall_at_1": 0.04125,
+              "recall_at_10": 0.3675,
+              "recall_at_5": 0.222
+            }
+          },
+          {
+            "bm25_weight": 0.75,
+            "metrics": {
+              "hits_at_10": 2017,
+              "mrr_at_10": 0.23572966269841392,
+              "n_queries": 4000,
+              "recall_at_1": 0.125,
+              "recall_at_10": 0.50425,
+              "recall_at_5": 0.389
+            }
+          }
+        ],
+        "training": null,
+        "peak": {
+          "device": "NVIDIA L4",
+          "session_lifetime_peak_allocated_bytes_so_far": 856997888,
+          "session_lifetime_peak_reserved_bytes_so_far": 941621248,
+          "torch_cuda_build": "12.8"
+        }
+      },
+      {
+        "method": "bert_top2",
+        "metrics": {
+          "n_queries": 4000,
+          "hits_at_10": 1103,
+          "recall_at_1": 0.07775,
+          "recall_at_5": 0.199,
+          "recall_at_10": 0.27575,
+          "mrr_at_10": 0.13034355158730132
+        },
+        "fusion_trials": [
+          {
+            "bm25_weight": 0.25,
+            "metrics": {
+              "hits_at_10": 1546,
+              "mrr_at_10": 0.21947033730158783,
+              "n_queries": 4000,
+              "recall_at_1": 0.153,
+              "recall_at_10": 0.3865,
+              "recall_at_5": 0.3065
+            }
+          },
+          {
+            "bm25_weight": 0.5,
+            "metrics": {
+              "hits_at_10": 2022,
+              "mrr_at_10": 0.27464295634920705,
+              "n_queries": 4000,
+              "recall_at_1": 0.18175,
+              "recall_at_10": 0.5055,
+              "recall_at_5": 0.392
+            }
+          },
+          {
+            "bm25_weight": 0.75,
+            "metrics": {
+              "hits_at_10": 2197,
+              "mrr_at_10": 0.3126173611111112,
+              "n_queries": 4000,
+              "recall_at_1": 0.215,
+              "recall_at_10": 0.54925,
+              "recall_at_5": 0.442
+            }
+          }
+        ],
+        "training": {
+          "completed_steps": 1000,
+          "target_steps": 1000,
+          "complete": true,
+          "microbatch": 32,
+          "effective_optimizer_batch": 32
+        },
+        "peak": {
+          "device": "NVIDIA L4",
+          "session_lifetime_peak_allocated_bytes_so_far": 1578354176,
+          "session_lifetime_peak_reserved_bytes_so_far": 1696595968,
+          "torch_cuda_build": "12.8"
+        }
+      },
+      {
+        "method": "projection_lr0003",
+        "metrics": {
+          "n_queries": 4000,
+          "hits_at_10": 762,
+          "recall_at_1": 0.045,
+          "recall_at_5": 0.13225,
+          "recall_at_10": 0.1905,
+          "mrr_at_10": 0.08273025793650782
+        },
+        "fusion_trials": [
+          {
+            "bm25_weight": 0.25,
+            "metrics": {
+              "hits_at_10": 1205,
+              "mrr_at_10": 0.16709374999999999,
+              "n_queries": 4000,
+              "recall_at_1": 0.1135,
+              "recall_at_10": 0.30125,
+              "recall_at_5": 0.2375
+            }
+          },
+          {
+            "bm25_weight": 0.5,
+            "metrics": {
+              "hits_at_10": 1795,
+              "mrr_at_10": 0.22976884920634957,
+              "n_queries": 4000,
+              "recall_at_1": 0.148,
+              "recall_at_10": 0.44875,
+              "recall_at_5": 0.33525
+            }
+          },
+          {
+            "bm25_weight": 0.75,
+            "metrics": {
+              "hits_at_10": 2101,
+              "mrr_at_10": 0.2805753968253976,
+              "n_queries": 4000,
+              "recall_at_1": 0.183,
+              "recall_at_10": 0.52525,
+              "recall_at_5": 0.41625
+            }
+          }
+        ],
+        "training": {
+          "completed_steps": 400,
+          "target_steps": 400,
+          "complete": true
+        },
+        "peak": {
+          "device": "NVIDIA L4",
+          "session_lifetime_peak_allocated_bytes_so_far": 856997888,
+          "session_lifetime_peak_reserved_bytes_so_far": 943718400,
+          "torch_cuda_build": "12.8"
+        }
+      },
+      {
+        "method": "projection_lr001",
+        "metrics": {
+          "n_queries": 4000,
+          "hits_at_10": 807,
+          "recall_at_1": 0.045,
+          "recall_at_5": 0.13525,
+          "recall_at_10": 0.20175,
+          "mrr_at_10": 0.08514146825396814
+        },
+        "fusion_trials": [
+          {
+            "bm25_weight": 0.25,
+            "metrics": {
+              "hits_at_10": 1234,
+              "mrr_at_10": 0.17422430555555565,
+              "n_queries": 4000,
+              "recall_at_1": 0.1195,
+              "recall_at_10": 0.3085,
+              "recall_at_5": 0.24375
+            }
+          },
+          {
+            "bm25_weight": 0.5,
+            "metrics": {
+              "hits_at_10": 1826,
+              "mrr_at_10": 0.23887579365079425,
+              "n_queries": 4000,
+              "recall_at_1": 0.1565,
+              "recall_at_10": 0.4565,
+              "recall_at_5": 0.34025
+            }
+          },
+          {
+            "bm25_weight": 0.75,
+            "metrics": {
+              "hits_at_10": 2115,
+              "mrr_at_10": 0.28546329365079426,
+              "n_queries": 4000,
+              "recall_at_1": 0.18725,
+              "recall_at_10": 0.52875,
+              "recall_at_5": 0.41725
+            }
+          }
+        ],
+        "training": {
+          "completed_steps": 400,
+          "target_steps": 400,
+          "complete": true
+        },
+        "peak": {
+          "device": "NVIDIA L4",
+          "session_lifetime_peak_allocated_bytes_so_far": 856997888,
+          "session_lifetime_peak_reserved_bytes_so_far": 943718400,
+          "torch_cuda_build": "12.8"
+        }
+      }
+    ],
+    "queue": {
+      "complete": true,
+      "gpu_executed": true,
+      "schedule": [
+        {
+          "id": "encode_balanced128",
+          "poolings_per_forward": [
+            "mean",
+            "cls"
+          ],
+          "type": "encoding",
+          "variant": "balanced128"
+        },
+        {
+          "id": "projection_lr001",
+          "type": "cached_projection",
+          "variant": "balanced128"
+        },
+        {
+          "id": "projection_lr0003",
+          "type": "cached_projection",
+          "variant": "balanced128"
+        },
+        {
+          "id": "bert_top2",
+          "type": "encoder_finetuning",
+          "variant": "balanced128"
+        }
+      ],
+      "session_seconds": 356.3771092891693
+    },
+    "preflight": {
+      "cuda_available": true,
+      "cuda_devices": [
+        {
+          "memory_bytes": 23661248512,
+          "name": "NVIDIA L4"
+        }
+      ],
+      "machine": "x86_64",
+      "numpy_version": "2.2.6",
+      "observed_utc": "2026-11-05T08:23:18.986094+00:00",
+      "python": "3.10.20",
+      "scipy_version": "1.15.3",
+      "system": "Linux",
+      "torch_cuda_build": "12.8",
+      "torch_installed": true,
+      "torch_version": "2.10.0+cu128",
+      "training_executed": false,
+      "transformers_version": "4.51.3"
+    },
+    "gpu_smoke": {
+      "bf16_supported": true,
+      "config": {
+        "accumulation": 1,
+        "epochs": 1,
+        "learning_rate": 2e-05,
+        "microbatch": 2,
+        "temperature": 0.07,
+        "unfreeze_last_layers": 2
+      },
+      "continuous_loss": [
+        1.048828125,
+        1.150390625
+      ],
+      "continuous_resumed_weights_exact": true,
+      "device": "NVIDIA L4",
+      "forward_finite": true,
+      "pairs": 4,
+      "resumed_loss": [
+        1.048828125,
+        1.150390625
+      ],
+      "scope": "tiny real-data CUDA smoke; core configuration and full-data score remain separate",
+      "smoke_training_seconds": 8.668436249000024
+    }
+  },
+  "backup": {
+    "archive_sha256": "51792cc2b0dfdf5507b19e5f0ca5039d07a5651d460417d70bedb5ad9f19ffb3",
+    "bytes": 3452505753,
+    "remote_local_match": true,
+    "path": "local Downloads/aws_core_results_20261105.tar.gz"
+  },
+  "compact": {
+    "format": "reviewmatch-base-replacement-v1",
+    "base_files": {
+      "model.safetensors": "68d45e234eb4a928074dfd868cead0219ab85354cc53d20e772753c6bb9169d3",
+      "provenance.json": "8ca05c67b73ce5d1b71ff4d06af75481a3355743ab764800e8f8048b773ea468",
+      "LICENSE": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+      "tokenizer_config.json": "a025160ef0431f1a392f6f050c1310f4c5d9fb6f275932dbccba73c4d214bf10",
+      "config.json": "7160e1553ad2ca51d8c1cb066be533db31826e12d173824c1bb0cb1a4f187d20",
+      "tokenizer.json": "ce64fce797c24f68df90b40a3f74f579b336a493db14bd583fd520ea0d8c9a98",
+      "README.md": "9187b6018ea0010d884e78e098e328faa1b88b301570d0cce606bb35e4067e17",
+      "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+    },
+    "source_sha256": "5e80f088aa5d566df0d3ce162f137307130b17719396dcc4090583677ca96b0e",
+    "step": 1000,
+    "source_bytes": 549109725,
+    "model_tensors": 197,
+    "changed_tensors": 32,
+    "reconstructed_model_exact": true,
+    "artifacts": {
+      "weights_delta.pt": {
+        "bytes": 56714510,
+        "sha256": "43438c386145a8751a33aab4400f6969e7ce252830d9b1b86679463a3a3646c3"
+      },
+      "resume_delta.pt": {
+        "bytes": 170170060,
+        "sha256": "da02cbb4f01ce00b3e13e9c865fba5237788eb6a79b5e2eae696d497f03288a4"
+      }
+    },
+    "restore": "Verify every base_files SHA256; load original base state; update with model_delta. For resume, insert restored model into training. Use original run source and binding."
+  },
+  "restore": {
+    "fresh_process_full_payload_exact": true,
+    "verified_keys": [
+      "binding",
+      "step",
+      "model",
+      "optimizer",
+      "scheduler",
+      "scaler",
+      "rng",
+      "history",
+      "actual_microbatch"
+    ],
+    "torch": "2.6.0",
+    "scope": "CPU reconstruction of all model/optimizer/scheduler/scaler/RNG/history/binding state, not a fresh GPU resume run"
+  },
+  "scope": "Reused DEV 4000 / catalog 50000; no independent confirmation or Kaggle submission"
+}

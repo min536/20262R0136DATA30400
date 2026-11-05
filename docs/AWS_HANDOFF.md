@@ -61,3 +61,8 @@ The user explicitly agreed to prepare this final project on the basis that Kaggl
 Consider deeper trainable heads, a deeper architecture, and broader encoder fine-tuning when justified by validation Recall@10. An RTX PRO 6000 remains an optional possible resource; its current availability and access are unverified. Actual device memory, available hours, monetary budget, Kaggle Notebook quotas and TA reproducibility remain real, separate operational constraints. Continue to minimize AWS time through batching and cache reuse.
 
 The current queue's two-hour session cap/ten-minute reserve are configurable safety and scheduling settings, not a Kaggle inference deadline or a user-imposed total training budget. Set an explicit suitable experiment budget when a larger run is actually planned. This record changes planning assumptions only; it does not start training, connect to a device, alter experiment configuration, or replace the sealed transfer bundles.
+
+
+## 2026-11-05 core 완료
+
+[실제 실행·결과 회수·Stopped·다음 경량 백업 절차](AWS_CORE_20261105.md)를 따른다. core 큐 356.377초, LTR+BM25F DEV R@10 54.925%; 기존 CPU 재정렬 59.575%는 유지. 다음 전송은 메타데이터+선택 delta를 우선하며 전체 캐시는 매번 전송하지 않는다.
