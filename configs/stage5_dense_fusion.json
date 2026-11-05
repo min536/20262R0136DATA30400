@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "stage": "5_dense_fusion",
+  "question": "Inside the same Stage 1 top-200 pool, does the cosine of the AWS fine-tuned BERT (last two layers, contrastive LTR, mean pooling) move more DEV gold products into the top 10 than the Stage 5 v2 LambdaMART order alone?",
+  "hypothesis": "The fine-tuned encoder matches paraphrased reviews that exact-term, TF-IDF and LSA signals miss; the feasibility count (315 v2 DEV misses ranked within the pool's top 10 by BERT) motivates the test but is not a result.",
+  "inputs": {
+    "rerank_run": "runs/stage5_rerank_v2s_20261105",
+    "reference_rerank_run": "runs/stage5_rerank_v2_20261105",
+    "dense_run": "runs/aws_core_20261105_retrieved/final_project/runs/aws_core_20261105/results/bert_top2",
+    "dense_catalog_ids": "prepared/stage2_s1_20261105/catalog_ids.json",
+    "pooling": "mean",
+    "dense_reference_dev_hits_at_10": 1103,
+    "leakage_note": "The encoder was trained on the 16,000 training-partition queries only; DEV and test embeddings are out-of-sample. The training partition has no out-of-sample dense score, so fusion is fitted on DEV and evaluated by cross-fitting."
+  },
+  "dev_folds": {"k": 5, "seed": 42, "role": "every fusion choice (grid weight or stacked model) is made on four DEV folds and applied to the held fold; the out-of-fold DEV ranks are the reported result"},
+  "methods": [
+    {"id": "F0_v2", "type": "reference", "role": "anchor: must reproduce Stage 5 v2 DEV hits@10"},
+    {"id": "F1_rrf", "type": "rrf", "constant": 60, "rerank_weights": [0.5, 0.6, 0.7, 0.8, 0.9], "role": "rank fusion, same form as the AWS BM25F fusion"},
+    {"id": "F2_zlinear", "type": "zscore_linear", "dense_weights": [0.1, 0.2, 0.3, 0.5, 0.75, 1.0], "role": "per-query z-scored v2 score plus weighted z-scored BERT cosine"},
+    {"id": "F3_stack", "type": "stacked_lambdamart", "role": "second-level LambdaMART on v2 and BERT pool features",
+     "features": ["rr_score", "rr_rank", "rr_gap_to_top", "dense_cosine", "dense_rank", "dense_gap_to_top", "s1_rank"],
+     "early_stopping_fraction": 0.2,
+     "ranker": {"objective": "lambdarank", "metric": "ndcg", "eval_at": [10], "learning_rate": 0.05, "max_rounds": 2000, "early_stopping_rounds": 100, "seed": 42, "num_threads": 4},
+     "configuration": {"num_leaves": 15, "min_data_in_leaf": 50, "feature_fraction": 1.0, "bagging_fraction": 0.8, "bagging_freq": 1, "lambda_l2": 1.0},
+     "test": "average of the five fold models' scores"}
+  ],
+  "selection": {"metric": "out-of-fold DEV hits_at_10", "ties": ["mrr_at_10", "method_order"], "test_parameters": "grid methods use the weight that is best on all 4,000 DEV queries"},
+  "limits": "DEV (4,000) is the reused selection set. Out-of-fold numbers remove the in-sample fitting of each fusion, but choosing among the four methods on the same folds is still a selection on DEV. Not a Kaggle score.",
+  "bootstrap": {"resamples": 10000, "seed": 42}
+}
