@@ -1,0 +1,166 @@
+"""Cross-encoder queue for the course AWS GPU: verify inputs, train, score DEV then test; resumable across sessions."""
+
+import argparse
+import json
+from pathlib import Path
+import re
+import time
+
+import numpy as np
+import torch
+
+from .artifacts import environment_snapshot, read_json, seed_everything, source_fingerprint, write_json
+from .aws_queue import commit_job, completed_job, exclusive_queue, preparation_binding
+from .cross_encoder import CrossEncoder, score_candidates, train_cross_encoder
+from .preparation import digest_object
+from .token_cache import MODEL_ID, REVISION, validate_model, verify_tokens
+
+
+ARRAYS = ("train_query_rows", "train_gold_rows", "train_negative_pool", "dev_query_rows", "dev_candidate_rows", "dev_gold_rows", "test_query_rows", "test_candidate_rows")
+
+
+def validate_plan(plan, include_optional=False):
+    if plan.get("model_id") != MODEL_ID or plan.get("revision") != REVISION:
+        raise ValueError("Plan must use the reviewed immutable model revision")
+    if not 0 < plan["reserve_seconds"] < plan["max_session_seconds"]:
+        raise ValueError("Session requires a positive reserve smaller than its budget")
+    ids = [trial["id"] for trial in plan["trials"]]
+    if len(set(ids)) != len(ids) or not all(re.fullmatch(r"[a-z][a-z0-9_]*", i) for i in ids):
+        raise ValueError("Trial IDs must be unique safe directory names")
+    for trial in plan["trials"]:
+        if min(trial["learning_rate"], trial["epochs"], trial["negatives"], trial["queries_per_update"], trial["microbatch_queries"]) <= 0:
+            raise ValueError("Invalid cross-encoder training configuration")
+    layout = plan["input"]
+    if layout["query_tokens"] + layout["product_tokens"] - 1 != layout["max_pair_tokens"]:
+        raise ValueError("Pair length must equal query plus product tokens minus the dropped [CLS]")
+    return [trial for trial in plan["trials"] if include_optional or trial["tier"] == "core"]
+
+
+def candidate_metrics(scores, candidate_rows, gold_rows):
+    """Order the candidates by cross-encoder score (ties keep candidate order) and count gold hits."""
+    order = np.lexsort((np.broadcast_to(np.arange(scores.shape[1]), scores.shape), -scores), axis=1)
+    ranked = np.take_along_axis(candidate_rows, order, axis=1)
+    match = ranked == gold_rows[:, None]
+    ranks = np.where(match.any(axis=1), match.argmax(axis=1) + 1, scores.shape[1] + 1)
+    pool = candidate_rows == gold_rows[:, None]
+    pool_ranks = np.where(pool.any(axis=1), pool.argmax(axis=1) + 1, scores.shape[1] + 1)
+    summary = {"n_queries": int(len(ranks))}
+    cutoffs = [k for k in (1, 5, 10, 20) if k < scores.shape[1]] + [scores.shape[1]]  # a missing gold (depth + 1) never counts
+    for name, values in (("cross_encoder", ranks), ("candidate_order", pool_ranks)):
+        summary[name] = {f"hits_at_{k}": int((values <= k).sum()) for k in cutoffs}
+        summary[name]["mrr_at_10"] = float(np.where(values <= 10, 1.0 / values, 0.0).mean())
+    return summary, ranks
+
+
+def load_inputs(prep, smoke):
+    arrays = {name: np.load(prep / f"{name}.npy", allow_pickle=False) for name in ARRAYS}
+    if smoke:
+        arrays = {name: value[:smoke] for name, value in arrays.items()}
+    return arrays
+
+
+def run(args):
+    from transformers import AutoModel, AutoTokenizer
+
+    if not torch.cuda.is_available() and not args.smoke:
+        raise RuntimeError("The cross-encoder queue requires CUDA; use --smoke N for a small CPU check")
+    plan = read_json(args.plan)
+    trials = validate_plan(plan, args.include_optional)
+    prep, tokens_dir, output = Path(args.prepared), Path(args.tokens), Path(args.output)
+    prepped = preparation_binding(prep)
+    token_manifest = verify_tokens(tokens_dir)
+    provenance = validate_model(args.model_dir)
+    if prepped["token_cache_identity"] != token_manifest["cache_identity"]:
+        raise ValueError("Cross-encoder inputs were prepared for a different token cache")
+    if provenance["files"] != token_manifest["model"]["files"]:
+        raise ValueError("Model/tokenizer provenance changed")
+    if prepped["candidate_depth"] != plan["candidates"]["depth"] or prepped["negative_pool"] < max(t["negatives"] for t in plan["trials"]):
+        raise ValueError("Prepared candidates do not match the plan")
+    sep_id = AutoTokenizer.from_pretrained(str(args.model_dir), local_files_only=True).sep_token_id
+    variant = plan["input"]["variant"]
+    tokens = {"query": np.load(tokens_dir / variant / "queries.npy", mmap_mode="r", allow_pickle=False),
+              "query_lengths": np.load(tokens_dir / variant / "queries_lengths.npy", mmap_mode="r", allow_pickle=False),
+              "product": np.load(tokens_dir / variant / "catalog.npy", mmap_mode="r", allow_pickle=False),
+              "product_lengths": np.load(tokens_dir / variant / "catalog_lengths.npy", mmap_mode="r", allow_pickle=False)}
+    arrays = load_inputs(prep, args.smoke)
+    binding = {"plan": plan, "preparation": digest_object(prepped), "tokens": token_manifest["cache_identity"], "model": provenance, "source": source_fingerprint(),
+               "optional": args.include_optional, "smoke": args.smoke}
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    output.mkdir(parents=True, exist_ok=True)
+    with exclusive_queue(output / "queue.lock"):
+        if (output / "session.json").exists():
+            session = read_json(output / "session.json")
+            if session["binding"] != binding:
+                raise ValueError("Queue source/config/input binding changed")
+            if args.new_session:
+                write_json(output / "session_history" / f"session_{int(session['started'])}.json", session)
+                session = {**session, "started": time.time(), "deadline": time.time() + plan["max_session_seconds"], "previous_session_started": session["started"]}
+                write_json(output / "session.json", session)
+        else:
+            session = {"binding": binding, "started": time.time(), "deadline": time.time() + plan["max_session_seconds"], "environment": environment_snapshot(),
+                       "device": torch.cuda.get_device_name() if device.type == "cuda" else "cpu"}
+            write_json(output / "session.json", session)
+        stop_at = session["deadline"] - plan["reserve_seconds"]
+        layout = plan["input"]
+        for trial in trials:
+            folder = output / "results" / trial["id"]
+            if completed_job(folder, trial):
+                continue
+            seed_everything(plan["seed"])
+            encoder = AutoModel.from_pretrained(str(args.model_dir), local_files_only=True, trust_remote_code=False, add_pooling_layer=True)
+            model = CrossEncoder(encoder, trial["dropout"])
+            groups = {"query_rows": arrays["train_query_rows"], "gold_rows": arrays["train_gold_rows"], "negative_pool": arrays["train_negative_pool"]}
+            model, receipt = train_cross_encoder(model, tokens, groups, trial, layout, sep_id, folder / "checkpoint", device, digest_object(binding), plan["seed"], stop_at=stop_at)
+            write_json(folder / "training.json", receipt)
+            if not receipt["complete"]:
+                raise TimeoutError("Cross-encoder training paused with checkpoint at session reserve")
+            print(f"{trial['id']}: trained {receipt['completed_steps']} updates, {receipt['pairs_per_second']} pairs/s", flush=True)
+            identity = digest_object({"checkpoint": receipt["checkpoint_sha256"], "tokens": token_manifest["cache_identity"], "layout": layout})
+            scoring = plan["scoring"]
+            dev_scores, dev_manifest = score_candidates(model, tokens, arrays["dev_query_rows"], arrays["dev_candidate_rows"], layout, sep_id, folder / "dev",
+                                                        identity + ":dev", device, scoring["pairs_per_batch"], scoring["shard_queries"], stop_at)
+            metrics, _ = candidate_metrics(dev_scores, arrays["dev_candidate_rows"], arrays["dev_gold_rows"])
+            metrics["role"] = plan["evaluation"]["dev_role"]
+            metrics["scoring_pairs_per_second"] = dev_manifest["pairs_per_second"]
+            write_json(folder / "dev_metrics.json", metrics)
+            print(f"{trial['id']}: DEV hits@10 candidate order {metrics['candidate_order']['hits_at_10']} -> cross-encoder {metrics['cross_encoder']['hits_at_10']}", flush=True)
+            _, test_manifest = score_candidates(model, tokens, arrays["test_query_rows"], arrays["test_candidate_rows"], layout, sep_id, folder / "test",
+                                                identity + ":test", device, scoring["pairs_per_batch"], scoring["shard_queries"], stop_at)
+            commit_job(folder, trial, {"dev": metrics, "test_pairs_per_second": test_manifest["pairs_per_second"]})
+            del model, encoder
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
+        write_json(output / "queue_complete.json", {"complete": True, "gpu_executed": device.type == "cuda", "smoke": args.smoke, "session_seconds": time.time() - session["started"],
+                                                    "trials": [t["id"] for t in trials]})
+        print("Cross-encoder queue complete; save and transfer results, then stop the notebook", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--plan", type=Path, default=Path("configs/aws_cross_encoder.json"))
+    parser.add_argument("--prepared", type=Path)
+    parser.add_argument("--tokens", type=Path)
+    parser.add_argument("--model-dir", type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--include-optional", action="store_true")
+    parser.add_argument("--new-session", action="store_true")
+    parser.add_argument("--smoke", type=int, default=0, help="CPU check on the first N rows of every input array")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    if args.dry_run:
+        plan = read_json(args.plan)
+        trials = validate_plan(plan, args.include_optional)
+        print(json.dumps({"trials": [t["id"] for t in trials], "max_session_seconds": plan["max_session_seconds"], "reserve_seconds": plan["reserve_seconds"],
+                          "depth": plan["candidates"]["depth"], "gpu_executed": False}, indent=2))
+        return
+    if any(getattr(args, key) is None for key in ("prepared", "tokens", "model_dir", "output")):
+        parser.error("--prepared, --tokens, --model-dir and --output are required for execution")
+    try:
+        run(args)
+    except TimeoutError as error:
+        print(str(error), flush=True)
+        raise SystemExit(75)
+
+
+if __name__ == "__main__":
+    main()
