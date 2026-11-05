@@ -1,0 +1,851 @@
+{
+  "dev_evaluation": {
+    "gold_rank": {
+      "reranked": {
+        "101_200": 149,
+        "11_50": 854,
+        "1_10": 2226,
+        "51_100": 280,
+        "not_in_candidates": 491
+      },
+      "stage1_order": {
+        "101_200": 258,
+        "11_50": 875,
+        "1_10": 2056,
+        "51_100": 320,
+        "not_in_candidates": 491
+      }
+    },
+    "paired_bootstrap_vs_stage1": {
+      "ci95": [
+        0.033,
+        0.05225
+      ],
+      "losses": 107,
+      "recall_at_10_difference": 0.0425,
+      "resamples": 10000,
+      "seed": 42,
+      "wins": 277
+    },
+    "results": {
+      "reranked": {
+        "hits_at_1": 1038,
+        "hits_at_10": 2226,
+        "hits_at_100": 3360,
+        "hits_at_20": 2598,
+        "hits_at_200": 3509,
+        "hits_at_5": 1843,
+        "hits_at_50": 3080,
+        "mrr_at_10": 0.3449305555555555,
+        "n_queries": 4000,
+        "recall_at_1": 0.2595,
+        "recall_at_10": 0.5565,
+        "recall_at_100": 0.84,
+        "recall_at_20": 0.6495,
+        "recall_at_200": 0.87725,
+        "recall_at_5": 0.46075,
+        "recall_at_50": 0.77
+      },
+      "stage1_order": {
+        "hits_at_1": 916,
+        "hits_at_10": 2056,
+        "hits_at_100": 3251,
+        "hits_at_20": 2433,
+        "hits_at_200": 3509,
+        "hits_at_5": 1684,
+        "hits_at_50": 2931,
+        "mrr_at_10": 0.3106621031746032,
+        "n_queries": 4000,
+        "recall_at_1": 0.229,
+        "recall_at_10": 0.514,
+        "recall_at_100": 0.81275,
+        "recall_at_20": 0.60825,
+        "recall_at_200": 0.87725,
+        "recall_at_5": 0.421,
+        "recall_at_50": 0.73275
+      }
+    },
+    "role": "reused selection DEV (4,000 queries); evaluated once after selection; not an independent confirmation"
+  },
+  "environment": {
+    "lightgbm": "4.6.0",
+    "machine": "arm64",
+    "packages": {
+      "huggingface-hub": null,
+      "numpy": "2.2.6",
+      "safetensors": null,
+      "scipy": "1.15.3",
+      "tokenizers": null,
+      "torch": null,
+      "transformers": null
+    },
+    "python": "3.11.15",
+    "system": "Darwin"
+  },
+  "error_slices_dev": {
+    "gold_description": {
+      "empty": {
+        "n": 1669,
+        "reranked": {
+          "hits_at_10": 879,
+          "hits_at_100": 1409,
+          "recall_at_10": 0.5266626722588377,
+          "recall_at_100": 0.8442180946674656
+        },
+        "stage1_order": {
+          "hits_at_10": 773,
+          "hits_at_100": 1350,
+          "recall_at_10": 0.463151587777112,
+          "recall_at_100": 0.8088675853804673
+        }
+      },
+      "present": {
+        "n": 2331,
+        "reranked": {
+          "hits_at_10": 1347,
+          "hits_at_100": 1951,
+          "recall_at_10": 0.5778635778635779,
+          "recall_at_100": 0.836979836979837
+        },
+        "stage1_order": {
+          "hits_at_10": 1283,
+          "hits_at_100": 1901,
+          "recall_at_10": 0.5504075504075504,
+          "recall_at_100": 0.8155298155298155
+        }
+      }
+    },
+    "gold_features": {
+      "empty": {
+        "n": 79,
+        "reranked": {
+          "hits_at_10": 45,
+          "hits_at_100": 61,
+          "recall_at_10": 0.569620253164557,
+          "recall_at_100": 0.7721518987341772
+        },
+        "stage1_order": {
+          "hits_at_10": 26,
+          "hits_at_100": 54,
+          "recall_at_10": 0.3291139240506329,
+          "recall_at_100": 0.6835443037974683
+        }
+      },
+      "present": {
+        "n": 3921,
+        "reranked": {
+          "hits_at_10": 2181,
+          "hits_at_100": 3299,
+          "recall_at_10": 0.5562356541698547,
+          "recall_at_100": 0.8413669982147411
+        },
+        "stage1_order": {
+          "hits_at_10": 2030,
+          "hits_at_100": 3197,
+          "recall_at_10": 0.5177250701351696,
+          "recall_at_100": 0.8153532262178016
+        }
+      }
+    },
+    "gold_metadata_tokens": {
+      "0_63": {
+        "n": 289,
+        "reranked": {
+          "hits_at_10": 165,
+          "hits_at_100": 224,
+          "recall_at_10": 0.5709342560553633,
+          "recall_at_100": 0.7750865051903114
+        },
+        "stage1_order": {
+          "hits_at_10": 144,
+          "hits_at_100": 209,
+          "recall_at_10": 0.4982698961937716,
+          "recall_at_100": 0.7231833910034602
+        }
+      },
+      "128_255": {
+        "n": 1672,
+        "reranked": {
+          "hits_at_10": 939,
+          "hits_at_100": 1411,
+          "recall_at_10": 0.5616028708133971,
+          "recall_at_100": 0.8438995215311005
+        },
+        "stage1_order": {
+          "hits_at_10": 849,
+          "hits_at_100": 1359,
+          "recall_at_10": 0.5077751196172249,
+          "recall_at_100": 0.812799043062201
+        }
+      },
+      "256_511": {
+        "n": 1169,
+        "reranked": {
+          "hits_at_10": 619,
+          "hits_at_100": 1001,
+          "recall_at_10": 0.5295124037639007,
+          "recall_at_100": 0.8562874251497006
+        },
+        "stage1_order": {
+          "hits_at_10": 592,
+          "hits_at_100": 975,
+          "recall_at_10": 0.5064157399486741,
+          "recall_at_100": 0.8340461933276304
+        }
+      },
+      "512_plus": {
+        "n": 138,
+        "reranked": {
+          "hits_at_10": 72,
+          "hits_at_100": 120,
+          "recall_at_10": 0.5217391304347826,
+          "recall_at_100": 0.8695652173913043
+        },
+        "stage1_order": {
+          "hits_at_10": 76,
+          "hits_at_100": 125,
+          "recall_at_10": 0.5507246376811594,
+          "recall_at_100": 0.9057971014492754
+        }
+      },
+      "64_127": {
+        "n": 732,
+        "reranked": {
+          "hits_at_10": 431,
+          "hits_at_100": 604,
+          "recall_at_10": 0.5887978142076503,
+          "recall_at_100": 0.825136612021858
+        },
+        "stage1_order": {
+          "hits_at_10": 395,
+          "hits_at_100": 583,
+          "recall_at_10": 0.5396174863387978,
+          "recall_at_100": 0.796448087431694
+        }
+      }
+    },
+    "gold_rank": {
+      "note": "rank depth+1 means the gold product is outside the Stage 1 candidates",
+      "reranked": {
+        "101_200": 149,
+        "11_50": 854,
+        "1_10": 2226,
+        "51_100": 280,
+        "not_in_candidates": 491
+      },
+      "stage1_order": {
+        "101_200": 258,
+        "11_50": 875,
+        "1_10": 2056,
+        "51_100": 320,
+        "not_in_candidates": 491
+      }
+    },
+    "gold_title_word_overlap": {
+      "25_50pct": {
+        "n": 1989,
+        "reranked": {
+          "hits_at_10": 980,
+          "hits_at_100": 1714,
+          "recall_at_10": 0.4927099044746104,
+          "recall_at_100": 0.8617395676219206
+        },
+        "stage1_order": {
+          "hits_at_10": 888,
+          "hits_at_100": 1662,
+          "recall_at_10": 0.4464555052790347,
+          "recall_at_100": 0.8355957767722474
+        }
+      },
+      "50pct_plus": {
+        "n": 1353,
+        "reranked": {
+          "hits_at_10": 1131,
+          "hits_at_100": 1333,
+          "recall_at_10": 0.835920177383592,
+          "recall_at_100": 0.9852180339985218
+        },
+        "stage1_order": {
+          "hits_at_10": 1097,
+          "hits_at_100": 1328,
+          "recall_at_10": 0.8107908351810791,
+          "recall_at_100": 0.9815225424981523
+        }
+      },
+      "none": {
+        "n": 29,
+        "reranked": {
+          "hits_at_10": 0,
+          "hits_at_100": 3,
+          "recall_at_10": 0.0,
+          "recall_at_100": 0.10344827586206896
+        },
+        "stage1_order": {
+          "hits_at_10": 0,
+          "hits_at_100": 2,
+          "recall_at_10": 0.0,
+          "recall_at_100": 0.06896551724137931
+        }
+      },
+      "under_25pct": {
+        "n": 629,
+        "reranked": {
+          "hits_at_10": 115,
+          "hits_at_100": 310,
+          "recall_at_10": 0.18282988871224165,
+          "recall_at_100": 0.492845786963434
+        },
+        "stage1_order": {
+          "hits_at_10": 71,
+          "hits_at_100": 259,
+          "recall_at_10": 0.11287758346581876,
+          "recall_at_100": 0.4117647058823529
+        }
+      }
+    },
+    "review_tokens": {
+      "0_127": {
+        "n": 264,
+        "reranked": {
+          "hits_at_10": 115,
+          "hits_at_100": 193,
+          "recall_at_10": 0.4356060606060606,
+          "recall_at_100": 0.7310606060606061
+        },
+        "stage1_order": {
+          "hits_at_10": 105,
+          "hits_at_100": 184,
+          "recall_at_10": 0.3977272727272727,
+          "recall_at_100": 0.696969696969697
+        }
+      },
+      "128_255": {
+        "n": 1347,
+        "reranked": {
+          "hits_at_10": 659,
+          "hits_at_100": 1090,
+          "recall_at_10": 0.4892353377876763,
+          "recall_at_100": 0.8092056421677802
+        },
+        "stage1_order": {
+          "hits_at_10": 606,
+          "hits_at_100": 1040,
+          "recall_at_10": 0.44988864142538976,
+          "recall_at_100": 0.7720861172976986
+        }
+      },
+      "256_511": {
+        "n": 1510,
+        "reranked": {
+          "hits_at_10": 851,
+          "hits_at_100": 1272,
+          "recall_at_10": 0.5635761589403974,
+          "recall_at_100": 0.8423841059602649
+        },
+        "stage1_order": {
+          "hits_at_10": 782,
+          "hits_at_100": 1240,
+          "recall_at_10": 0.5178807947019868,
+          "recall_at_100": 0.8211920529801324
+        }
+      },
+      "512_plus": {
+        "n": 879,
+        "reranked": {
+          "hits_at_10": 601,
+          "hits_at_100": 805,
+          "recall_at_10": 0.6837315130830489,
+          "recall_at_100": 0.9158134243458476
+        },
+        "stage1_order": {
+          "hits_at_10": 563,
+          "hits_at_100": 787,
+          "recall_at_10": 0.6405005688282139,
+          "recall_at_100": 0.8953356086461889
+        }
+      }
+    },
+    "top_level_category": {
+      "Bath": {
+        "n": 267,
+        "reranked": {
+          "hits_at_10": 127,
+          "hits_at_100": 207,
+          "recall_at_10": 0.4756554307116105,
+          "recall_at_100": 0.7752808988764045
+        },
+        "stage1_order": {
+          "hits_at_10": 118,
+          "hits_at_100": 197,
+          "recall_at_10": 0.4419475655430712,
+          "recall_at_100": 0.7378277153558053
+        }
+      },
+      "Bedding": {
+        "n": 60,
+        "reranked": {
+          "hits_at_10": 28,
+          "hits_at_100": 50,
+          "recall_at_10": 0.4666666666666667,
+          "recall_at_100": 0.8333333333333334
+        },
+        "stage1_order": {
+          "hits_at_10": 28,
+          "hits_at_100": 50,
+          "recall_at_10": 0.4666666666666667,
+          "recall_at_100": 0.8333333333333334
+        }
+      },
+      "Dinnerware & Serveware": {
+        "n": 4,
+        "reranked": {
+          "hits_at_10": 3,
+          "hits_at_100": 4,
+          "recall_at_10": 0.75,
+          "recall_at_100": 1.0
+        },
+        "stage1_order": {
+          "hits_at_10": 4,
+          "hits_at_100": 4,
+          "recall_at_10": 1.0,
+          "recall_at_100": 1.0
+        }
+      },
+      "Event & Party Supplies": {
+        "n": 12,
+        "reranked": {
+          "hits_at_10": 9,
+          "hits_at_100": 11,
+          "recall_at_10": 0.75,
+          "recall_at_100": 0.9166666666666666
+        },
+        "stage1_order": {
+          "hits_at_10": 8,
+          "hits_at_100": 11,
+          "recall_at_10": 0.6666666666666666,
+          "recall_at_100": 0.9166666666666666
+        }
+      },
+      "Furniture": {
+        "n": 432,
+        "reranked": {
+          "hits_at_10": 170,
+          "hits_at_100": 305,
+          "recall_at_10": 0.39351851851851855,
+          "recall_at_100": 0.7060185185185185
+        },
+        "stage1_order": {
+          "hits_at_10": 154,
+          "hits_at_100": 296,
+          "recall_at_10": 0.35648148148148145,
+          "recall_at_100": 0.6851851851851852
+        }
+      },
+      "Heating, Cooling & Air Quality": {
+        "n": 62,
+        "reranked": {
+          "hits_at_10": 38,
+          "hits_at_100": 56,
+          "recall_at_10": 0.6129032258064516,
+          "recall_at_100": 0.9032258064516129
+        },
+        "stage1_order": {
+          "hits_at_10": 34,
+          "hits_at_100": 55,
+          "recall_at_10": 0.5483870967741935,
+          "recall_at_100": 0.8870967741935484
+        }
+      },
+      "Home Décor Products": {
+        "n": 600,
+        "reranked": {
+          "hits_at_10": 344,
+          "hits_at_100": 491,
+          "recall_at_10": 0.5733333333333334,
+          "recall_at_100": 0.8183333333333334
+        },
+        "stage1_order": {
+          "hits_at_10": 324,
+          "hits_at_100": 471,
+          "recall_at_10": 0.54,
+          "recall_at_100": 0.785
+        }
+      },
+      "Kids' Home Store": {
+        "n": 4,
+        "reranked": {
+          "hits_at_10": 1,
+          "hits_at_100": 2,
+          "recall_at_10": 0.25,
+          "recall_at_100": 0.5
+        },
+        "stage1_order": {
+          "hits_at_10": 1,
+          "hits_at_100": 2,
+          "recall_at_10": 0.25,
+          "recall_at_100": 0.5
+        }
+      },
+      "Kitchen & Dining": {
+        "n": 2327,
+        "reranked": {
+          "hits_at_10": 1377,
+          "hits_at_100": 2034,
+          "recall_at_10": 0.5917490330898152,
+          "recall_at_100": 0.8740868070477009
+        },
+        "stage1_order": {
+          "hits_at_10": 1266,
+          "hits_at_100": 1973,
+          "recall_at_10": 0.5440481306403094,
+          "recall_at_100": 0.847872797593468
+        }
+      },
+      "Pinzon by Amazon": {
+        "n": 8,
+        "reranked": {
+          "hits_at_10": 2,
+          "hits_at_100": 7,
+          "recall_at_10": 0.25,
+          "recall_at_100": 0.875
+        },
+        "stage1_order": {
+          "hits_at_10": 1,
+          "hits_at_100": 7,
+          "recall_at_10": 0.125,
+          "recall_at_100": 0.875
+        }
+      },
+      "Small Appliance Parts & Accessories": {
+        "n": 16,
+        "reranked": {
+          "hits_at_10": 10,
+          "hits_at_100": 16,
+          "recall_at_10": 0.625,
+          "recall_at_100": 1.0
+        },
+        "stage1_order": {
+          "hits_at_10": 11,
+          "hits_at_100": 15,
+          "recall_at_10": 0.6875,
+          "recall_at_100": 0.9375
+        }
+      },
+      "Storage & Organization": {
+        "n": 97,
+        "reranked": {
+          "hits_at_10": 38,
+          "hits_at_100": 78,
+          "recall_at_10": 0.3917525773195876,
+          "recall_at_100": 0.8041237113402062
+        },
+        "stage1_order": {
+          "hits_at_10": 31,
+          "hits_at_100": 71,
+          "recall_at_10": 0.31958762886597936,
+          "recall_at_100": 0.7319587628865979
+        }
+      },
+      "Vacuums & Floor Care": {
+        "n": 111,
+        "reranked": {
+          "hits_at_10": 79,
+          "hits_at_100": 99,
+          "recall_at_10": 0.7117117117117117,
+          "recall_at_100": 0.8918918918918919
+        },
+        "stage1_order": {
+          "hits_at_10": 76,
+          "hits_at_100": 99,
+          "recall_at_10": 0.6846846846846847,
+          "recall_at_100": 0.8918918918918919
+        }
+      }
+    }
+  },
+  "limits": "Local CPU result. Ranker fitted on 14,000 training-partition queries, configuration chosen on a 2,000-query inner holdout; DEV is a reused set evaluated once. Reranks only Stage 1 top-200 (ceiling R@10 87.725%). No Kaggle score. Feature files, inner split IDs and CSVs stay local.",
+  "plan": {
+    "bootstrap": {
+      "resamples": 10000,
+      "seed": 42
+    },
+    "candidates": {
+      "depth": 200,
+      "stage1_run": "runs/stage1_lexical_v3_20261104"
+    },
+    "dev_evaluation": {
+      "reference": "Stage 1 BM25F order of the same candidates",
+      "role": "reused selection DEV (4,000 queries); evaluated once after selection; not an independent confirmation"
+    },
+    "inner_split": {
+      "holdout_queries": 2000,
+      "role": "early stopping and configuration choice; drawn from the 16,000 training-partition queries",
+      "seed": 42
+    },
+    "lexical_setting": {
+      "b": 1.0,
+      "field_weights": {
+        "description": 0.25,
+        "features": 0.5,
+        "store": 3.0,
+        "title": 5.0
+      },
+      "k1": 9.0,
+      "normalization": "field",
+      "query_mode": "binary"
+    },
+    "question": "Can a learned ranker over lexical evidence move gold products that Stage 1 BM25F retrieves at ranks 11-200 into the top 10?",
+    "ranker": {
+      "configurations": [
+        {
+          "bagging_fraction": 0.8,
+          "bagging_freq": 1,
+          "feature_fraction": 0.8,
+          "id": "leaves31",
+          "lambda_l2": 1.0,
+          "min_data_in_leaf": 50,
+          "num_leaves": 31
+        },
+        {
+          "bagging_fraction": 0.8,
+          "bagging_freq": 1,
+          "feature_fraction": 0.8,
+          "id": "leaves63",
+          "lambda_l2": 1.0,
+          "min_data_in_leaf": 100,
+          "num_leaves": 63
+        }
+      ],
+      "early_stopping_rounds": 100,
+      "eval_at": [
+        10
+      ],
+      "learning_rate": 0.05,
+      "max_rounds": 2000,
+      "metric": "ndcg",
+      "num_threads": 4,
+      "objective": "lambdarank",
+      "seed": 42
+    },
+    "schema_version": 1,
+    "selection": {
+      "metric": "hits_at_10",
+      "set": "inner holdout (2,000 training-partition queries)",
+      "ties": [
+        "hits_at_100",
+        "configuration_order"
+      ]
+    },
+    "stage": "5_lexical_rerank"
+  },
+  "plan_sha256": "95bd194f5afef1359cc5cfe5f21dc1de8d07f99053a9efcabd25e81ae2f2733c",
+  "run_directory": "stage5_lexical_rerank_20261105",
+  "run_record_sha256": {
+    "dev_evaluation.json": "d003b4c375c9d5e75ae197f86591496925571835e452e4fb4afff54e1948c427",
+    "error_slices.json": "c092402f33890a37eeb02c66ac4f878d9df68084f32601df7a24142b4b11e1db",
+    "inner_split.json": "cd893fd459a139c18e963b0aafbe64313f7407ae1e2826f0c1a00f2c161c0d43",
+    "inputs.json": "d3c26c8d0d21ce76238e6db7fa7107d100cfc125caf27d8921a1a63f87953dd0",
+    "selection.json": "d731c9524131ce346724332aa8a47b569bb5547779981007943f84135b3cdbf0",
+    "summary.json": "23a189ea57d655c5b9e7d1a1a1321ca32d9ae649cfb28180af3470c94d843598"
+  },
+  "selection": {
+    "gain_importance": {
+      "bm25_baseline_raw": 16594.861310958862,
+      "bm25_description": 11574.013233184814,
+      "bm25_features": 13875.08360528946,
+      "bm25_store": 17883.58153820038,
+      "bm25_title": 24679.520669937134,
+      "description_length": 12554.612646102905,
+      "features_length": 17199.39086484909,
+      "query_unique_terms": 34196.87869691849,
+      "reviews_with_title_hit": 1935.0582475662231,
+      "s1_rank": 168282.71570777893,
+      "s1_ratio_to_top": 427035.02493047714,
+      "s1_score": 45062.67135429382,
+      "store_coverage": 13505.438885688782,
+      "store_length": 2403.30716753006,
+      "store_matched": 1061.5612049102783,
+      "title_coverage": 6945.077470779419,
+      "title_idf_coverage": 7790.2291803359985,
+      "title_idf_matched": 7337.205216884613,
+      "title_length": 9508.78877544403,
+      "title_matched": 3156.958881855011
+    },
+    "rule": {
+      "metric": "hits_at_10",
+      "set": "inner holdout (2,000 training-partition queries)",
+      "ties": [
+        "hits_at_100",
+        "configuration_order"
+      ]
+    },
+    "selected": "leaves31",
+    "stage1_order_inner_holdout": {
+      "hits_at_1": 462,
+      "hits_at_10": 998,
+      "hits_at_100": 1622,
+      "hits_at_20": 1185,
+      "hits_at_200": 1748,
+      "hits_at_5": 817,
+      "hits_at_50": 1448,
+      "mrr_at_10": 0.31007301587301583,
+      "n_queries": 2000,
+      "recall_at_1": 0.231,
+      "recall_at_10": 0.499,
+      "recall_at_100": 0.811,
+      "recall_at_20": 0.5925,
+      "recall_at_200": 0.874,
+      "recall_at_5": 0.4085,
+      "recall_at_50": 0.724
+    },
+    "trials": [
+      {
+        "best_iteration": 346,
+        "id": "leaves31",
+        "inner_holdout": {
+          "hits_at_1": 521,
+          "hits_at_10": 1092,
+          "hits_at_100": 1665,
+          "hits_at_20": 1275,
+          "hits_at_200": 1748,
+          "hits_at_5": 902,
+          "hits_at_50": 1530,
+          "mrr_at_10": 0.3425775793650794,
+          "n_queries": 2000,
+          "recall_at_1": 0.2605,
+          "recall_at_10": 0.546,
+          "recall_at_100": 0.8325,
+          "recall_at_20": 0.6375,
+          "recall_at_200": 0.874,
+          "recall_at_5": 0.451,
+          "recall_at_50": 0.765
+        },
+        "seconds": 27.4
+      },
+      {
+        "best_iteration": 275,
+        "id": "leaves63",
+        "inner_holdout": {
+          "hits_at_1": 531,
+          "hits_at_10": 1088,
+          "hits_at_100": 1667,
+          "hits_at_20": 1264,
+          "hits_at_200": 1748,
+          "hits_at_5": 900,
+          "hits_at_50": 1534,
+          "mrr_at_10": 0.3445394841269841,
+          "n_queries": 2000,
+          "recall_at_1": 0.2655,
+          "recall_at_10": 0.544,
+          "recall_at_100": 0.8335,
+          "recall_at_20": 0.632,
+          "recall_at_200": 0.874,
+          "recall_at_5": 0.45,
+          "recall_at_50": 0.767
+        },
+        "seconds": 26.5
+      }
+    ]
+  },
+  "source_fingerprint_sha256": "0e9da12f162b209f91c3cd6dd066a62200da5e9ec8c3821448f8bafbb448f841",
+  "stage": "5_lexical_rerank",
+  "stage1_candidates_sha256": {
+    "test": "f680ec3a7e8d60d03db55ce1cd79c3777f6bb729b6d3ed110351159884b5fb63",
+    "train": "a4eeb2d018994b080804e4075a562613a608988e21cf7a26892a62c38bd7e750",
+    "validation": "d0fc1de0b4bafc05852c5b740ffd13524cbe1472b1a0a10bfad92daa42849677"
+  },
+  "summary": {
+    "artifact_sha256": {
+      "dev_ranks.npz": "3ea253309b32020b7b73f02a7f7dd220e7509372a8d364713093e46d1b13c11e",
+      "ranker.txt": "0c334f9f05a069d312a0486f11b110c35cdfc5ee3ece0b0f30e3b0d8658f01a8",
+      "test_predictions.csv": "397f0dc80f30460ca92f2217c8806984b597aada8cab8b374da7afaab87dbe94",
+      "validation_predictions.csv": "11bb8e842421268971ed80c12f6c3e6f46e8bbf87520ad40b31fd39c51a149dc"
+    },
+    "dev": {
+      "reranked": {
+        "hits_at_1": 1038,
+        "hits_at_10": 2226,
+        "hits_at_100": 3360,
+        "hits_at_20": 2598,
+        "hits_at_200": 3509,
+        "hits_at_5": 1843,
+        "hits_at_50": 3080,
+        "mrr_at_10": 0.3449305555555555,
+        "n_queries": 4000,
+        "recall_at_1": 0.2595,
+        "recall_at_10": 0.5565,
+        "recall_at_100": 0.84,
+        "recall_at_20": 0.6495,
+        "recall_at_200": 0.87725,
+        "recall_at_5": 0.46075,
+        "recall_at_50": 0.77
+      },
+      "stage1_order": {
+        "hits_at_1": 916,
+        "hits_at_10": 2056,
+        "hits_at_100": 3251,
+        "hits_at_20": 2433,
+        "hits_at_200": 3509,
+        "hits_at_5": 1684,
+        "hits_at_50": 2931,
+        "mrr_at_10": 0.3106621031746032,
+        "n_queries": 4000,
+        "recall_at_1": 0.229,
+        "recall_at_10": 0.514,
+        "recall_at_100": 0.81275,
+        "recall_at_20": 0.60825,
+        "recall_at_200": 0.87725,
+        "recall_at_5": 0.421,
+        "recall_at_50": 0.73275
+      }
+    },
+    "dev_comparison": {
+      "ci95": [
+        0.033,
+        0.05225
+      ],
+      "losses": 107,
+      "recall_at_10_difference": 0.0425,
+      "resamples": 10000,
+      "seed": 42,
+      "wins": 277
+    },
+    "elapsed_seconds": 466.7,
+    "features": [
+      "s1_score",
+      "s1_rank",
+      "s1_ratio_to_top",
+      "bm25_title",
+      "bm25_store",
+      "bm25_features",
+      "bm25_description",
+      "bm25_baseline_raw",
+      "title_matched",
+      "title_coverage",
+      "title_idf_matched",
+      "title_idf_coverage",
+      "reviews_with_title_hit",
+      "store_matched",
+      "store_coverage",
+      "title_length",
+      "store_length",
+      "features_length",
+      "description_length",
+      "query_unique_terms"
+    ],
+    "kaggle_submitted": false,
+    "plan_sha256": "95bd194f5afef1359cc5cfe5f21dc1de8d07f99053a9efcabd25e81ae2f2733c",
+    "runtime_llm_api_calls": 0,
+    "selected": "leaves31",
+    "stage": "5_lexical_rerank",
+    "state": "complete",
+    "validation_csv_metrics": {
+      "hits_at_10": 2226,
+      "mrr_at_10": 0.34493055555555474,
+      "n_queries": 4000,
+      "recall_at_1": 0.2595,
+      "recall_at_10": 0.5565,
+      "recall_at_5": 0.46075
+    }
+  }
+}
