@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "stage": "5_lexical_rerank",
+  "question": "Can a learned ranker over lexical evidence move gold products that Stage 1 BM25F retrieves at ranks 11-200 into the top 10?",
+  "candidates": {"stage1_run": "runs/stage1_lexical_v3_20261104", "depth": 200},
+  "lexical_setting": {"normalization": "field", "field_weights": {"title": 5.0, "store": 3.0, "features": 0.5, "description": 0.25}, "k1": 9.0, "b": 1.0, "query_mode": "binary"},
+  "inner_split": {"holdout_queries": 2000, "seed": 42, "role": "early stopping and configuration choice; drawn from the 16,000 training-partition queries"},
+  "ranker": {
+    "objective": "lambdarank",
+    "metric": "ndcg",
+    "eval_at": [10],
+    "learning_rate": 0.05,
+    "max_rounds": 2000,
+    "early_stopping_rounds": 100,
+    "seed": 42,
+    "num_threads": 4,
+    "configurations": [
+      {"id": "leaves31", "num_leaves": 31, "min_data_in_leaf": 50, "feature_fraction": 0.8, "bagging_fraction": 0.8, "bagging_freq": 1, "lambda_l2": 1.0},
+      {"id": "leaves63", "num_leaves": 63, "min_data_in_leaf": 100, "feature_fraction": 0.8, "bagging_fraction": 0.8, "bagging_freq": 1, "lambda_l2": 1.0}
+    ]
+  },
+  "selection": {"set": "inner holdout (2,000 training-partition queries)", "metric": "hits_at_10", "ties": ["hits_at_100", "configuration_order"]},
+  "dev_evaluation": {"role": "reused selection DEV (4,000 queries); evaluated once after selection; not an independent confirmation", "reference": "Stage 1 BM25F order of the same candidates"},
+  "bootstrap": {"resamples": 10000, "seed": 42}
+}
