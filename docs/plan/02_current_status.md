@@ -1,4 +1,4 @@
-# 02. 현재 상태 (2026-11-04)
+# 02. 현재 상태 (2026-11-05)
 
 ## 완료
 
@@ -35,17 +35,19 @@
 
 **2026-11-05 Stage 5 재정렬 (CPU):** S1 top-200을 LightGBM LambdaMART로 다시 정렬한다. 어휘 특징만 쓴 v1이 DEV R@10 **55.65%**, 카테고리 분류기·TF-IDF cosine·LSA·LSA projection 신호를 더한 v2가 **59.575% (2,383/4,000)**다. 재정렬기 선택은 train 안의 내부 holdout 2,000건으로 했다. test CSV는 `runs/stage5_rerank_v2_20261105`에 로컬로 있고 Kaggle 미제출이다. 같은 CPU 단계의 TF-IDF cosine(23.9%)·LSA(17.15%)·LSA projection(22.6%) 전체 카탈로그 검색 결과는 보고서 비교표의 수업 방법 행으로 쓸 수 있다.
 
-추가 4설정 중 같은 재사용 DEV에서 가장 높은 값은 `k1=1.8, b=0.75`의 **19.825% (793/4,000)**다. 원래 18.20% 기준선과 제출 CSV는 보존했다. 독립 확인·Kaggle 결과가 아니며 현재 GPU 큐의 BM25 후보는 원래 기준선에서 준비한 것이다. 전체 비교는 [실험 기록](../../experiments/results_log.md)에 있다.
+**2026-11-05 BERT 점수 결합 (CPU, 현재 최고):** AWS core의 bert_top2 임베딩으로 같은 S1 top-200 후보의 BERT cosine을 계산해 v2 점수와 질의별 z점수로 더했다(BERT 가중치 0.5). DEV R@10 **62.125% (2,485/4,000)**, v2 대비 +2.55%p [1.7, 3.4]. BERT가 train 질의 전체로 학습되어 결합은 DEV 5-fold 교차적합으로 고르고 평가했다. test CSV는 `runs/stage5_dense_fusion_20261105`에 있고 Kaggle 미제출. A2·A2'·A3 단독/융합 test CSV도 `runs/aws_core_20261105_exports`에 로컬로 만들어 두었다.
+
+추가 4설정 중 같은 재사용 DEV에서 가장 높은 값은 `k1=1.8, b=0.75`의 **19.825% (793/4,000)**다. 원래 18.20% 기준선과 제출 CSV는 보존했다. 독립 확인·Kaggle 결과가 아니며 11/02 GPU 큐 입력은 원래 기준선이며, 11/05 실제 core는 Stage 1 BM25F로 다시 준비한 후보를 사용했다. 전체 비교는 [실험 기록](../../experiments/results_log.md)에 있다.
 
 ## 미완료
 
-- [ ] AWS GPU에서 전체 데이터 dense retrieval 실행
-- [ ] AWS GPU에서 LTR fine-tuning 실행 (bert_top2)
-- [ ] Kaggle 제출 0회. 세 방법의 리더보드 점수 없음
+- [x] AWS GPU 전체 dense retrieval 완료. [core 종료 기록](../AWS_CORE_20261105.md)
+- [x] AWS GPU LTR fine-tuning 1,000 update 완료, BM25F 융합 DEV 54.925%. 백업·Stopped 확인
+- [ ] Kaggle 제출 0회. 세 방법의 리더보드 점수 없음 (BM25·Dense·LTR·최고 후보 test CSV는 모두 로컬 준비·형식 검사 완료)
 - [ ] 최종 프로젝트용 학번·Kaggle 팀 이름(User ID) 재확인 (이전 과제 배정으로 대체하지 않음)
 - [ ] 최종 결과를 한 번에 재현하는 단일 `.sh`
 - [ ] 학습 모델·캐시 외부 다운로드 링크
-- [ ] 최종 GPU 실행에서 시드·결정성 설정 적용과 환경 기록 확인 (구현은 완료)
+- [x] core 실행에서 시드·결정성 설정과 실제 CUDA 환경 기록 확인 (최종 재학습·제출 검증은 별도)
 - [ ] 영문 보고서 (0%)
 - [ ] 의미 있는 커밋 10개 이상 (이번 대조 시작 시 main 5개; 현재 수는 `git rev-list --count HEAD`)
 - [ ] 개발 과정 Codex 사용이 LLM 정책에 맞는지 검토
@@ -53,10 +55,10 @@
 
 ## 검증되지 않은 것
 
-- 전체 데이터 신경망 학습, CUDA mixed precision·처리량, 실제 AWS 실행
+- 최종 전체 20,000건 재학습·Kaggle 성능·전체 학습 중단재개 동등성 (core AWS 실행과 tiny 재개 검증은 완료)
 - RTX PRO 6000 사용 가능 여부 (선택 자원, 미확인)
 - 남은 AWS 사용 시간 (수업 접근 종료 2026-12-19 23:59 KST)
 
 GPU 큐의 기본 2시간/10분 예비는 운영 설정이며 총 실험 예산·Kaggle 추론 제한이 아니다. 더 깊은 모델·넓은 파인튜닝·선택적 PRO 6000을 성능 기준으로 검토할 수 있다. [11월 2일 합의](08_decisions_and_handoff.md)를 유지한다.
 
-이 문서의 테스트·재현·신경망 결과는 날짜가 표시된 기존 로컬 증거다. 이번 문서 대조를 새 CUDA 실행이나 전체 학습으로 기록하지 않는다.
+11/02 증거는 당시 로컬 검증이며, 11/05 core는 실제 CUDA 실행·회수·종료 증거다. 최종 재학습과 제출 검증은 아직 별도다.

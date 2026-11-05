@@ -81,6 +81,13 @@ Both read the Stage 1 v3 candidates from `runs/stage1_lexical_v3_20261104`. Supe
 .venv-rerank/bin/python scripts/build_stage5_evidence.py --run runs/NEW_STAGE5_V2 --output experiments/evidence/NEW_STAGE5_V2.json --limits "..."
 ```
 
+The current best combines the v2 scores with the cosine of the AWS fine-tuned BERT (`bert_top2`, mean pooling) inside the same 200 candidates. The v2 run must save its per-candidate scores (`candidate_scores.npz`, written by the current code); the fusion run checks that these reproduce the original v2 CSVs, checks the embedding hashes against the AWS record, and reproduces the AWS DEV result from the embeddings before fusing (DEV Recall@10 0.62125, under a minute):
+
+```bash
+bash scripts/run_stage5_fusion.sh --data-dir ../project_release --baseline runs/bm25_baseline_20261028 --plan configs/stage5_dense_fusion.json --output runs/NEW_STAGE5_FUSION
+.venv-rerank/bin/python scripts/build_fusion_evidence.py --run runs/NEW_STAGE5_FUSION --output experiments/evidence/NEW_STAGE5_FUSION.json --limits "..."
+```
+
 ## Outputs
 
 | Artifact within the run directory | Purpose |

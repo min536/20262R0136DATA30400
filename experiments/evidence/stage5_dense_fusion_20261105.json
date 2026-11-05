@@ -1,0 +1,1299 @@
+{
+  "stage": "5_dense_fusion",
+  "run_directory": "stage5_dense_fusion_20261105",
+  "plan": {
+    "bootstrap": {
+      "resamples": 10000,
+      "seed": 42
+    },
+    "dev_folds": {
+      "k": 5,
+      "role": "every fusion choice (grid weight or stacked model) is made on four DEV folds and applied to the held fold; the out-of-fold DEV ranks are the reported result",
+      "seed": 42
+    },
+    "hypothesis": "The fine-tuned encoder matches paraphrased reviews that exact-term, TF-IDF and LSA signals miss; the feasibility count (315 v2 DEV misses ranked within the pool's top 10 by BERT) motivates the test but is not a result.",
+    "inputs": {
+      "dense_catalog_ids": "prepared/stage2_s1_20261105/catalog_ids.json",
+      "dense_reference_dev_hits_at_10": 1103,
+      "dense_run": "runs/aws_core_20261105_retrieved/final_project/runs/aws_core_20261105/results/bert_top2",
+      "leakage_note": "The encoder was trained on the 16,000 training-partition queries only; DEV and test embeddings are out-of-sample. The training partition has no out-of-sample dense score, so fusion is fitted on DEV and evaluated by cross-fitting.",
+      "pooling": "mean",
+      "reference_rerank_run": "runs/stage5_rerank_v2_20261105",
+      "rerank_run": "runs/stage5_rerank_v2s_20261105"
+    },
+    "limits": "DEV (4,000) is the reused selection set. Out-of-fold numbers remove the in-sample fitting of each fusion, but choosing among the four methods on the same folds is still a selection on DEV. Not a Kaggle score.",
+    "methods": [
+      {
+        "id": "F0_v2",
+        "role": "anchor: must reproduce Stage 5 v2 DEV hits@10",
+        "type": "reference"
+      },
+      {
+        "constant": 60,
+        "id": "F1_rrf",
+        "rerank_weights": [
+          0.5,
+          0.6,
+          0.7,
+          0.8,
+          0.9
+        ],
+        "role": "rank fusion, same form as the AWS BM25F fusion",
+        "type": "rrf"
+      },
+      {
+        "dense_weights": [
+          0.1,
+          0.2,
+          0.3,
+          0.5,
+          0.75,
+          1.0
+        ],
+        "id": "F2_zlinear",
+        "role": "per-query z-scored v2 score plus weighted z-scored BERT cosine",
+        "type": "zscore_linear"
+      },
+      {
+        "configuration": {
+          "bagging_fraction": 0.8,
+          "bagging_freq": 1,
+          "feature_fraction": 1.0,
+          "lambda_l2": 1.0,
+          "min_data_in_leaf": 50,
+          "num_leaves": 15
+        },
+        "early_stopping_fraction": 0.2,
+        "features": [
+          "rr_score",
+          "rr_rank",
+          "rr_gap_to_top",
+          "dense_cosine",
+          "dense_rank",
+          "dense_gap_to_top",
+          "s1_rank"
+        ],
+        "id": "F3_stack",
+        "ranker": {
+          "early_stopping_rounds": 100,
+          "eval_at": [
+            10
+          ],
+          "learning_rate": 0.05,
+          "max_rounds": 2000,
+          "metric": "ndcg",
+          "num_threads": 4,
+          "objective": "lambdarank",
+          "seed": 42
+        },
+        "role": "second-level LambdaMART on v2 and BERT pool features",
+        "test": "average of the five fold models' scores",
+        "type": "stacked_lambdamart"
+      }
+    ],
+    "question": "Inside the same Stage 1 top-200 pool, does the cosine of the AWS fine-tuned BERT (last two layers, contrastive LTR, mean pooling) move more DEV gold products into the top 10 than the Stage 5 v2 LambdaMART order alone?",
+    "schema_version": 1,
+    "selection": {
+      "metric": "out-of-fold DEV hits_at_10",
+      "test_parameters": "grid methods use the weight that is best on all 4,000 DEV queries",
+      "ties": [
+        "mrr_at_10",
+        "method_order"
+      ]
+    },
+    "stage": "5_dense_fusion"
+  },
+  "plan_sha256": "9b87ef345fedf0f7b1517007694697f213878f10564a2edcbe4831b70ab0d04f",
+  "source_fingerprint_sha256": "c417b33b029369a7223b6e21d0d875cc2600c2a2493b6ef43ee80ddc3f92589a",
+  "environment": {
+    "lightgbm": "4.6.0",
+    "machine": "arm64",
+    "packages": {
+      "huggingface-hub": null,
+      "numpy": "2.2.6",
+      "safetensors": null,
+      "scipy": "1.15.3",
+      "tokenizers": null,
+      "torch": null,
+      "transformers": null
+    },
+    "python": "3.11.15",
+    "system": "Darwin",
+    "utc_time": "2026-11-05T09:21:28.198314+00:00"
+  },
+  "candidate_scores_sha256": "92ed62a1759a6b57b1c23d88f4d6c05ce73d1c17dd9b8d3eac241686ed301ef2",
+  "dense": {
+    "complete_sha256": "14a8b51866b739c76d93da83e161749057d758ba3a42dd8e906ee4f7a5551c09",
+    "feature_sha256": {
+      "features/catalog/mean.npy": "8df81ecc421b4c01ed91aaae0e8a7c7e0c3c93efb52dccac935a9036a6006058",
+      "features/queries/mean.npy": "f4c27b41619ffa0cfbdef9b78091741074a6acc6fd5d6918bfb450fac9d983ca"
+    },
+    "query_rows": 23858
+  },
+  "dev_evaluation": {
+    "gold_rank": {
+      "F0_v2": {
+        "101_200": 53,
+        "11_50": 872,
+        "1_10": 2383,
+        "51_100": 201,
+        "not_in_candidates": 491
+      },
+      "F1_rrf": {
+        "101_200": 38,
+        "11_50": 841,
+        "1_10": 2452,
+        "51_100": 178,
+        "not_in_candidates": 491
+      },
+      "F2_zlinear": {
+        "101_200": 41,
+        "11_50": 806,
+        "1_10": 2485,
+        "51_100": 177,
+        "not_in_candidates": 491
+      },
+      "F3_stack": {
+        "101_200": 49,
+        "11_50": 820,
+        "1_10": 2471,
+        "51_100": 169,
+        "not_in_candidates": 491
+      }
+    },
+    "methods": {
+      "F0_v2": {
+        "dev_out_of_fold": {
+          "hits_at_1": 1106,
+          "hits_at_10": 2383,
+          "hits_at_100": 3456,
+          "hits_at_20": 2771,
+          "hits_at_200": 3509,
+          "hits_at_5": 1977,
+          "hits_at_50": 3255,
+          "mrr_at_10": 0.3704355158730159,
+          "n_queries": 4000,
+          "recall_at_1": 0.2765,
+          "recall_at_10": 0.59575,
+          "recall_at_100": 0.864,
+          "recall_at_20": 0.69275,
+          "recall_at_200": 0.87725,
+          "recall_at_5": 0.49425,
+          "recall_at_50": 0.81375
+        },
+        "parameters": null,
+        "seconds": 0.0,
+        "type": "reference"
+      },
+      "F1_rrf": {
+        "cross_selected_by_fold": [
+          {
+            "rerank_weight": 0.7
+          },
+          {
+            "rerank_weight": 0.7
+          },
+          {
+            "rerank_weight": 0.7
+          },
+          {
+            "rerank_weight": 0.7
+          },
+          {
+            "rerank_weight": 0.7
+          }
+        ],
+        "dev_out_of_fold": {
+          "hits_at_1": 938,
+          "hits_at_10": 2452,
+          "hits_at_100": 3471,
+          "hits_at_20": 2836,
+          "hits_at_200": 3509,
+          "hits_at_5": 1978,
+          "hits_at_50": 3293,
+          "mrr_at_10": 0.34431021825396824,
+          "n_queries": 4000,
+          "recall_at_1": 0.2345,
+          "recall_at_10": 0.613,
+          "recall_at_100": 0.86775,
+          "recall_at_20": 0.709,
+          "recall_at_200": 0.87725,
+          "recall_at_5": 0.4945,
+          "recall_at_50": 0.82325
+        },
+        "in_sample_grid": [
+          {
+            "hits_at_10": 2242,
+            "parameter": {
+              "rerank_weight": 0.5
+            }
+          },
+          {
+            "hits_at_10": 2372,
+            "parameter": {
+              "rerank_weight": 0.6
+            }
+          },
+          {
+            "hits_at_10": 2452,
+            "parameter": {
+              "rerank_weight": 0.7
+            }
+          },
+          {
+            "hits_at_10": 2444,
+            "parameter": {
+              "rerank_weight": 0.8
+            }
+          },
+          {
+            "hits_at_10": 2413,
+            "parameter": {
+              "rerank_weight": 0.9
+            }
+          }
+        ],
+        "seconds": 0.5,
+        "test_parameter": {
+          "rerank_weight": 0.7
+        },
+        "type": "rrf"
+      },
+      "F2_zlinear": {
+        "cross_selected_by_fold": [
+          {
+            "dense_weight": 0.75
+          },
+          {
+            "dense_weight": 0.5
+          },
+          {
+            "dense_weight": 0.5
+          },
+          {
+            "dense_weight": 0.5
+          },
+          {
+            "dense_weight": 0.5
+          }
+        ],
+        "dev_out_of_fold": {
+          "hits_at_1": 1188,
+          "hits_at_10": 2485,
+          "hits_at_100": 3468,
+          "hits_at_20": 2848,
+          "hits_at_200": 3509,
+          "hits_at_5": 2098,
+          "hits_at_50": 3291,
+          "mrr_at_10": 0.39489414682539675,
+          "n_queries": 4000,
+          "recall_at_1": 0.297,
+          "recall_at_10": 0.62125,
+          "recall_at_100": 0.867,
+          "recall_at_20": 0.712,
+          "recall_at_200": 0.87725,
+          "recall_at_5": 0.5245,
+          "recall_at_50": 0.82275
+        },
+        "in_sample_grid": [
+          {
+            "hits_at_10": 2420,
+            "parameter": {
+              "dense_weight": 0.1
+            }
+          },
+          {
+            "hits_at_10": 2450,
+            "parameter": {
+              "dense_weight": 0.2
+            }
+          },
+          {
+            "hits_at_10": 2461,
+            "parameter": {
+              "dense_weight": 0.3
+            }
+          },
+          {
+            "hits_at_10": 2489,
+            "parameter": {
+              "dense_weight": 0.5
+            }
+          },
+          {
+            "hits_at_10": 2486,
+            "parameter": {
+              "dense_weight": 0.75
+            }
+          },
+          {
+            "hits_at_10": 2473,
+            "parameter": {
+              "dense_weight": 1.0
+            }
+          }
+        ],
+        "seconds": 0.2,
+        "test_parameter": {
+          "dense_weight": 0.5
+        },
+        "type": "zscore_linear"
+      },
+      "F3_stack": {
+        "dev_out_of_fold": {
+          "hits_at_1": 1168,
+          "hits_at_10": 2471,
+          "hits_at_100": 3460,
+          "hits_at_20": 2839,
+          "hits_at_200": 3509,
+          "hits_at_5": 2059,
+          "hits_at_50": 3291,
+          "mrr_at_10": 0.38833869047619046,
+          "n_queries": 4000,
+          "recall_at_1": 0.292,
+          "recall_at_10": 0.61775,
+          "recall_at_100": 0.865,
+          "recall_at_20": 0.70975,
+          "recall_at_200": 0.87725,
+          "recall_at_5": 0.51475,
+          "recall_at_50": 0.82275
+        },
+        "folds": [
+          {
+            "best_iteration": 213,
+            "early_stopping_queries": 640,
+            "fold": 0,
+            "gain_share": {
+              "dense_cosine": 0.015839465247587357,
+              "dense_gap_to_top": 0.03492258011829461,
+              "dense_rank": 0.04814005849981278,
+              "rr_gap_to_top": 0.6621908608519633,
+              "rr_rank": 0.07388397089752899,
+              "rr_score": 0.13389094243393698,
+              "s1_rank": 0.03113212195087591
+            },
+            "seconds": 3.0,
+            "train_queries": 2560
+          },
+          {
+            "best_iteration": 97,
+            "early_stopping_queries": 640,
+            "fold": 1,
+            "gain_share": {
+              "dense_cosine": 0.0065574233982549565,
+              "dense_gap_to_top": 0.036428978342170924,
+              "dense_rank": 0.04499614366003079,
+              "rr_gap_to_top": 0.6328349548299198,
+              "rr_rank": 0.09055491722229765,
+              "rr_score": 0.17096966161309093,
+              "s1_rank": 0.01765792093423495
+            },
+            "seconds": 1.9,
+            "train_queries": 2560
+          },
+          {
+            "best_iteration": 280,
+            "early_stopping_queries": 640,
+            "fold": 2,
+            "gain_share": {
+              "dense_cosine": 0.019723002043485413,
+              "dense_gap_to_top": 0.036770365026081456,
+              "dense_rank": 0.05520865697341778,
+              "rr_gap_to_top": 0.6072430891294551,
+              "rr_rank": 0.07696220470771564,
+              "rr_score": 0.17223314848841018,
+              "s1_rank": 0.031859533631434435
+            },
+            "seconds": 3.6,
+            "train_queries": 2560
+          },
+          {
+            "best_iteration": 76,
+            "early_stopping_queries": 640,
+            "fold": 3,
+            "gain_share": {
+              "dense_cosine": 0.004925979240407556,
+              "dense_gap_to_top": 0.03567732816158646,
+              "dense_rank": 0.04285205054588129,
+              "rr_gap_to_top": 0.6572536483033695,
+              "rr_rank": 0.08417615720106451,
+              "rr_score": 0.1585522201077986,
+              "s1_rank": 0.016562616439892115
+            },
+            "seconds": 1.6,
+            "train_queries": 2560
+          },
+          {
+            "best_iteration": 17,
+            "early_stopping_queries": 640,
+            "fold": 4,
+            "gain_share": {
+              "dense_cosine": 0.0005835527186317221,
+              "dense_gap_to_top": 0.01817750137253137,
+              "dense_rank": 0.03501553831961105,
+              "rr_gap_to_top": 0.5611393463015053,
+              "rr_rank": 0.08994408013503663,
+              "rr_score": 0.2889720365880497,
+              "s1_rank": 0.0061679445646342515
+            },
+            "seconds": 1.1,
+            "train_queries": 2560
+          }
+        ],
+        "seconds": 23.2,
+        "type": "stacked_lambdamart"
+      }
+    },
+    "paired_bootstrap": {
+      "F1_rrf_vs_F0_v2": {
+        "ci95": [
+          0.00875,
+          0.02575
+        ],
+        "losses": 111,
+        "recall_at_10_difference": 0.01725,
+        "resamples": 10000,
+        "seed": 42,
+        "wins": 180
+      },
+      "F2_zlinear_vs_F0_v2": {
+        "ci95": [
+          0.017,
+          0.034
+        ],
+        "losses": 100,
+        "recall_at_10_difference": 0.0255,
+        "resamples": 10000,
+        "seed": 42,
+        "wins": 202
+      },
+      "F3_stack_vs_F0_v2": {
+        "ci95": [
+          0.013,
+          0.031
+        ],
+        "losses": 129,
+        "recall_at_10_difference": 0.022,
+        "resamples": 10000,
+        "seed": 42,
+        "wins": 217
+      },
+      "selected_vs_stage1": {
+        "ci95": [
+          0.09475,
+          0.12025
+        ],
+        "losses": 146,
+        "recall_at_10_difference": 0.10725,
+        "resamples": 10000,
+        "seed": 42,
+        "wins": 575
+      }
+    },
+    "references": {
+      "dense_full_catalog_hits_at_10": 1103,
+      "dense_only_pool_order": {
+        "hits_at_1": 407,
+        "hits_at_10": 1489,
+        "hits_at_100": 3344,
+        "hits_at_20": 2027,
+        "hits_at_200": 3509,
+        "hits_at_5": 1054,
+        "hits_at_50": 2847,
+        "mrr_at_10": 0.1736097222222222,
+        "n_queries": 4000,
+        "recall_at_1": 0.10175,
+        "recall_at_10": 0.37225,
+        "recall_at_100": 0.836,
+        "recall_at_20": 0.50675,
+        "recall_at_200": 0.87725,
+        "recall_at_5": 0.2635,
+        "recall_at_50": 0.71175
+      },
+      "stage1_order": {
+        "hits_at_1": 916,
+        "hits_at_10": 2056,
+        "hits_at_100": 3251,
+        "hits_at_20": 2433,
+        "hits_at_200": 3509,
+        "hits_at_5": 1684,
+        "hits_at_50": 2931,
+        "mrr_at_10": 0.3106621031746032,
+        "n_queries": 4000,
+        "recall_at_1": 0.229,
+        "recall_at_10": 0.514,
+        "recall_at_100": 0.81275,
+        "recall_at_20": 0.60825,
+        "recall_at_200": 0.87725,
+        "recall_at_5": 0.421,
+        "recall_at_50": 0.73275
+      }
+    },
+    "rescued_vs_anchor": {
+      "F1_rrf": {
+        "gained": 180,
+        "lost": 111
+      },
+      "F2_zlinear": {
+        "gained": 202,
+        "lost": 100
+      },
+      "F3_stack": {
+        "gained": 217,
+        "lost": 129
+      }
+    },
+    "role": "out-of-fold DEV; DEV (4,000) is the reused selection set. Out-of-fold numbers remove the in-sample fitting of each fusion, but choosing among the four methods on the same folds is still a selection on DEV. Not a Kaggle score.",
+    "selected": "F2_zlinear"
+  },
+  "error_slices_dev": {
+    "gold_description": {
+      "empty": {
+        "F0_v2": {
+          "hits_at_10": 948,
+          "hits_at_100": 1448,
+          "recall_at_10": 0.5680047932893948,
+          "recall_at_100": 0.8675853804673457
+        },
+        "n": 1669,
+        "selected": {
+          "hits_at_10": 981,
+          "hits_at_100": 1457,
+          "recall_at_10": 0.5877771120431396,
+          "recall_at_100": 0.8729778310365488
+        },
+        "stage1_order": {
+          "hits_at_10": 773,
+          "hits_at_100": 1350,
+          "recall_at_10": 0.463151587777112,
+          "recall_at_100": 0.8088675853804673
+        }
+      },
+      "present": {
+        "F0_v2": {
+          "hits_at_10": 1435,
+          "hits_at_100": 2008,
+          "recall_at_10": 0.6156156156156156,
+          "recall_at_100": 0.8614328614328615
+        },
+        "n": 2331,
+        "selected": {
+          "hits_at_10": 1504,
+          "hits_at_100": 2011,
+          "recall_at_10": 0.6452166452166452,
+          "recall_at_100": 0.8627198627198627
+        },
+        "stage1_order": {
+          "hits_at_10": 1283,
+          "hits_at_100": 1901,
+          "recall_at_10": 0.5504075504075504,
+          "recall_at_100": 0.8155298155298155
+        }
+      }
+    },
+    "gold_features": {
+      "empty": {
+        "F0_v2": {
+          "hits_at_10": 42,
+          "hits_at_100": 61,
+          "recall_at_10": 0.5316455696202531,
+          "recall_at_100": 0.7721518987341772
+        },
+        "n": 79,
+        "selected": {
+          "hits_at_10": 44,
+          "hits_at_100": 60,
+          "recall_at_10": 0.5569620253164557,
+          "recall_at_100": 0.759493670886076
+        },
+        "stage1_order": {
+          "hits_at_10": 26,
+          "hits_at_100": 54,
+          "recall_at_10": 0.3291139240506329,
+          "recall_at_100": 0.6835443037974683
+        }
+      },
+      "present": {
+        "F0_v2": {
+          "hits_at_10": 2341,
+          "hits_at_100": 3395,
+          "recall_at_10": 0.597041571027799,
+          "recall_at_100": 0.8658505483295078
+        },
+        "n": 3921,
+        "selected": {
+          "hits_at_10": 2441,
+          "hits_at_100": 3408,
+          "recall_at_10": 0.6225452690640143,
+          "recall_at_100": 0.8691660290742158
+        },
+        "stage1_order": {
+          "hits_at_10": 2030,
+          "hits_at_100": 3197,
+          "recall_at_10": 0.5177250701351696,
+          "recall_at_100": 0.8153532262178016
+        }
+      }
+    },
+    "gold_metadata_tokens": {
+      "0_63": {
+        "F0_v2": {
+          "hits_at_10": 176,
+          "hits_at_100": 226,
+          "recall_at_10": 0.6089965397923875,
+          "recall_at_100": 0.7820069204152249
+        },
+        "n": 289,
+        "selected": {
+          "hits_at_10": 183,
+          "hits_at_100": 227,
+          "recall_at_10": 0.6332179930795848,
+          "recall_at_100": 0.7854671280276817
+        },
+        "stage1_order": {
+          "hits_at_10": 144,
+          "hits_at_100": 209,
+          "recall_at_10": 0.4982698961937716,
+          "recall_at_100": 0.7231833910034602
+        }
+      },
+      "128_255": {
+        "F0_v2": {
+          "hits_at_10": 1005,
+          "hits_at_100": 1451,
+          "recall_at_10": 0.6010765550239234,
+          "recall_at_100": 0.867822966507177
+        },
+        "n": 1672,
+        "selected": {
+          "hits_at_10": 1039,
+          "hits_at_100": 1452,
+          "recall_at_10": 0.6214114832535885,
+          "recall_at_100": 0.868421052631579
+        },
+        "stage1_order": {
+          "hits_at_10": 849,
+          "hits_at_100": 1359,
+          "recall_at_10": 0.5077751196172249,
+          "recall_at_100": 0.812799043062201
+        }
+      },
+      "256_511": {
+        "F0_v2": {
+          "hits_at_10": 673,
+          "hits_at_100": 1036,
+          "recall_at_10": 0.5757057313943541,
+          "recall_at_100": 0.8862275449101796
+        },
+        "n": 1169,
+        "selected": {
+          "hits_at_10": 706,
+          "hits_at_100": 1044,
+          "recall_at_10": 0.6039349871685201,
+          "recall_at_100": 0.893071000855432
+        },
+        "stage1_order": {
+          "hits_at_10": 592,
+          "hits_at_100": 975,
+          "recall_at_10": 0.5064157399486741,
+          "recall_at_100": 0.8340461933276304
+        }
+      },
+      "512_plus": {
+        "F0_v2": {
+          "hits_at_10": 77,
+          "hits_at_100": 127,
+          "recall_at_10": 0.5579710144927537,
+          "recall_at_100": 0.9202898550724637
+        },
+        "n": 138,
+        "selected": {
+          "hits_at_10": 78,
+          "hits_at_100": 128,
+          "recall_at_10": 0.5652173913043478,
+          "recall_at_100": 0.927536231884058
+        },
+        "stage1_order": {
+          "hits_at_10": 76,
+          "hits_at_100": 125,
+          "recall_at_10": 0.5507246376811594,
+          "recall_at_100": 0.9057971014492754
+        }
+      },
+      "64_127": {
+        "F0_v2": {
+          "hits_at_10": 452,
+          "hits_at_100": 616,
+          "recall_at_10": 0.6174863387978142,
+          "recall_at_100": 0.8415300546448088
+        },
+        "n": 732,
+        "selected": {
+          "hits_at_10": 479,
+          "hits_at_100": 617,
+          "recall_at_10": 0.6543715846994536,
+          "recall_at_100": 0.842896174863388
+        },
+        "stage1_order": {
+          "hits_at_10": 395,
+          "hits_at_100": 583,
+          "recall_at_10": 0.5396174863387978,
+          "recall_at_100": 0.796448087431694
+        }
+      }
+    },
+    "gold_rank": {
+      "F0_v2": {
+        "1001_plus": 0,
+        "101_1000": 544,
+        "11_100": 1073,
+        "1_10": 2383
+      },
+      "selected": {
+        "1001_plus": 0,
+        "101_1000": 532,
+        "11_100": 983,
+        "1_10": 2485
+      },
+      "stage1_order": {
+        "1001_plus": 0,
+        "101_1000": 749,
+        "11_100": 1195,
+        "1_10": 2056
+      }
+    },
+    "gold_title_word_overlap": {
+      "25_50pct": {
+        "F0_v2": {
+          "hits_at_10": 1077,
+          "hits_at_100": 1773,
+          "recall_at_10": 0.5414781297134238,
+          "recall_at_100": 0.8914027149321267
+        },
+        "n": 1989,
+        "selected": {
+          "hits_at_10": 1137,
+          "hits_at_100": 1787,
+          "recall_at_10": 0.5716440422322775,
+          "recall_at_100": 0.8984414278531926
+        },
+        "stage1_order": {
+          "hits_at_10": 888,
+          "hits_at_100": 1662,
+          "recall_at_10": 0.4464555052790347,
+          "recall_at_100": 0.8355957767722474
+        }
+      },
+      "50pct_plus": {
+        "F0_v2": {
+          "hits_at_10": 1159,
+          "hits_at_100": 1339,
+          "recall_at_10": 0.8566149297856614,
+          "recall_at_100": 0.9896526237989652
+        },
+        "n": 1353,
+        "selected": {
+          "hits_at_10": 1174,
+          "hits_at_100": 1338,
+          "recall_at_10": 0.8677014042867701,
+          "recall_at_100": 0.9889135254988913
+        },
+        "stage1_order": {
+          "hits_at_10": 1097,
+          "hits_at_100": 1328,
+          "recall_at_10": 0.8107908351810791,
+          "recall_at_100": 0.9815225424981523
+        }
+      },
+      "none": {
+        "F0_v2": {
+          "hits_at_10": 2,
+          "hits_at_100": 3,
+          "recall_at_10": 0.06896551724137931,
+          "recall_at_100": 0.10344827586206896
+        },
+        "n": 29,
+        "selected": {
+          "hits_at_10": 2,
+          "hits_at_100": 3,
+          "recall_at_10": 0.06896551724137931,
+          "recall_at_100": 0.10344827586206896
+        },
+        "stage1_order": {
+          "hits_at_10": 0,
+          "hits_at_100": 2,
+          "recall_at_10": 0.0,
+          "recall_at_100": 0.06896551724137931
+        }
+      },
+      "under_25pct": {
+        "F0_v2": {
+          "hits_at_10": 145,
+          "hits_at_100": 341,
+          "recall_at_10": 0.23052464228934816,
+          "recall_at_100": 0.5421303656597775
+        },
+        "n": 629,
+        "selected": {
+          "hits_at_10": 172,
+          "hits_at_100": 340,
+          "recall_at_10": 0.27344992050874406,
+          "recall_at_100": 0.5405405405405406
+        },
+        "stage1_order": {
+          "hits_at_10": 71,
+          "hits_at_100": 259,
+          "recall_at_10": 0.11287758346581876,
+          "recall_at_100": 0.4117647058823529
+        }
+      }
+    },
+    "review_tokens": {
+      "0_127": {
+        "F0_v2": {
+          "hits_at_10": 120,
+          "hits_at_100": 198,
+          "recall_at_10": 0.45454545454545453,
+          "recall_at_100": 0.75
+        },
+        "n": 264,
+        "selected": {
+          "hits_at_10": 132,
+          "hits_at_100": 202,
+          "recall_at_10": 0.5,
+          "recall_at_100": 0.7651515151515151
+        },
+        "stage1_order": {
+          "hits_at_10": 105,
+          "hits_at_100": 184,
+          "recall_at_10": 0.3977272727272727,
+          "recall_at_100": 0.696969696969697
+        }
+      },
+      "128_255": {
+        "F0_v2": {
+          "hits_at_10": 719,
+          "hits_at_100": 1125,
+          "recall_at_10": 0.5337787676317743,
+          "recall_at_100": 0.8351893095768375
+        },
+        "n": 1347,
+        "selected": {
+          "hits_at_10": 758,
+          "hits_at_100": 1128,
+          "recall_at_10": 0.562731997030438,
+          "recall_at_100": 0.8374164810690423
+        },
+        "stage1_order": {
+          "hits_at_10": 606,
+          "hits_at_100": 1040,
+          "recall_at_10": 0.44988864142538976,
+          "recall_at_100": 0.7720861172976986
+        }
+      },
+      "256_511": {
+        "F0_v2": {
+          "hits_at_10": 910,
+          "hits_at_100": 1319,
+          "recall_at_10": 0.6026490066225165,
+          "recall_at_100": 0.8735099337748344
+        },
+        "n": 1510,
+        "selected": {
+          "hits_at_10": 948,
+          "hits_at_100": 1326,
+          "recall_at_10": 0.6278145695364239,
+          "recall_at_100": 0.8781456953642384
+        },
+        "stage1_order": {
+          "hits_at_10": 782,
+          "hits_at_100": 1240,
+          "recall_at_10": 0.5178807947019868,
+          "recall_at_100": 0.8211920529801324
+        }
+      },
+      "512_plus": {
+        "F0_v2": {
+          "hits_at_10": 634,
+          "hits_at_100": 814,
+          "recall_at_10": 0.7212741751990899,
+          "recall_at_100": 0.926052332195677
+        },
+        "n": 879,
+        "selected": {
+          "hits_at_10": 647,
+          "hits_at_100": 812,
+          "recall_at_10": 0.7360637087599545,
+          "recall_at_100": 0.9237770193401593
+        },
+        "stage1_order": {
+          "hits_at_10": 563,
+          "hits_at_100": 787,
+          "recall_at_10": 0.6405005688282139,
+          "recall_at_100": 0.8953356086461889
+        }
+      }
+    },
+    "top_level_category": {
+      "Bath": {
+        "F0_v2": {
+          "hits_at_10": 140,
+          "hits_at_100": 221,
+          "recall_at_10": 0.5243445692883895,
+          "recall_at_100": 0.8277153558052435
+        },
+        "n": 267,
+        "selected": {
+          "hits_at_10": 138,
+          "hits_at_100": 223,
+          "recall_at_10": 0.5168539325842697,
+          "recall_at_100": 0.8352059925093633
+        },
+        "stage1_order": {
+          "hits_at_10": 118,
+          "hits_at_100": 197,
+          "recall_at_10": 0.4419475655430712,
+          "recall_at_100": 0.7378277153558053
+        }
+      },
+      "Bedding": {
+        "F0_v2": {
+          "hits_at_10": 32,
+          "hits_at_100": 52,
+          "recall_at_10": 0.5333333333333333,
+          "recall_at_100": 0.8666666666666667
+        },
+        "n": 60,
+        "selected": {
+          "hits_at_10": 33,
+          "hits_at_100": 52,
+          "recall_at_10": 0.55,
+          "recall_at_100": 0.8666666666666667
+        },
+        "stage1_order": {
+          "hits_at_10": 28,
+          "hits_at_100": 50,
+          "recall_at_10": 0.4666666666666667,
+          "recall_at_100": 0.8333333333333334
+        }
+      },
+      "Dinnerware & Serveware": {
+        "F0_v2": {
+          "hits_at_10": 3,
+          "hits_at_100": 4,
+          "recall_at_10": 0.75,
+          "recall_at_100": 1.0
+        },
+        "n": 4,
+        "selected": {
+          "hits_at_10": 2,
+          "hits_at_100": 4,
+          "recall_at_10": 0.5,
+          "recall_at_100": 1.0
+        },
+        "stage1_order": {
+          "hits_at_10": 4,
+          "hits_at_100": 4,
+          "recall_at_10": 1.0,
+          "recall_at_100": 1.0
+        }
+      },
+      "Event & Party Supplies": {
+        "F0_v2": {
+          "hits_at_10": 8,
+          "hits_at_100": 11,
+          "recall_at_10": 0.6666666666666666,
+          "recall_at_100": 0.9166666666666666
+        },
+        "n": 12,
+        "selected": {
+          "hits_at_10": 9,
+          "hits_at_100": 12,
+          "recall_at_10": 0.75,
+          "recall_at_100": 1.0
+        },
+        "stage1_order": {
+          "hits_at_10": 8,
+          "hits_at_100": 11,
+          "recall_at_10": 0.6666666666666666,
+          "recall_at_100": 0.9166666666666666
+        }
+      },
+      "Furniture": {
+        "F0_v2": {
+          "hits_at_10": 189,
+          "hits_at_100": 326,
+          "recall_at_10": 0.4375,
+          "recall_at_100": 0.7546296296296297
+        },
+        "n": 432,
+        "selected": {
+          "hits_at_10": 194,
+          "hits_at_100": 323,
+          "recall_at_10": 0.44907407407407407,
+          "recall_at_100": 0.7476851851851852
+        },
+        "stage1_order": {
+          "hits_at_10": 154,
+          "hits_at_100": 296,
+          "recall_at_10": 0.35648148148148145,
+          "recall_at_100": 0.6851851851851852
+        }
+      },
+      "Heating, Cooling & Air Quality": {
+        "F0_v2": {
+          "hits_at_10": 39,
+          "hits_at_100": 56,
+          "recall_at_10": 0.6290322580645161,
+          "recall_at_100": 0.9032258064516129
+        },
+        "n": 62,
+        "selected": {
+          "hits_at_10": 40,
+          "hits_at_100": 56,
+          "recall_at_10": 0.6451612903225806,
+          "recall_at_100": 0.9032258064516129
+        },
+        "stage1_order": {
+          "hits_at_10": 34,
+          "hits_at_100": 55,
+          "recall_at_10": 0.5483870967741935,
+          "recall_at_100": 0.8870967741935484
+        }
+      },
+      "Home Décor Products": {
+        "F0_v2": {
+          "hits_at_10": 365,
+          "hits_at_100": 500,
+          "recall_at_10": 0.6083333333333333,
+          "recall_at_100": 0.8333333333333334
+        },
+        "n": 600,
+        "selected": {
+          "hits_at_10": 397,
+          "hits_at_100": 501,
+          "recall_at_10": 0.6616666666666666,
+          "recall_at_100": 0.835
+        },
+        "stage1_order": {
+          "hits_at_10": 324,
+          "hits_at_100": 471,
+          "recall_at_10": 0.54,
+          "recall_at_100": 0.785
+        }
+      },
+      "Kids' Home Store": {
+        "F0_v2": {
+          "hits_at_10": 2,
+          "hits_at_100": 2,
+          "recall_at_10": 0.5,
+          "recall_at_100": 0.5
+        },
+        "n": 4,
+        "selected": {
+          "hits_at_10": 2,
+          "hits_at_100": 2,
+          "recall_at_10": 0.5,
+          "recall_at_100": 0.5
+        },
+        "stage1_order": {
+          "hits_at_10": 1,
+          "hits_at_100": 2,
+          "recall_at_10": 0.25,
+          "recall_at_100": 0.5
+        }
+      },
+      "Kitchen & Dining": {
+        "F0_v2": {
+          "hits_at_10": 1477,
+          "hits_at_100": 2078,
+          "recall_at_10": 0.634722819080361,
+          "recall_at_100": 0.8929952728835411
+        },
+        "n": 2327,
+        "selected": {
+          "hits_at_10": 1537,
+          "hits_at_100": 2087,
+          "recall_at_10": 0.6605070906746885,
+          "recall_at_100": 0.8968629136226901
+        },
+        "stage1_order": {
+          "hits_at_10": 1266,
+          "hits_at_100": 1973,
+          "recall_at_10": 0.5440481306403094,
+          "recall_at_100": 0.847872797593468
+        }
+      },
+      "Pinzon by Amazon": {
+        "F0_v2": {
+          "hits_at_10": 5,
+          "hits_at_100": 8,
+          "recall_at_10": 0.625,
+          "recall_at_100": 1.0
+        },
+        "n": 8,
+        "selected": {
+          "hits_at_10": 3,
+          "hits_at_100": 8,
+          "recall_at_10": 0.375,
+          "recall_at_100": 1.0
+        },
+        "stage1_order": {
+          "hits_at_10": 1,
+          "hits_at_100": 7,
+          "recall_at_10": 0.125,
+          "recall_at_100": 0.875
+        }
+      },
+      "Small Appliance Parts & Accessories": {
+        "F0_v2": {
+          "hits_at_10": 12,
+          "hits_at_100": 16,
+          "recall_at_10": 0.75,
+          "recall_at_100": 1.0
+        },
+        "n": 16,
+        "selected": {
+          "hits_at_10": 12,
+          "hits_at_100": 16,
+          "recall_at_10": 0.75,
+          "recall_at_100": 1.0
+        },
+        "stage1_order": {
+          "hits_at_10": 11,
+          "hits_at_100": 15,
+          "recall_at_10": 0.6875,
+          "recall_at_100": 0.9375
+        }
+      },
+      "Storage & Organization": {
+        "F0_v2": {
+          "hits_at_10": 34,
+          "hits_at_100": 82,
+          "recall_at_10": 0.35051546391752575,
+          "recall_at_100": 0.845360824742268
+        },
+        "n": 97,
+        "selected": {
+          "hits_at_10": 38,
+          "hits_at_100": 84,
+          "recall_at_10": 0.3917525773195876,
+          "recall_at_100": 0.865979381443299
+        },
+        "stage1_order": {
+          "hits_at_10": 31,
+          "hits_at_100": 71,
+          "recall_at_10": 0.31958762886597936,
+          "recall_at_100": 0.7319587628865979
+        }
+      },
+      "Vacuums & Floor Care": {
+        "F0_v2": {
+          "hits_at_10": 77,
+          "hits_at_100": 100,
+          "recall_at_10": 0.6936936936936937,
+          "recall_at_100": 0.9009009009009009
+        },
+        "n": 111,
+        "selected": {
+          "hits_at_10": 80,
+          "hits_at_100": 100,
+          "recall_at_10": 0.7207207207207207,
+          "recall_at_100": 0.9009009009009009
+        },
+        "stage1_order": {
+          "hits_at_10": 76,
+          "hits_at_100": 99,
+          "recall_at_10": 0.6846846846846847,
+          "recall_at_100": 0.8918918918918919
+        }
+      }
+    }
+  },
+  "summary": {
+    "artifact_sha256": {
+      "dev_ranks.npz": "3a6b1699d13f52cc90db3fd52adde548e258d13635d0e808d5beb5049cb74ec8",
+      "test_predictions.csv": "e6902839d559f84576ca4797ba017eabdf7a853b93c58fcb926ccfaadf0f809f",
+      "validation_predictions.csv": "82838507aef0a149a00359e879e8dc866e2a35f351a09e9b80414f9081ae2f54"
+    },
+    "dev_anchor": {
+      "hits_at_1": 1106,
+      "hits_at_10": 2383,
+      "hits_at_100": 3456,
+      "hits_at_20": 2771,
+      "hits_at_200": 3509,
+      "hits_at_5": 1977,
+      "hits_at_50": 3255,
+      "mrr_at_10": 0.3704355158730159,
+      "n_queries": 4000,
+      "recall_at_1": 0.2765,
+      "recall_at_10": 0.59575,
+      "recall_at_100": 0.864,
+      "recall_at_20": 0.69275,
+      "recall_at_200": 0.87725,
+      "recall_at_5": 0.49425,
+      "recall_at_50": 0.81375
+    },
+    "dev_selected_out_of_fold": {
+      "hits_at_1": 1188,
+      "hits_at_10": 2485,
+      "hits_at_100": 3468,
+      "hits_at_20": 2848,
+      "hits_at_200": 3509,
+      "hits_at_5": 2098,
+      "hits_at_50": 3291,
+      "mrr_at_10": 0.39489414682539675,
+      "n_queries": 4000,
+      "recall_at_1": 0.297,
+      "recall_at_10": 0.62125,
+      "recall_at_100": 0.867,
+      "recall_at_20": 0.712,
+      "recall_at_200": 0.87725,
+      "recall_at_5": 0.5245,
+      "recall_at_50": 0.82275
+    },
+    "elapsed_seconds": 32.4,
+    "kaggle_submitted": false,
+    "plan_sha256": "9b87ef345fedf0f7b1517007694697f213878f10564a2edcbe4831b70ab0d04f",
+    "runtime_llm_api_calls": 0,
+    "selected": "F2_zlinear",
+    "selected_test_parameter": {
+      "dense_weight": 0.5
+    },
+    "selected_vs_anchor": {
+      "ci95": [
+        0.017,
+        0.034
+      ],
+      "losses": 100,
+      "recall_at_10_difference": 0.0255,
+      "resamples": 10000,
+      "seed": 42,
+      "wins": 202
+    },
+    "stage": "5_dense_fusion",
+    "state": "complete",
+    "test_csv_check": {
+      "columns": 11,
+      "n_queries": 19858,
+      "top_k": 10,
+      "valid": true
+    },
+    "validation_csv_metrics": {
+      "hits_at_10": 2485,
+      "mrr_at_10": 0.3948941468253967,
+      "n_queries": 4000,
+      "recall_at_1": 0.297,
+      "recall_at_10": 0.62125,
+      "recall_at_5": 0.5245
+    }
+  },
+  "run_record_sha256": {
+    "summary.json": "7df8786cc1797dd28a55e76f54f3a2b47909c18cf890cf3dbc2af970199fbd6d",
+    "dev_evaluation.json": "b9d9c9c6d8b6918125fafbd6e836436f87992232c288dcdecfda04d7b0f9f478",
+    "error_slices.json": "506ee410bebd32fa58dcb3ac99d8a496b8bc6becb2325610e8cdb3a9ad4dc80a",
+    "inputs.json": "a2041807303a354fb8431559fecc49eb272ca74ecdb2307988320d36f2ebd674",
+    "folds.json": "489fd060a2898e50077043b072d529a620e16d37ac0213dcab874877ccc8b48c"
+  },
+  "limits": "DEV (4,000) is the reused selection set; fusion choices are cross-fitted over five DEV folds, but choosing among four methods on the same folds is still a DEV selection. BERT scores come from the AWS core run (trained on the 16,000 training-partition queries). Not a Kaggle score; aggregates only, no review text."
+}
