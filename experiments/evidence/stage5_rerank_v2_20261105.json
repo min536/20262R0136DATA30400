@@ -1,0 +1,2107 @@
+{
+  "stage": "5_rerank_v2_course_signals",
+  "run_directory": "stage5_rerank_v2_20261105",
+  "plan": {
+    "bootstrap": {
+      "resamples": 10000,
+      "seed": 42
+    },
+    "candidates": {
+      "depth": 200,
+      "reference_rerank_run": "runs/stage5_lexical_rerank_20261105",
+      "stage1_run": "runs/stage1_lexical_v3_20261104"
+    },
+    "category": {
+      "alphas": [
+        0.0001,
+        1e-05,
+        1e-06
+      ],
+      "classifier": "TfidfTransformer(sublinear_tf) + SGDClassifier(log_loss) per side, refit inside each fold",
+      "epochs": 15,
+      "levels": "leaf probabilities summed to taxonomy levels 1-3",
+      "n_jobs": 4,
+      "seed": 42,
+      "selection": "per side, out-of-fold multiclass log loss on 500 leaf paths, ties accuracy then alpha order"
+    },
+    "dev_evaluation": {
+      "references": [
+        "Stage 1 BM25F order",
+        "T1_lexical"
+      ],
+      "role": "reused selection DEV (4,000 queries). The selected trial is the result; every other trial is a pre-declared ablation row evaluated once and never used for selection."
+    },
+    "diagnostics": {
+      "candidate_union": {
+        "add": "proj top-k",
+        "base": "Stage 1 top-200",
+        "k": [
+          50,
+          100
+        ]
+      },
+      "full_catalog_retrieval": [
+        "tfidf_cosine",
+        "lsa_cosine",
+        "proj_cosine"
+      ],
+      "role": "report rows and recall-ceiling analysis only; not used for selection"
+    },
+    "feature_sets": {
+      "category": [
+        "cat_leaf_agree",
+        "cat_leaf_ratio_to_max",
+        "cat_l3_agree",
+        "cat_l2_agree",
+        "cat_l1_agree",
+        "cat_query_confidence",
+        "cat_item_confidence"
+      ],
+      "lexical": "the 20 Stage 5 v1 lexical features",
+      "semantic": [
+        "tfidf_cosine",
+        "tfidf_ratio_to_max",
+        "lsa_cosine",
+        "lsa_ratio_to_max",
+        "proj_cosine",
+        "proj_ratio_to_max"
+      ]
+    },
+    "folds": {
+      "k": 5,
+      "role": "out-of-fold signals for the 16,000 training-partition queries and their gold products; DEV, test and all other products use models fit on all 16,000",
+      "seed": 42,
+      "stratify": "category_path"
+    },
+    "hypotheses": {
+      "H1_category": "Category agreement between a review-group classifier and a product-metadata classifier pushes wrong-category candidates down.",
+      "H2_semantic": "TF-IDF cosine, LSA cosine and a learned LSA projection add evidence beyond exact BM25F term matching.",
+      "H3_objective": "On the same features, the list-wise LambdaMART objective is at least as good as point-wise (binary) and list-wise softmax (rank_xendcg) objectives."
+    },
+    "inner_split": {
+      "holdout_queries": 2000,
+      "role": "early stopping and trial choice; identical to Stage 5 v1",
+      "seed": 42
+    },
+    "lexical_setting": {
+      "b": 1.0,
+      "field_weights": {
+        "description": 0.25,
+        "features": 0.5,
+        "store": 3.0,
+        "title": 5.0
+      },
+      "k1": 9.0,
+      "normalization": "field",
+      "query_mode": "binary"
+    },
+    "lsa": {
+      "components": 256,
+      "fit_corpus": "same as vocabulary_corpus, symmetric sublinear tf-idf",
+      "n_iter": 7,
+      "seed": 42
+    },
+    "projection": {
+      "alphas": [
+        0.1,
+        1.0,
+        10.0
+      ],
+      "selection": "out-of-fold full-catalog hits_at_10, ties hits_at_100 then alpha order",
+      "type": "ridge map from query LSA to gold-product LSA"
+    },
+    "question": "Do signals from course methods beyond BM25 (TF-IDF cosine, dense static LSA via truncated SVD, a supervised LSA projection, and review/product category classifiers over the 4-level taxonomy) move more gold products from Stage 1 ranks 11-200 into the top 10 than lexical features alone?",
+    "ranker": {
+      "configurations": {
+        "leaves31": {
+          "bagging_fraction": 0.8,
+          "bagging_freq": 1,
+          "feature_fraction": 0.8,
+          "lambda_l2": 1.0,
+          "min_data_in_leaf": 50,
+          "num_leaves": 31
+        },
+        "leaves63": {
+          "bagging_fraction": 0.8,
+          "bagging_freq": 1,
+          "feature_fraction": 0.8,
+          "lambda_l2": 1.0,
+          "min_data_in_leaf": 100,
+          "num_leaves": 63
+        }
+      },
+      "early_stopping_rounds": 100,
+      "eval_at": [
+        10
+      ],
+      "learning_rate": 0.05,
+      "max_rounds": 3000,
+      "metric": "ndcg",
+      "num_threads": 4,
+      "seed": 42
+    },
+    "schema_version": 1,
+    "selection": {
+      "metric": "hits_at_10",
+      "set": "inner holdout (2,000 training-partition queries)",
+      "ties": [
+        "hits_at_100",
+        "trial_order"
+      ]
+    },
+    "stage": "5_rerank_v2_course_signals",
+    "text": {
+      "min_df": 2,
+      "sublinear_tf": true,
+      "tokenizer": "reviewmatch.text.tokenize",
+      "vocabulary_corpus": "all 50,000 catalog documents + 16,000 training-partition review groups (no DEV or test reviews)"
+    },
+    "tfidf_cosine": {
+      "document": "sublinear tf x idf, l2",
+      "query": "sublinear tf without idf, l2 (lecture convention)"
+    },
+    "trials": [
+      {
+        "configuration": "leaves31",
+        "features": [
+          "lexical"
+        ],
+        "id": "T1_lexical",
+        "objective": "lambdarank",
+        "role": "anchor: same inputs as Stage 5 v1 selected model"
+      },
+      {
+        "configuration": "leaves31",
+        "features": [
+          "lexical",
+          "category"
+        ],
+        "id": "T2_lexical_category",
+        "objective": "lambdarank",
+        "role": "H1"
+      },
+      {
+        "configuration": "leaves31",
+        "features": [
+          "lexical",
+          "semantic"
+        ],
+        "id": "T3_lexical_semantic",
+        "objective": "lambdarank",
+        "role": "H2"
+      },
+      {
+        "configuration": "leaves31",
+        "features": [
+          "lexical",
+          "category",
+          "semantic"
+        ],
+        "id": "T4_all",
+        "objective": "lambdarank",
+        "role": "combined"
+      },
+      {
+        "configuration": "leaves63",
+        "features": [
+          "lexical",
+          "category",
+          "semantic"
+        ],
+        "id": "T5_all_leaves63",
+        "objective": "lambdarank",
+        "role": "capacity"
+      },
+      {
+        "configuration": "leaves31",
+        "features": [
+          "lexical",
+          "category",
+          "semantic"
+        ],
+        "id": "T6_all_pointwise",
+        "objective": "binary",
+        "role": "H3 point-wise"
+      },
+      {
+        "configuration": "leaves31",
+        "features": [
+          "lexical",
+          "category",
+          "semantic"
+        ],
+        "id": "T7_all_xendcg",
+        "objective": "rank_xendcg",
+        "role": "H3 list-wise softmax"
+      }
+    ]
+  },
+  "plan_sha256": "d7f6fc9a19391376bd7586c05bcb4fcbe0f7601d9d13db688efb3e06f8ca929d",
+  "source_fingerprint_sha256": "a68a1d84a2cc757dccba71d6742364f7f2190c4414ff2c8a1be174489e8a48a9",
+  "environment": {
+    "lightgbm": "4.6.0",
+    "machine": "arm64",
+    "packages": {
+      "huggingface-hub": null,
+      "numpy": "2.2.6",
+      "safetensors": null,
+      "scipy": "1.15.3",
+      "tokenizers": null,
+      "torch": null,
+      "transformers": null
+    },
+    "python": "3.11.15",
+    "scikit_learn": "1.9.1",
+    "system": "Darwin",
+    "utc_time": "2026-11-05T06:58:27.120752+00:00"
+  },
+  "stage1_candidates_sha256": {
+    "test": "f680ec3a7e8d60d03db55ce1cd79c3777f6bb729b6d3ed110351159884b5fb63",
+    "train": "a4eeb2d018994b080804e4075a562613a608988e21cf7a26892a62c38bd7e750",
+    "validation": "d0fc1de0b4bafc05852c5b740ffd13524cbe1472b1a0a10bfad92daa42849677"
+  },
+  "signals": {
+    "text_space": {
+      "lsa_explained_variance": 0.23832249712492934,
+      "seconds": 22.1,
+      "vocabulary_size": 52816
+    },
+    "category": {
+      "item_side": {
+        "dev_gold_accuracy": {
+          "leaf": 0.80725,
+          "level_1": 0.96,
+          "level_2": 0.9165,
+          "level_3": 0.894
+        },
+        "oof_accuracy": {
+          "leaf": 0.7948125,
+          "level_1": 0.95475,
+          "level_2": 0.9123125,
+          "level_3": 0.88225
+        },
+        "selected_alpha": 1e-06,
+        "trials": [
+          {
+            "accuracy": 0.602375,
+            "alpha": 0.0001,
+            "log_loss": 3.5590177730839576
+          },
+          {
+            "accuracy": 0.78725,
+            "alpha": 1e-05,
+            "log_loss": 1.5358761958339633
+          },
+          {
+            "accuracy": 0.7948125,
+            "alpha": 1e-06,
+            "log_loss": 0.9688092625277104
+          }
+        ]
+      },
+      "query_side": {
+        "dev_accuracy": {
+          "leaf": 0.7085,
+          "level_1": 0.93525,
+          "level_2": 0.8635,
+          "level_3": 0.8265
+        },
+        "oof_accuracy": {
+          "leaf": 0.6995625,
+          "level_1": 0.9295625,
+          "level_2": 0.864125,
+          "level_3": 0.8201875
+        },
+        "selected_alpha": 1e-06,
+        "trials": [
+          {
+            "accuracy": 0.469875,
+            "alpha": 0.0001,
+            "log_loss": 4.010693622000586
+          },
+          {
+            "accuracy": 0.6775,
+            "alpha": 1e-05,
+            "log_loss": 2.0391038715885332
+          },
+          {
+            "accuracy": 0.6995625,
+            "alpha": 1e-06,
+            "log_loss": 1.4033036246387405
+          }
+        ]
+      },
+      "seconds": 414.9
+    },
+    "projection": {
+      "seconds": 4.2,
+      "selected_alpha": 0.1,
+      "trials": [
+        {
+          "alpha": 0.1,
+          "oof_full_catalog": {
+            "hits_at_1": 901,
+            "hits_at_10": 3790,
+            "hits_at_100": 10302,
+            "hits_at_1000": 15339,
+            "hits_at_20": 5424,
+            "hits_at_200": 12460,
+            "hits_at_5": 2574,
+            "hits_at_50": 8062,
+            "median_rank": 50.0,
+            "mrr_at_10": 0.10255148809523809,
+            "n_queries": 16000,
+            "recall_at_1": 0.0563125,
+            "recall_at_10": 0.236875,
+            "recall_at_100": 0.643875,
+            "recall_at_1000": 0.9586875,
+            "recall_at_20": 0.339,
+            "recall_at_200": 0.77875,
+            "recall_at_5": 0.160875,
+            "recall_at_50": 0.503875
+          }
+        },
+        {
+          "alpha": 1.0,
+          "oof_full_catalog": {
+            "hits_at_1": 880,
+            "hits_at_10": 3684,
+            "hits_at_100": 10147,
+            "hits_at_1000": 15282,
+            "hits_at_20": 5278,
+            "hits_at_200": 12318,
+            "hits_at_5": 2480,
+            "hits_at_50": 7917,
+            "median_rank": 52.0,
+            "mrr_at_10": 0.0994326388888889,
+            "n_queries": 16000,
+            "recall_at_1": 0.055,
+            "recall_at_10": 0.23025,
+            "recall_at_100": 0.6341875,
+            "recall_at_1000": 0.955125,
+            "recall_at_20": 0.329875,
+            "recall_at_200": 0.769875,
+            "recall_at_5": 0.155,
+            "recall_at_50": 0.4948125
+          }
+        },
+        {
+          "alpha": 10.0,
+          "oof_full_catalog": {
+            "hits_at_1": 577,
+            "hits_at_10": 2850,
+            "hits_at_100": 8950,
+            "hits_at_1000": 14825,
+            "hits_at_20": 4272,
+            "hits_at_200": 11217,
+            "hits_at_5": 1863,
+            "hits_at_50": 6763,
+            "median_rank": 75.0,
+            "mrr_at_10": 0.07216798115079365,
+            "n_queries": 16000,
+            "recall_at_1": 0.0360625,
+            "recall_at_10": 0.178125,
+            "recall_at_100": 0.559375,
+            "recall_at_1000": 0.9265625,
+            "recall_at_20": 0.267,
+            "recall_at_200": 0.7010625,
+            "recall_at_5": 0.1164375,
+            "recall_at_50": 0.4226875
+          }
+        }
+      ]
+    }
+  },
+  "selection": {
+    "rule": {
+      "metric": "hits_at_10",
+      "set": "inner holdout (2,000 training-partition queries)",
+      "ties": [
+        "hits_at_100",
+        "trial_order"
+      ]
+    },
+    "selected": "T4_all",
+    "stage1_order_inner_holdout": {
+      "hits_at_1": 462,
+      "hits_at_10": 998,
+      "hits_at_100": 1622,
+      "hits_at_20": 1185,
+      "hits_at_200": 1748,
+      "hits_at_5": 817,
+      "hits_at_50": 1448,
+      "mrr_at_10": 0.31007301587301583,
+      "n_queries": 2000,
+      "recall_at_1": 0.231,
+      "recall_at_10": 0.499,
+      "recall_at_100": 0.811,
+      "recall_at_20": 0.5925,
+      "recall_at_200": 0.874,
+      "recall_at_5": 0.4085,
+      "recall_at_50": 0.724
+    },
+    "trials": [
+      {
+        "id": "T1_lexical",
+        "role": "anchor: same inputs as Stage 5 v1 selected model",
+        "features": [
+          "lexical"
+        ],
+        "objective": "lambdarank",
+        "configuration": "leaves31",
+        "best_iteration": 346,
+        "inner_holdout": {
+          "hits_at_1": 521,
+          "hits_at_10": 1092,
+          "hits_at_100": 1665,
+          "hits_at_20": 1275,
+          "hits_at_200": 1748,
+          "hits_at_5": 902,
+          "hits_at_50": 1530,
+          "mrr_at_10": 0.3425775793650794,
+          "n_queries": 2000,
+          "recall_at_1": 0.2605,
+          "recall_at_10": 0.546,
+          "recall_at_100": 0.8325,
+          "recall_at_20": 0.6375,
+          "recall_at_200": 0.874,
+          "recall_at_5": 0.451,
+          "recall_at_50": 0.765
+        },
+        "seconds": 30.5,
+        "top_gain_importance": [
+          {
+            "feature": "s1_ratio_to_top",
+            "gain_share": 0.5068171825117674
+          },
+          {
+            "feature": "s1_rank",
+            "gain_share": 0.19972266175199693
+          },
+          {
+            "feature": "s1_score",
+            "gain_share": 0.05348164623254292
+          },
+          {
+            "feature": "query_unique_terms",
+            "gain_share": 0.04058581779021651
+          },
+          {
+            "feature": "bm25_title",
+            "gain_share": 0.029290349506377877
+          },
+          {
+            "feature": "bm25_store",
+            "gain_share": 0.021224737736408813
+          },
+          {
+            "feature": "features_length",
+            "gain_share": 0.020412720995100105
+          },
+          {
+            "feature": "bm25_baseline_raw",
+            "gain_share": 0.019695248311688195
+          },
+          {
+            "feature": "bm25_features",
+            "gain_share": 0.016467339607782468
+          },
+          {
+            "feature": "store_coverage",
+            "gain_share": 0.01602863485435184
+          }
+        ]
+      },
+      {
+        "id": "T2_lexical_category",
+        "role": "H1",
+        "features": [
+          "lexical",
+          "category"
+        ],
+        "objective": "lambdarank",
+        "configuration": "leaves31",
+        "best_iteration": 398,
+        "inner_holdout": {
+          "hits_at_1": 554,
+          "hits_at_10": 1131,
+          "hits_at_100": 1713,
+          "hits_at_20": 1327,
+          "hits_at_200": 1748,
+          "hits_at_5": 943,
+          "hits_at_50": 1592,
+          "mrr_at_10": 0.36059543650793646,
+          "n_queries": 2000,
+          "recall_at_1": 0.277,
+          "recall_at_10": 0.5655,
+          "recall_at_100": 0.8565,
+          "recall_at_20": 0.6635,
+          "recall_at_200": 0.874,
+          "recall_at_5": 0.4715,
+          "recall_at_50": 0.796
+        },
+        "seconds": 36.8,
+        "top_gain_importance": [
+          {
+            "feature": "s1_ratio_to_top",
+            "gain_share": 0.4692953552504485
+          },
+          {
+            "feature": "s1_rank",
+            "gain_share": 0.1884222310869797
+          },
+          {
+            "feature": "cat_leaf_ratio_to_max",
+            "gain_share": 0.09177758807152676
+          },
+          {
+            "feature": "cat_item_confidence",
+            "gain_share": 0.022440297506048344
+          },
+          {
+            "feature": "query_unique_terms",
+            "gain_share": 0.01975195075692328
+          },
+          {
+            "feature": "bm25_title",
+            "gain_share": 0.01819394828922985
+          },
+          {
+            "feature": "bm25_store",
+            "gain_share": 0.017852836385696784
+          },
+          {
+            "feature": "s1_score",
+            "gain_share": 0.016185837720752317
+          },
+          {
+            "feature": "cat_leaf_agree",
+            "gain_share": 0.015886945695428357
+          },
+          {
+            "feature": "features_length",
+            "gain_share": 0.01526552359671719
+          }
+        ]
+      },
+      {
+        "id": "T3_lexical_semantic",
+        "role": "H2",
+        "features": [
+          "lexical",
+          "semantic"
+        ],
+        "objective": "lambdarank",
+        "configuration": "leaves31",
+        "best_iteration": 406,
+        "inner_holdout": {
+          "hits_at_1": 563,
+          "hits_at_10": 1161,
+          "hits_at_100": 1706,
+          "hits_at_20": 1325,
+          "hits_at_200": 1748,
+          "hits_at_5": 962,
+          "hits_at_50": 1591,
+          "mrr_at_10": 0.3678694444444444,
+          "n_queries": 2000,
+          "recall_at_1": 0.2815,
+          "recall_at_10": 0.5805,
+          "recall_at_100": 0.853,
+          "recall_at_20": 0.6625,
+          "recall_at_200": 0.874,
+          "recall_at_5": 0.481,
+          "recall_at_50": 0.7955
+        },
+        "seconds": 39.2,
+        "top_gain_importance": [
+          {
+            "feature": "s1_ratio_to_top",
+            "gain_share": 0.47147576935210567
+          },
+          {
+            "feature": "s1_rank",
+            "gain_share": 0.1765933050383993
+          },
+          {
+            "feature": "proj_ratio_to_max",
+            "gain_share": 0.10994637761376672
+          },
+          {
+            "feature": "features_length",
+            "gain_share": 0.0357152864101908
+          },
+          {
+            "feature": "proj_cosine",
+            "gain_share": 0.018292494207155223
+          },
+          {
+            "feature": "bm25_store",
+            "gain_share": 0.017626150489023745
+          },
+          {
+            "feature": "store_coverage",
+            "gain_share": 0.01609661649767968
+          },
+          {
+            "feature": "query_unique_terms",
+            "gain_share": 0.015022356723970919
+          },
+          {
+            "feature": "tfidf_ratio_to_max",
+            "gain_share": 0.01364150137257484
+          },
+          {
+            "feature": "bm25_title",
+            "gain_share": 0.013398935164725616
+          }
+        ]
+      },
+      {
+        "id": "T4_all",
+        "role": "combined",
+        "features": [
+          "lexical",
+          "category",
+          "semantic"
+        ],
+        "objective": "lambdarank",
+        "configuration": "leaves31",
+        "best_iteration": 492,
+        "inner_holdout": {
+          "hits_at_1": 592,
+          "hits_at_10": 1195,
+          "hits_at_100": 1715,
+          "hits_at_20": 1360,
+          "hits_at_200": 1748,
+          "hits_at_5": 998,
+          "hits_at_50": 1605,
+          "mrr_at_10": 0.3832085317460317,
+          "n_queries": 2000,
+          "recall_at_1": 0.296,
+          "recall_at_10": 0.5975,
+          "recall_at_100": 0.8575,
+          "recall_at_20": 0.68,
+          "recall_at_200": 0.874,
+          "recall_at_5": 0.499,
+          "recall_at_50": 0.8025
+        },
+        "seconds": 49.4,
+        "top_gain_importance": [
+          {
+            "feature": "s1_ratio_to_top",
+            "gain_share": 0.3878002340765058
+          },
+          {
+            "feature": "s1_rank",
+            "gain_share": 0.22627177390143186
+          },
+          {
+            "feature": "cat_leaf_ratio_to_max",
+            "gain_share": 0.0815792157746764
+          },
+          {
+            "feature": "proj_ratio_to_max",
+            "gain_share": 0.04914504980315804
+          },
+          {
+            "feature": "features_length",
+            "gain_share": 0.024752036870985043
+          },
+          {
+            "feature": "cat_item_confidence",
+            "gain_share": 0.0189181159841937
+          },
+          {
+            "feature": "bm25_store",
+            "gain_share": 0.01633768674816361
+          },
+          {
+            "feature": "proj_cosine",
+            "gain_share": 0.013219498516916877
+          },
+          {
+            "feature": "bm25_title",
+            "gain_share": 0.012968322779222491
+          },
+          {
+            "feature": "store_coverage",
+            "gain_share": 0.012390143826632564
+          }
+        ]
+      },
+      {
+        "id": "T5_all_leaves63",
+        "role": "capacity",
+        "features": [
+          "lexical",
+          "category",
+          "semantic"
+        ],
+        "objective": "lambdarank",
+        "configuration": "leaves63",
+        "best_iteration": 276,
+        "inner_holdout": {
+          "hits_at_1": 594,
+          "hits_at_10": 1169,
+          "hits_at_100": 1709,
+          "hits_at_20": 1353,
+          "hits_at_200": 1748,
+          "hits_at_5": 991,
+          "hits_at_50": 1593,
+          "mrr_at_10": 0.3799684523809524,
+          "n_queries": 2000,
+          "recall_at_1": 0.297,
+          "recall_at_10": 0.5845,
+          "recall_at_100": 0.8545,
+          "recall_at_20": 0.6765,
+          "recall_at_200": 0.874,
+          "recall_at_5": 0.4955,
+          "recall_at_50": 0.7965
+        },
+        "seconds": 39.5,
+        "top_gain_importance": [
+          {
+            "feature": "s1_ratio_to_top",
+            "gain_share": 0.3703099754813101
+          },
+          {
+            "feature": "s1_rank",
+            "gain_share": 0.222600343809055
+          },
+          {
+            "feature": "cat_leaf_ratio_to_max",
+            "gain_share": 0.08379232417312736
+          },
+          {
+            "feature": "proj_ratio_to_max",
+            "gain_share": 0.0471972038208677
+          },
+          {
+            "feature": "features_length",
+            "gain_share": 0.02527562612668552
+          },
+          {
+            "feature": "cat_item_confidence",
+            "gain_share": 0.0214015293169434
+          },
+          {
+            "feature": "bm25_store",
+            "gain_share": 0.015817076864952248
+          },
+          {
+            "feature": "bm25_title",
+            "gain_share": 0.014578917235943095
+          },
+          {
+            "feature": "query_unique_terms",
+            "gain_share": 0.013861535220627781
+          },
+          {
+            "feature": "proj_cosine",
+            "gain_share": 0.013293713541121853
+          }
+        ]
+      },
+      {
+        "id": "T6_all_pointwise",
+        "role": "H3 point-wise",
+        "features": [
+          "lexical",
+          "category",
+          "semantic"
+        ],
+        "objective": "binary",
+        "configuration": "leaves31",
+        "best_iteration": 311,
+        "inner_holdout": {
+          "hits_at_1": 559,
+          "hits_at_10": 1163,
+          "hits_at_100": 1714,
+          "hits_at_20": 1355,
+          "hits_at_200": 1748,
+          "hits_at_5": 982,
+          "hits_at_50": 1607,
+          "mrr_at_10": 0.3683640873015873,
+          "n_queries": 2000,
+          "recall_at_1": 0.2795,
+          "recall_at_10": 0.5815,
+          "recall_at_100": 0.857,
+          "recall_at_20": 0.6775,
+          "recall_at_200": 0.874,
+          "recall_at_5": 0.491,
+          "recall_at_50": 0.8035
+        },
+        "seconds": 24.5,
+        "top_gain_importance": [
+          {
+            "feature": "s1_rank",
+            "gain_share": 0.4015255494287934
+          },
+          {
+            "feature": "s1_ratio_to_top",
+            "gain_share": 0.12267157244773509
+          },
+          {
+            "feature": "store_coverage",
+            "gain_share": 0.08157084307846373
+          },
+          {
+            "feature": "cat_leaf_ratio_to_max",
+            "gain_share": 0.06309496809537563
+          },
+          {
+            "feature": "proj_ratio_to_max",
+            "gain_share": 0.06209436500963056
+          },
+          {
+            "feature": "cat_item_confidence",
+            "gain_share": 0.028145772316834683
+          },
+          {
+            "feature": "bm25_store",
+            "gain_share": 0.02422660208239956
+          },
+          {
+            "feature": "features_length",
+            "gain_share": 0.023549152715875196
+          },
+          {
+            "feature": "tfidf_ratio_to_max",
+            "gain_share": 0.014890477066980556
+          },
+          {
+            "feature": "bm25_title",
+            "gain_share": 0.013883612212912125
+          }
+        ]
+      },
+      {
+        "id": "T7_all_xendcg",
+        "role": "H3 list-wise softmax",
+        "features": [
+          "lexical",
+          "category",
+          "semantic"
+        ],
+        "objective": "rank_xendcg",
+        "configuration": "leaves31",
+        "best_iteration": 567,
+        "inner_holdout": {
+          "hits_at_1": 553,
+          "hits_at_10": 1132,
+          "hits_at_100": 1674,
+          "hits_at_20": 1303,
+          "hits_at_200": 1748,
+          "hits_at_5": 961,
+          "hits_at_50": 1542,
+          "mrr_at_10": 0.3630936507936508,
+          "n_queries": 2000,
+          "recall_at_1": 0.2765,
+          "recall_at_10": 0.566,
+          "recall_at_100": 0.837,
+          "recall_at_20": 0.6515,
+          "recall_at_200": 0.874,
+          "recall_at_5": 0.4805,
+          "recall_at_50": 0.771
+        },
+        "seconds": 37.7,
+        "top_gain_importance": [
+          {
+            "feature": "s1_rank",
+            "gain_share": 0.3597922602734597
+          },
+          {
+            "feature": "s1_ratio_to_top",
+            "gain_share": 0.0830700121551332
+          },
+          {
+            "feature": "bm25_store",
+            "gain_share": 0.04980995774928654
+          },
+          {
+            "feature": "proj_ratio_to_max",
+            "gain_share": 0.04367680427859615
+          },
+          {
+            "feature": "cat_item_confidence",
+            "gain_share": 0.032408503909306705
+          },
+          {
+            "feature": "tfidf_ratio_to_max",
+            "gain_share": 0.029138180258671122
+          },
+          {
+            "feature": "features_length",
+            "gain_share": 0.02765757812015767
+          },
+          {
+            "feature": "cat_leaf_ratio_to_max",
+            "gain_share": 0.02389223447254517
+          },
+          {
+            "feature": "store_coverage",
+            "gain_share": 0.021355066297637615
+          },
+          {
+            "feature": "cat_l1_agree",
+            "gain_share": 0.02056841125574023
+          }
+        ]
+      }
+    ]
+  },
+  "dev_evaluation": {
+    "anchor": {
+      "dev_hits_at_10": 2226,
+      "reproduces_stage5_v1": true,
+      "stage5_v1_dev_hits_at_10": 2226,
+      "trial": "T1_lexical"
+    },
+    "gold_rank": {
+      "T1_lexical": {
+        "101_200": 149,
+        "11_50": 854,
+        "1_10": 2226,
+        "51_100": 280,
+        "not_in_candidates": 491
+      },
+      "T2_lexical_category": {
+        "101_200": 71,
+        "11_50": 926,
+        "1_10": 2293,
+        "51_100": 219,
+        "not_in_candidates": 491
+      },
+      "T3_lexical_semantic": {
+        "101_200": 66,
+        "11_50": 875,
+        "1_10": 2330,
+        "51_100": 238,
+        "not_in_candidates": 491
+      },
+      "T4_all": {
+        "101_200": 53,
+        "11_50": 872,
+        "1_10": 2383,
+        "51_100": 201,
+        "not_in_candidates": 491
+      },
+      "T5_all_leaves63": {
+        "101_200": 56,
+        "11_50": 878,
+        "1_10": 2377,
+        "51_100": 198,
+        "not_in_candidates": 491
+      },
+      "T6_all_pointwise": {
+        "101_200": 53,
+        "11_50": 901,
+        "1_10": 2359,
+        "51_100": 196,
+        "not_in_candidates": 491
+      },
+      "T7_all_xendcg": {
+        "101_200": 147,
+        "11_50": 800,
+        "1_10": 2310,
+        "51_100": 252,
+        "not_in_candidates": 491
+      },
+      "stage1_order": {
+        "101_200": 258,
+        "11_50": 875,
+        "1_10": 2056,
+        "51_100": 320,
+        "not_in_candidates": 491
+      }
+    },
+    "paired_bootstrap": {
+      "T2_lexical_category_vs_T1_lexical": {
+        "ci95": [
+          0.00875,
+          0.025
+        ],
+        "losses": 101,
+        "recall_at_10_difference": 0.01675,
+        "resamples": 10000,
+        "seed": 42,
+        "wins": 168
+      },
+      "T3_lexical_semantic_vs_T1_lexical": {
+        "ci95": [
+          0.01675,
+          0.03525
+        ],
+        "losses": 131,
+        "recall_at_10_difference": 0.026,
+        "resamples": 10000,
+        "seed": 42,
+        "wins": 235
+      },
+      "T4_all_vs_T1_lexical": {
+        "ci95": [
+          0.029,
+          0.04925
+        ],
+        "losses": 136,
+        "recall_at_10_difference": 0.03925,
+        "resamples": 10000,
+        "seed": 42,
+        "wins": 293
+      },
+      "T5_all_leaves63_vs_T1_lexical": {
+        "ci95": [
+          0.028,
+          0.04775
+        ],
+        "losses": 140,
+        "recall_at_10_difference": 0.03775,
+        "resamples": 10000,
+        "seed": 42,
+        "wins": 291
+      },
+      "T6_all_pointwise_vs_T1_lexical": {
+        "ci95": [
+          0.0235,
+          0.043
+        ],
+        "losses": 133,
+        "recall_at_10_difference": 0.03325,
+        "resamples": 10000,
+        "seed": 42,
+        "wins": 266
+      },
+      "T7_all_xendcg_vs_T1_lexical": {
+        "ci95": [
+          0.01175,
+          0.03025
+        ],
+        "losses": 143,
+        "recall_at_10_difference": 0.021,
+        "resamples": 10000,
+        "seed": 42,
+        "wins": 227
+      },
+      "selected_vs_stage1": {
+        "ci95": [
+          0.07,
+          0.0935
+        ],
+        "losses": 136,
+        "recall_at_10_difference": 0.08175,
+        "resamples": 10000,
+        "seed": 42,
+        "wins": 463
+      }
+    },
+    "results": {
+      "selected": "T4_all",
+      "stage1_order": {
+        "hits_at_1": 916,
+        "hits_at_10": 2056,
+        "hits_at_100": 3251,
+        "hits_at_20": 2433,
+        "hits_at_200": 3509,
+        "hits_at_5": 1684,
+        "hits_at_50": 2931,
+        "mrr_at_10": 0.3106621031746032,
+        "n_queries": 4000,
+        "recall_at_1": 0.229,
+        "recall_at_10": 0.514,
+        "recall_at_100": 0.81275,
+        "recall_at_20": 0.60825,
+        "recall_at_200": 0.87725,
+        "recall_at_5": 0.421,
+        "recall_at_50": 0.73275
+      },
+      "trials": {
+        "T1_lexical": {
+          "hits_at_1": 1038,
+          "hits_at_10": 2226,
+          "hits_at_100": 3360,
+          "hits_at_20": 2598,
+          "hits_at_200": 3509,
+          "hits_at_5": 1843,
+          "hits_at_50": 3080,
+          "mrr_at_10": 0.3449305555555555,
+          "n_queries": 4000,
+          "recall_at_1": 0.2595,
+          "recall_at_10": 0.5565,
+          "recall_at_100": 0.84,
+          "recall_at_20": 0.6495,
+          "recall_at_200": 0.87725,
+          "recall_at_5": 0.46075,
+          "recall_at_50": 0.77
+        },
+        "T2_lexical_category": {
+          "hits_at_1": 1076,
+          "hits_at_10": 2293,
+          "hits_at_100": 3438,
+          "hits_at_20": 2694,
+          "hits_at_200": 3509,
+          "hits_at_5": 1922,
+          "hits_at_50": 3219,
+          "mrr_at_10": 0.35902232142857143,
+          "n_queries": 4000,
+          "recall_at_1": 0.269,
+          "recall_at_10": 0.57325,
+          "recall_at_100": 0.8595,
+          "recall_at_20": 0.6735,
+          "recall_at_200": 0.87725,
+          "recall_at_5": 0.4805,
+          "recall_at_50": 0.80475
+        },
+        "T3_lexical_semantic": {
+          "hits_at_1": 1112,
+          "hits_at_10": 2330,
+          "hits_at_100": 3443,
+          "hits_at_20": 2719,
+          "hits_at_200": 3509,
+          "hits_at_5": 1950,
+          "hits_at_50": 3205,
+          "mrr_at_10": 0.36781121031746034,
+          "n_queries": 4000,
+          "recall_at_1": 0.278,
+          "recall_at_10": 0.5825,
+          "recall_at_100": 0.86075,
+          "recall_at_20": 0.67975,
+          "recall_at_200": 0.87725,
+          "recall_at_5": 0.4875,
+          "recall_at_50": 0.80125
+        },
+        "T4_all": {
+          "hits_at_1": 1106,
+          "hits_at_10": 2383,
+          "hits_at_100": 3456,
+          "hits_at_20": 2771,
+          "hits_at_200": 3509,
+          "hits_at_5": 1977,
+          "hits_at_50": 3255,
+          "mrr_at_10": 0.3704355158730159,
+          "n_queries": 4000,
+          "recall_at_1": 0.2765,
+          "recall_at_10": 0.59575,
+          "recall_at_100": 0.864,
+          "recall_at_20": 0.69275,
+          "recall_at_200": 0.87725,
+          "recall_at_5": 0.49425,
+          "recall_at_50": 0.81375
+        },
+        "T5_all_leaves63": {
+          "hits_at_1": 1112,
+          "hits_at_10": 2377,
+          "hits_at_100": 3453,
+          "hits_at_20": 2769,
+          "hits_at_200": 3509,
+          "hits_at_5": 1968,
+          "hits_at_50": 3255,
+          "mrr_at_10": 0.37025148809523806,
+          "n_queries": 4000,
+          "recall_at_1": 0.278,
+          "recall_at_10": 0.59425,
+          "recall_at_100": 0.86325,
+          "recall_at_20": 0.69225,
+          "recall_at_200": 0.87725,
+          "recall_at_5": 0.492,
+          "recall_at_50": 0.81375
+        },
+        "T6_all_pointwise": {
+          "hits_at_1": 1079,
+          "hits_at_10": 2359,
+          "hits_at_100": 3456,
+          "hits_at_20": 2777,
+          "hits_at_200": 3509,
+          "hits_at_5": 1948,
+          "hits_at_50": 3260,
+          "mrr_at_10": 0.36358124999999997,
+          "n_queries": 4000,
+          "recall_at_1": 0.26975,
+          "recall_at_10": 0.58975,
+          "recall_at_100": 0.864,
+          "recall_at_20": 0.69425,
+          "recall_at_200": 0.87725,
+          "recall_at_5": 0.487,
+          "recall_at_50": 0.815
+        },
+        "T7_all_xendcg": {
+          "hits_at_1": 1051,
+          "hits_at_10": 2310,
+          "hits_at_100": 3362,
+          "hits_at_20": 2664,
+          "hits_at_200": 3509,
+          "hits_at_5": 1915,
+          "hits_at_50": 3110,
+          "mrr_at_10": 0.3562363095238096,
+          "n_queries": 4000,
+          "recall_at_1": 0.26275,
+          "recall_at_10": 0.5775,
+          "recall_at_100": 0.8405,
+          "recall_at_20": 0.666,
+          "recall_at_200": 0.87725,
+          "recall_at_5": 0.47875,
+          "recall_at_50": 0.7775
+        }
+      }
+    },
+    "role": "reused selection DEV (4,000 queries). The selected trial is the result; every other trial is a pre-declared ablation row evaluated once and never used for selection."
+  },
+  "diagnostics": {
+    "candidate_union_dev": {
+      "stage1_top200_recall": 0.87725,
+      "union_proj_top100_added_gold": 155,
+      "union_proj_top100_recall": 0.916,
+      "union_proj_top50_added_gold": 101,
+      "union_proj_top50_recall": 0.9025
+    },
+    "lsa_cosine_full_catalog_dev": {
+      "hits_at_1": 124,
+      "hits_at_10": 686,
+      "hits_at_100": 2146,
+      "hits_at_1000": 3562,
+      "hits_at_20": 998,
+      "hits_at_200": 2692,
+      "hits_at_5": 438,
+      "hits_at_50": 1620,
+      "median_rank": 82.0,
+      "mrr_at_10": 0.06610138888888889,
+      "n_queries": 4000,
+      "recall_at_1": 0.031,
+      "recall_at_10": 0.1715,
+      "recall_at_100": 0.5365,
+      "recall_at_1000": 0.8905,
+      "recall_at_20": 0.2495,
+      "recall_at_200": 0.673,
+      "recall_at_5": 0.1095,
+      "recall_at_50": 0.405
+    },
+    "proj_cosine_full_catalog_dev": {
+      "hits_at_1": 228,
+      "hits_at_10": 904,
+      "hits_at_100": 2588,
+      "hits_at_1000": 3827,
+      "hits_at_20": 1343,
+      "hits_at_200": 3104,
+      "hits_at_5": 620,
+      "hits_at_50": 2016,
+      "median_rank": 49.5,
+      "mrr_at_10": 0.09957301587301588,
+      "n_queries": 4000,
+      "recall_at_1": 0.057,
+      "recall_at_10": 0.226,
+      "recall_at_100": 0.647,
+      "recall_at_1000": 0.95675,
+      "recall_at_20": 0.33575,
+      "recall_at_200": 0.776,
+      "recall_at_5": 0.155,
+      "recall_at_50": 0.504
+    },
+    "role": "report rows and recall-ceiling analysis only; not used for selection",
+    "tfidf_cosine_full_catalog_dev": {
+      "hits_at_1": 285,
+      "hits_at_10": 956,
+      "hits_at_100": 2070,
+      "hits_at_1000": 3072,
+      "hits_at_20": 1250,
+      "hits_at_200": 2405,
+      "hits_at_5": 667,
+      "hits_at_50": 1710,
+      "median_rank": 88.5,
+      "mrr_at_10": 0.11393541666666666,
+      "n_queries": 4000,
+      "recall_at_1": 0.07125,
+      "recall_at_10": 0.239,
+      "recall_at_100": 0.5175,
+      "recall_at_1000": 0.768,
+      "recall_at_20": 0.3125,
+      "recall_at_200": 0.60125,
+      "recall_at_5": 0.16675,
+      "recall_at_50": 0.4275
+    }
+  },
+  "error_slices_dev": {
+    "gold_description": {
+      "empty": {
+        "T1_lexical": {
+          "hits_at_10": 879,
+          "hits_at_100": 1409,
+          "recall_at_10": 0.5266626722588377,
+          "recall_at_100": 0.8442180946674656
+        },
+        "n": 1669,
+        "selected": {
+          "hits_at_10": 948,
+          "hits_at_100": 1448,
+          "recall_at_10": 0.5680047932893948,
+          "recall_at_100": 0.8675853804673457
+        },
+        "stage1_order": {
+          "hits_at_10": 773,
+          "hits_at_100": 1350,
+          "recall_at_10": 0.463151587777112,
+          "recall_at_100": 0.8088675853804673
+        }
+      },
+      "present": {
+        "T1_lexical": {
+          "hits_at_10": 1347,
+          "hits_at_100": 1951,
+          "recall_at_10": 0.5778635778635779,
+          "recall_at_100": 0.836979836979837
+        },
+        "n": 2331,
+        "selected": {
+          "hits_at_10": 1435,
+          "hits_at_100": 2008,
+          "recall_at_10": 0.6156156156156156,
+          "recall_at_100": 0.8614328614328615
+        },
+        "stage1_order": {
+          "hits_at_10": 1283,
+          "hits_at_100": 1901,
+          "recall_at_10": 0.5504075504075504,
+          "recall_at_100": 0.8155298155298155
+        }
+      }
+    },
+    "gold_features": {
+      "empty": {
+        "T1_lexical": {
+          "hits_at_10": 45,
+          "hits_at_100": 61,
+          "recall_at_10": 0.569620253164557,
+          "recall_at_100": 0.7721518987341772
+        },
+        "n": 79,
+        "selected": {
+          "hits_at_10": 42,
+          "hits_at_100": 61,
+          "recall_at_10": 0.5316455696202531,
+          "recall_at_100": 0.7721518987341772
+        },
+        "stage1_order": {
+          "hits_at_10": 26,
+          "hits_at_100": 54,
+          "recall_at_10": 0.3291139240506329,
+          "recall_at_100": 0.6835443037974683
+        }
+      },
+      "present": {
+        "T1_lexical": {
+          "hits_at_10": 2181,
+          "hits_at_100": 3299,
+          "recall_at_10": 0.5562356541698547,
+          "recall_at_100": 0.8413669982147411
+        },
+        "n": 3921,
+        "selected": {
+          "hits_at_10": 2341,
+          "hits_at_100": 3395,
+          "recall_at_10": 0.597041571027799,
+          "recall_at_100": 0.8658505483295078
+        },
+        "stage1_order": {
+          "hits_at_10": 2030,
+          "hits_at_100": 3197,
+          "recall_at_10": 0.5177250701351696,
+          "recall_at_100": 0.8153532262178016
+        }
+      }
+    },
+    "gold_metadata_tokens": {
+      "0_63": {
+        "T1_lexical": {
+          "hits_at_10": 165,
+          "hits_at_100": 224,
+          "recall_at_10": 0.5709342560553633,
+          "recall_at_100": 0.7750865051903114
+        },
+        "n": 289,
+        "selected": {
+          "hits_at_10": 176,
+          "hits_at_100": 226,
+          "recall_at_10": 0.6089965397923875,
+          "recall_at_100": 0.7820069204152249
+        },
+        "stage1_order": {
+          "hits_at_10": 144,
+          "hits_at_100": 209,
+          "recall_at_10": 0.4982698961937716,
+          "recall_at_100": 0.7231833910034602
+        }
+      },
+      "128_255": {
+        "T1_lexical": {
+          "hits_at_10": 939,
+          "hits_at_100": 1411,
+          "recall_at_10": 0.5616028708133971,
+          "recall_at_100": 0.8438995215311005
+        },
+        "n": 1672,
+        "selected": {
+          "hits_at_10": 1005,
+          "hits_at_100": 1451,
+          "recall_at_10": 0.6010765550239234,
+          "recall_at_100": 0.867822966507177
+        },
+        "stage1_order": {
+          "hits_at_10": 849,
+          "hits_at_100": 1359,
+          "recall_at_10": 0.5077751196172249,
+          "recall_at_100": 0.812799043062201
+        }
+      },
+      "256_511": {
+        "T1_lexical": {
+          "hits_at_10": 619,
+          "hits_at_100": 1001,
+          "recall_at_10": 0.5295124037639007,
+          "recall_at_100": 0.8562874251497006
+        },
+        "n": 1169,
+        "selected": {
+          "hits_at_10": 673,
+          "hits_at_100": 1036,
+          "recall_at_10": 0.5757057313943541,
+          "recall_at_100": 0.8862275449101796
+        },
+        "stage1_order": {
+          "hits_at_10": 592,
+          "hits_at_100": 975,
+          "recall_at_10": 0.5064157399486741,
+          "recall_at_100": 0.8340461933276304
+        }
+      },
+      "512_plus": {
+        "T1_lexical": {
+          "hits_at_10": 72,
+          "hits_at_100": 120,
+          "recall_at_10": 0.5217391304347826,
+          "recall_at_100": 0.8695652173913043
+        },
+        "n": 138,
+        "selected": {
+          "hits_at_10": 77,
+          "hits_at_100": 127,
+          "recall_at_10": 0.5579710144927537,
+          "recall_at_100": 0.9202898550724637
+        },
+        "stage1_order": {
+          "hits_at_10": 76,
+          "hits_at_100": 125,
+          "recall_at_10": 0.5507246376811594,
+          "recall_at_100": 0.9057971014492754
+        }
+      },
+      "64_127": {
+        "T1_lexical": {
+          "hits_at_10": 431,
+          "hits_at_100": 604,
+          "recall_at_10": 0.5887978142076503,
+          "recall_at_100": 0.825136612021858
+        },
+        "n": 732,
+        "selected": {
+          "hits_at_10": 452,
+          "hits_at_100": 616,
+          "recall_at_10": 0.6174863387978142,
+          "recall_at_100": 0.8415300546448088
+        },
+        "stage1_order": {
+          "hits_at_10": 395,
+          "hits_at_100": 583,
+          "recall_at_10": 0.5396174863387978,
+          "recall_at_100": 0.796448087431694
+        }
+      }
+    },
+    "gold_rank": {
+      "T1_lexical": {
+        "1001_plus": 0,
+        "101_1000": 640,
+        "11_100": 1134,
+        "1_10": 2226
+      },
+      "selected": {
+        "1001_plus": 0,
+        "101_1000": 544,
+        "11_100": 1073,
+        "1_10": 2383
+      },
+      "stage1_order": {
+        "1001_plus": 0,
+        "101_1000": 749,
+        "11_100": 1195,
+        "1_10": 2056
+      }
+    },
+    "gold_title_word_overlap": {
+      "25_50pct": {
+        "T1_lexical": {
+          "hits_at_10": 980,
+          "hits_at_100": 1714,
+          "recall_at_10": 0.4927099044746104,
+          "recall_at_100": 0.8617395676219206
+        },
+        "n": 1989,
+        "selected": {
+          "hits_at_10": 1077,
+          "hits_at_100": 1773,
+          "recall_at_10": 0.5414781297134238,
+          "recall_at_100": 0.8914027149321267
+        },
+        "stage1_order": {
+          "hits_at_10": 888,
+          "hits_at_100": 1662,
+          "recall_at_10": 0.4464555052790347,
+          "recall_at_100": 0.8355957767722474
+        }
+      },
+      "50pct_plus": {
+        "T1_lexical": {
+          "hits_at_10": 1131,
+          "hits_at_100": 1333,
+          "recall_at_10": 0.835920177383592,
+          "recall_at_100": 0.9852180339985218
+        },
+        "n": 1353,
+        "selected": {
+          "hits_at_10": 1159,
+          "hits_at_100": 1339,
+          "recall_at_10": 0.8566149297856614,
+          "recall_at_100": 0.9896526237989652
+        },
+        "stage1_order": {
+          "hits_at_10": 1097,
+          "hits_at_100": 1328,
+          "recall_at_10": 0.8107908351810791,
+          "recall_at_100": 0.9815225424981523
+        }
+      },
+      "none": {
+        "T1_lexical": {
+          "hits_at_10": 0,
+          "hits_at_100": 3,
+          "recall_at_10": 0.0,
+          "recall_at_100": 0.10344827586206896
+        },
+        "n": 29,
+        "selected": {
+          "hits_at_10": 2,
+          "hits_at_100": 3,
+          "recall_at_10": 0.06896551724137931,
+          "recall_at_100": 0.10344827586206896
+        },
+        "stage1_order": {
+          "hits_at_10": 0,
+          "hits_at_100": 2,
+          "recall_at_10": 0.0,
+          "recall_at_100": 0.06896551724137931
+        }
+      },
+      "under_25pct": {
+        "T1_lexical": {
+          "hits_at_10": 115,
+          "hits_at_100": 310,
+          "recall_at_10": 0.18282988871224165,
+          "recall_at_100": 0.492845786963434
+        },
+        "n": 629,
+        "selected": {
+          "hits_at_10": 145,
+          "hits_at_100": 341,
+          "recall_at_10": 0.23052464228934816,
+          "recall_at_100": 0.5421303656597775
+        },
+        "stage1_order": {
+          "hits_at_10": 71,
+          "hits_at_100": 259,
+          "recall_at_10": 0.11287758346581876,
+          "recall_at_100": 0.4117647058823529
+        }
+      }
+    },
+    "review_tokens": {
+      "0_127": {
+        "T1_lexical": {
+          "hits_at_10": 115,
+          "hits_at_100": 193,
+          "recall_at_10": 0.4356060606060606,
+          "recall_at_100": 0.7310606060606061
+        },
+        "n": 264,
+        "selected": {
+          "hits_at_10": 120,
+          "hits_at_100": 198,
+          "recall_at_10": 0.45454545454545453,
+          "recall_at_100": 0.75
+        },
+        "stage1_order": {
+          "hits_at_10": 105,
+          "hits_at_100": 184,
+          "recall_at_10": 0.3977272727272727,
+          "recall_at_100": 0.696969696969697
+        }
+      },
+      "128_255": {
+        "T1_lexical": {
+          "hits_at_10": 659,
+          "hits_at_100": 1090,
+          "recall_at_10": 0.4892353377876763,
+          "recall_at_100": 0.8092056421677802
+        },
+        "n": 1347,
+        "selected": {
+          "hits_at_10": 719,
+          "hits_at_100": 1125,
+          "recall_at_10": 0.5337787676317743,
+          "recall_at_100": 0.8351893095768375
+        },
+        "stage1_order": {
+          "hits_at_10": 606,
+          "hits_at_100": 1040,
+          "recall_at_10": 0.44988864142538976,
+          "recall_at_100": 0.7720861172976986
+        }
+      },
+      "256_511": {
+        "T1_lexical": {
+          "hits_at_10": 851,
+          "hits_at_100": 1272,
+          "recall_at_10": 0.5635761589403974,
+          "recall_at_100": 0.8423841059602649
+        },
+        "n": 1510,
+        "selected": {
+          "hits_at_10": 910,
+          "hits_at_100": 1319,
+          "recall_at_10": 0.6026490066225165,
+          "recall_at_100": 0.8735099337748344
+        },
+        "stage1_order": {
+          "hits_at_10": 782,
+          "hits_at_100": 1240,
+          "recall_at_10": 0.5178807947019868,
+          "recall_at_100": 0.8211920529801324
+        }
+      },
+      "512_plus": {
+        "T1_lexical": {
+          "hits_at_10": 601,
+          "hits_at_100": 805,
+          "recall_at_10": 0.6837315130830489,
+          "recall_at_100": 0.9158134243458476
+        },
+        "n": 879,
+        "selected": {
+          "hits_at_10": 634,
+          "hits_at_100": 814,
+          "recall_at_10": 0.7212741751990899,
+          "recall_at_100": 0.926052332195677
+        },
+        "stage1_order": {
+          "hits_at_10": 563,
+          "hits_at_100": 787,
+          "recall_at_10": 0.6405005688282139,
+          "recall_at_100": 0.8953356086461889
+        }
+      }
+    },
+    "top_level_category": {
+      "Bath": {
+        "T1_lexical": {
+          "hits_at_10": 127,
+          "hits_at_100": 207,
+          "recall_at_10": 0.4756554307116105,
+          "recall_at_100": 0.7752808988764045
+        },
+        "n": 267,
+        "selected": {
+          "hits_at_10": 140,
+          "hits_at_100": 221,
+          "recall_at_10": 0.5243445692883895,
+          "recall_at_100": 0.8277153558052435
+        },
+        "stage1_order": {
+          "hits_at_10": 118,
+          "hits_at_100": 197,
+          "recall_at_10": 0.4419475655430712,
+          "recall_at_100": 0.7378277153558053
+        }
+      },
+      "Bedding": {
+        "T1_lexical": {
+          "hits_at_10": 28,
+          "hits_at_100": 50,
+          "recall_at_10": 0.4666666666666667,
+          "recall_at_100": 0.8333333333333334
+        },
+        "n": 60,
+        "selected": {
+          "hits_at_10": 32,
+          "hits_at_100": 52,
+          "recall_at_10": 0.5333333333333333,
+          "recall_at_100": 0.8666666666666667
+        },
+        "stage1_order": {
+          "hits_at_10": 28,
+          "hits_at_100": 50,
+          "recall_at_10": 0.4666666666666667,
+          "recall_at_100": 0.8333333333333334
+        }
+      },
+      "Dinnerware & Serveware": {
+        "T1_lexical": {
+          "hits_at_10": 3,
+          "hits_at_100": 4,
+          "recall_at_10": 0.75,
+          "recall_at_100": 1.0
+        },
+        "n": 4,
+        "selected": {
+          "hits_at_10": 3,
+          "hits_at_100": 4,
+          "recall_at_10": 0.75,
+          "recall_at_100": 1.0
+        },
+        "stage1_order": {
+          "hits_at_10": 4,
+          "hits_at_100": 4,
+          "recall_at_10": 1.0,
+          "recall_at_100": 1.0
+        }
+      },
+      "Event & Party Supplies": {
+        "T1_lexical": {
+          "hits_at_10": 9,
+          "hits_at_100": 11,
+          "recall_at_10": 0.75,
+          "recall_at_100": 0.9166666666666666
+        },
+        "n": 12,
+        "selected": {
+          "hits_at_10": 8,
+          "hits_at_100": 11,
+          "recall_at_10": 0.6666666666666666,
+          "recall_at_100": 0.9166666666666666
+        },
+        "stage1_order": {
+          "hits_at_10": 8,
+          "hits_at_100": 11,
+          "recall_at_10": 0.6666666666666666,
+          "recall_at_100": 0.9166666666666666
+        }
+      },
+      "Furniture": {
+        "T1_lexical": {
+          "hits_at_10": 170,
+          "hits_at_100": 305,
+          "recall_at_10": 0.39351851851851855,
+          "recall_at_100": 0.7060185185185185
+        },
+        "n": 432,
+        "selected": {
+          "hits_at_10": 189,
+          "hits_at_100": 326,
+          "recall_at_10": 0.4375,
+          "recall_at_100": 0.7546296296296297
+        },
+        "stage1_order": {
+          "hits_at_10": 154,
+          "hits_at_100": 296,
+          "recall_at_10": 0.35648148148148145,
+          "recall_at_100": 0.6851851851851852
+        }
+      },
+      "Heating, Cooling & Air Quality": {
+        "T1_lexical": {
+          "hits_at_10": 38,
+          "hits_at_100": 56,
+          "recall_at_10": 0.6129032258064516,
+          "recall_at_100": 0.9032258064516129
+        },
+        "n": 62,
+        "selected": {
+          "hits_at_10": 39,
+          "hits_at_100": 56,
+          "recall_at_10": 0.6290322580645161,
+          "recall_at_100": 0.9032258064516129
+        },
+        "stage1_order": {
+          "hits_at_10": 34,
+          "hits_at_100": 55,
+          "recall_at_10": 0.5483870967741935,
+          "recall_at_100": 0.8870967741935484
+        }
+      },
+      "Home Décor Products": {
+        "T1_lexical": {
+          "hits_at_10": 344,
+          "hits_at_100": 491,
+          "recall_at_10": 0.5733333333333334,
+          "recall_at_100": 0.8183333333333334
+        },
+        "n": 600,
+        "selected": {
+          "hits_at_10": 365,
+          "hits_at_100": 500,
+          "recall_at_10": 0.6083333333333333,
+          "recall_at_100": 0.8333333333333334
+        },
+        "stage1_order": {
+          "hits_at_10": 324,
+          "hits_at_100": 471,
+          "recall_at_10": 0.54,
+          "recall_at_100": 0.785
+        }
+      },
+      "Kids' Home Store": {
+        "T1_lexical": {
+          "hits_at_10": 1,
+          "hits_at_100": 2,
+          "recall_at_10": 0.25,
+          "recall_at_100": 0.5
+        },
+        "n": 4,
+        "selected": {
+          "hits_at_10": 2,
+          "hits_at_100": 2,
+          "recall_at_10": 0.5,
+          "recall_at_100": 0.5
+        },
+        "stage1_order": {
+          "hits_at_10": 1,
+          "hits_at_100": 2,
+          "recall_at_10": 0.25,
+          "recall_at_100": 0.5
+        }
+      },
+      "Kitchen & Dining": {
+        "T1_lexical": {
+          "hits_at_10": 1377,
+          "hits_at_100": 2034,
+          "recall_at_10": 0.5917490330898152,
+          "recall_at_100": 0.8740868070477009
+        },
+        "n": 2327,
+        "selected": {
+          "hits_at_10": 1477,
+          "hits_at_100": 2078,
+          "recall_at_10": 0.634722819080361,
+          "recall_at_100": 0.8929952728835411
+        },
+        "stage1_order": {
+          "hits_at_10": 1266,
+          "hits_at_100": 1973,
+          "recall_at_10": 0.5440481306403094,
+          "recall_at_100": 0.847872797593468
+        }
+      },
+      "Pinzon by Amazon": {
+        "T1_lexical": {
+          "hits_at_10": 2,
+          "hits_at_100": 7,
+          "recall_at_10": 0.25,
+          "recall_at_100": 0.875
+        },
+        "n": 8,
+        "selected": {
+          "hits_at_10": 5,
+          "hits_at_100": 8,
+          "recall_at_10": 0.625,
+          "recall_at_100": 1.0
+        },
+        "stage1_order": {
+          "hits_at_10": 1,
+          "hits_at_100": 7,
+          "recall_at_10": 0.125,
+          "recall_at_100": 0.875
+        }
+      },
+      "Small Appliance Parts & Accessories": {
+        "T1_lexical": {
+          "hits_at_10": 10,
+          "hits_at_100": 16,
+          "recall_at_10": 0.625,
+          "recall_at_100": 1.0
+        },
+        "n": 16,
+        "selected": {
+          "hits_at_10": 12,
+          "hits_at_100": 16,
+          "recall_at_10": 0.75,
+          "recall_at_100": 1.0
+        },
+        "stage1_order": {
+          "hits_at_10": 11,
+          "hits_at_100": 15,
+          "recall_at_10": 0.6875,
+          "recall_at_100": 0.9375
+        }
+      },
+      "Storage & Organization": {
+        "T1_lexical": {
+          "hits_at_10": 38,
+          "hits_at_100": 78,
+          "recall_at_10": 0.3917525773195876,
+          "recall_at_100": 0.8041237113402062
+        },
+        "n": 97,
+        "selected": {
+          "hits_at_10": 34,
+          "hits_at_100": 82,
+          "recall_at_10": 0.35051546391752575,
+          "recall_at_100": 0.845360824742268
+        },
+        "stage1_order": {
+          "hits_at_10": 31,
+          "hits_at_100": 71,
+          "recall_at_10": 0.31958762886597936,
+          "recall_at_100": 0.7319587628865979
+        }
+      },
+      "Vacuums & Floor Care": {
+        "T1_lexical": {
+          "hits_at_10": 79,
+          "hits_at_100": 99,
+          "recall_at_10": 0.7117117117117117,
+          "recall_at_100": 0.8918918918918919
+        },
+        "n": 111,
+        "selected": {
+          "hits_at_10": 77,
+          "hits_at_100": 100,
+          "recall_at_10": 0.6936936936936937,
+          "recall_at_100": 0.9009009009009009
+        },
+        "stage1_order": {
+          "hits_at_10": 76,
+          "hits_at_100": 99,
+          "recall_at_10": 0.6846846846846847,
+          "recall_at_100": 0.8918918918918919
+        }
+      }
+    }
+  },
+  "summary": {
+    "anchor": {
+      "dev_hits_at_10": 2226,
+      "reproduces_stage5_v1": true,
+      "stage5_v1_dev_hits_at_10": 2226,
+      "trial": "T1_lexical"
+    },
+    "artifact_sha256": {
+      "dev_ranks.npz": "3da5abf0efc5652ede72fffc9e2b334ab98e0c1926bf7c093a26d28716cfd77b",
+      "ranker.txt": "1549afea269a88f43758971e8d27a82a8c4225ed4fc0a5a4e702937a99e5d3e4",
+      "test_predictions.csv": "e98289b5a3b3027ef014186e2d6c6b9334d17bd08c32534d844c4c5b3d800111",
+      "validation_predictions.csv": "ada63185d44dc2f66a25f6029c8a61a7f3264a68b57d62a9f428eac839522de1"
+    },
+    "dev_comparison": {
+      "ci95": [
+        0.07,
+        0.0935
+      ],
+      "losses": 136,
+      "recall_at_10_difference": 0.08175,
+      "resamples": 10000,
+      "seed": 42,
+      "wins": 463
+    },
+    "dev_selected": {
+      "hits_at_1": 1106,
+      "hits_at_10": 2383,
+      "hits_at_100": 3456,
+      "hits_at_20": 2771,
+      "hits_at_200": 3509,
+      "hits_at_5": 1977,
+      "hits_at_50": 3255,
+      "mrr_at_10": 0.3704355158730159,
+      "n_queries": 4000,
+      "recall_at_1": 0.2765,
+      "recall_at_10": 0.59575,
+      "recall_at_100": 0.864,
+      "recall_at_20": 0.69275,
+      "recall_at_200": 0.87725,
+      "recall_at_5": 0.49425,
+      "recall_at_50": 0.81375
+    },
+    "dev_stage1": {
+      "hits_at_1": 916,
+      "hits_at_10": 2056,
+      "hits_at_100": 3251,
+      "hits_at_20": 2433,
+      "hits_at_200": 3509,
+      "hits_at_5": 1684,
+      "hits_at_50": 2931,
+      "mrr_at_10": 0.3106621031746032,
+      "n_queries": 4000,
+      "recall_at_1": 0.229,
+      "recall_at_10": 0.514,
+      "recall_at_100": 0.81275,
+      "recall_at_20": 0.60825,
+      "recall_at_200": 0.87725,
+      "recall_at_5": 0.421,
+      "recall_at_50": 0.73275
+    },
+    "elapsed_seconds": 1219.8,
+    "kaggle_submitted": false,
+    "plan_sha256": "d7f6fc9a19391376bd7586c05bcb4fcbe0f7601d9d13db688efb3e06f8ca929d",
+    "runtime_llm_api_calls": 0,
+    "selected": "T4_all",
+    "selected_features": [
+      "s1_score",
+      "s1_rank",
+      "s1_ratio_to_top",
+      "bm25_title",
+      "bm25_store",
+      "bm25_features",
+      "bm25_description",
+      "bm25_baseline_raw",
+      "title_matched",
+      "title_coverage",
+      "title_idf_matched",
+      "title_idf_coverage",
+      "reviews_with_title_hit",
+      "store_matched",
+      "store_coverage",
+      "title_length",
+      "store_length",
+      "features_length",
+      "description_length",
+      "query_unique_terms",
+      "cat_leaf_agree",
+      "cat_leaf_ratio_to_max",
+      "cat_l3_agree",
+      "cat_l2_agree",
+      "cat_l1_agree",
+      "cat_query_confidence",
+      "cat_item_confidence",
+      "tfidf_cosine",
+      "tfidf_ratio_to_max",
+      "lsa_cosine",
+      "lsa_ratio_to_max",
+      "proj_cosine",
+      "proj_ratio_to_max"
+    ],
+    "stage": "5_rerank_v2_course_signals",
+    "state": "complete",
+    "validation_csv_metrics": {
+      "hits_at_10": 2383,
+      "mrr_at_10": 0.3704355158730152,
+      "n_queries": 4000,
+      "recall_at_1": 0.2765,
+      "recall_at_10": 0.59575,
+      "recall_at_5": 0.49425
+    }
+  },
+  "run_record_sha256": {
+    "summary.json": "8cf2a869e5d32aee7ad3292fd8649e92a84422e5f4109baeca40c5c3281c4455",
+    "selection.json": "eb5eed0df23d177cb8ebd39a9915581f69a467cd5fbba5c30a8c906547dd347c",
+    "dev_evaluation.json": "4abbb56ec1ebf643c079172e19e2aed6aa52bc7ba7a7a1f86745cb48f25ae928",
+    "diagnostics.json": "baa2ec6ee07793ce639fbb916eb9fdf4ef10f5416aed0fe3ccf6b6286c8dc7dc",
+    "error_slices.json": "484f819c0a66b7cb4867a65cf8605f0a643161c571366d2ec844d42b0d0ed823",
+    "inputs.json": "963c7d843d3d0aa96abecfee96298f79aef3d79c475a6439e9f30237d23a5cd2",
+    "inner_split.json": "cd893fd459a139c18e963b0aafbe64313f7407ae1e2826f0c1a00f2c161c0d43",
+    "folds.json": "aa1398c7f34f49ea38d333719b35f05c63b68ee2873a45103fb082c2bc7911c8"
+  },
+  "limits": "Local CPU result. Category classifiers, LSA projection and ranker use only the 16,000 training-partition queries (out-of-fold signals for those queries and their gold products); TF-IDF vocabulary and LSA are fitted on catalog metadata plus training-partition reviews, no DEV or test reviews. Trial chosen on a 2,000-query inner holdout; DEV is a reused set; non-selected trials are pre-declared ablations evaluated once. Reranks only Stage 1 top-200 (ceiling R@10 87.725%). Category alpha 1e-6 and projection alpha 0.1 are grid edges. No catalog-structure feature, no Kaggle score. Feature files, fold IDs and CSVs stay local."
+}
