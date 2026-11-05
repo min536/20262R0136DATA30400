@@ -9,6 +9,7 @@
 |---|---|---|---|
 | A1 | BM25 (메타데이터 4필드, 리뷰 5개 연결) | 원래 기준선 18.20%, 추가 DEV 최선 19.825%, Kaggle 미제출 | `scripts/run_bm25.sh`, `scripts/verify_cpu_trials.py` |
 | S5-lex | **S1 top-200 + LambdaMART 어휘 재정렬 (CPU, 2026-11-05)** | DEV R@10 55.65% (+4.25%p), Kaggle 미제출 | `scripts/run_stage5_rerank.sh --plan configs/stage5_lexical_rerank.json` (`.venv-rerank`, `requirements-rerank.txt`) |
+| S5-v2 | **S1 top-200 + LambdaMART, 어휘 + 카테고리 분류 + TF-IDF/LSA 신호 (CPU, 2026-11-05)** | DEV R@10 **59.575%** (S5-lex 대비 +3.925%p), 현재 로컬 최고, Kaggle 미제출 | `scripts/run_stage5_signals.sh --plan configs/stage5_rerank_v2.json` (`.venv-rerank`) |
 | S1 | **BM25F + binary 질의 (Stage 1 확정, B7 완료)** | DEV R@10 51.40%, R@200 87.725%, Kaggle 미제출 | `scripts/run_stage1_lexical.sh --plan configs/stage1_lexical_v3.json` |
 | A2 | Dense retrieval: 고정 BERT, balanced5·128토큰, mean / CLS pooling | 코드 준비 | `scripts/run_aws_queue.sh` (core) |
 | A2' | Dense + projection head (lr 1e-3, 3e-4, 대조 학습) | 코드 준비 | 같은 큐 |
@@ -34,7 +35,9 @@
 | B9 | 4 | 카탈로그+train·test 리뷰 MLM 계속 사전학습 후 fine-tuning | 리뷰·상품 어휘에 표현 적응 | 제공 데이터만 사용. 원논문 근거는 `data-paper-adapt`로 확인 |
 | B4 | 5 | 상위 50~100 후보 cross-encoder 재정렬 | Recall@10 직접 개선 | 학습 비용 큼. D1의 후보 recall이 상한 |
 | B1 | 5 | BM25 + dense RRF 융합 (가중치 0.25/0.5/0.75) | 어휘 일치와 의미 일치 보완 | `export_predictions --bm25-weight` 이미 지원 |
-| B5 | 5 | category_path 보조 분류 → 카테고리 점수 결합 | 다른 카테고리 오답 제거 | taxonomy 500 경로, train 경로당 최소 20개 |
+| B5 | 5 | category_path 보조 분류 → 카테고리 점수 결합 | 다른 카테고리 오답 제거 | **S5-v2에서 완료**: 리뷰·상품 TF-IDF 선형 분류기 OOF, 재정렬 +1.675%p 단독 기여 |
+| B10 | 5 | 수업 희소·dense static 표현(TF-IDF cosine, LSA, LSA projection) 특징 | 정확 일치 밖 의미 근거 | **S5-v2에서 완료**: +2.6%p 단독 기여. 전체 카탈로그 검색 R@10 23.9 / 17.15 / 22.6% |
+| B11 | 3·5 | S1 top-200 ∪ projection top-k 후보 합집합 | 재정렬 상한 87.7% → 93.0% | **S5-v3에서 시험, 보류**: R@100 +2.6%p, R@10 변화 없음(+0.025%p). 더 강한 의미 신호와 함께 재시험 |
 | B8 | 6 | 테스트 리뷰 활용 self-training / pseudo-label | 원문에서 허용 | DEV를 무라벨로 취급한 사전 시험, 오염률 기록 |
 
 ## C. 보류 후보

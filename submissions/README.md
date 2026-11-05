@@ -7,7 +7,9 @@ CSV 파일 자체는 `.gitignore`(`*.csv`)로 커밋되지 않는다. 여기에�
 |---|---|---|---|---:|---|---|
 | | A1 BM25 | `runs/bm25_baseline_20261028/test_predictions.csv` | `5fc9e99a370c05da784c60302e2e2b3e5b5d4d3f77f65be8d790777c4ca6a95c` | | 미제출 | 원래 k1=1.2/b=0.75, 공식 학번 파일명으로 복사 전 |
 | | S1 BM25F (Stage 1 확정) | `runs/stage1_lexical_v3_20261104/test_predictions.csv` | `fa4ae798b6513f5c7de80077f8be27f3c54ee39871bf2c3c76d3321e0e092ffd` | | 미제출 | DEV R@10 51.40%. 보고서 BM25 필수 행 후보. 학번 파일명으로 복사 전 |
-| | S5-lex BM25F + LambdaMART | `runs/stage5_lexical_rerank_20261105/test_predictions.csv` | `397f0dc80f30460ca92f2217c8806984b597aada8cab8b374da7afaab87dbe94` | | 미제출 | DEV R@10 55.65%. 현재 로컬 최고 후보. 학번 파일명으로 복사 전 |
+| | S5-lex BM25F + LambdaMART | `runs/stage5_lexical_rerank_20261105/test_predictions.csv` | `397f0dc80f30460ca92f2217c8806984b597aada8cab8b374da7afaab87dbe94` | | 미제출 | DEV R@10 55.65%. S5-v2 이전 최고. 학번 파일명으로 복사 전 |
+| | S5-v2 BM25F + LambdaMART + 카테고리·TF-IDF/LSA 신호 | `runs/stage5_rerank_v2_20261105/test_predictions.csv` | `e98289b5a3b3027ef014186e2d6c6b9334d17bd08c32534d844c4c5b3d800111` | | 미제출 | DEV R@10 59.575%. 현재 로컬 최고 후보(S5-lex 대체). 학번 파일명으로 복사 전 |
+| | S5-v3 U2 (보류) | `runs/stage5_rerank_v3_20261105/test_predictions.csv` | `e4568b745966f385e3568bc3182610491a750d42ee51644caf051f410b4aea6f` | | 미제출 | DEV R@10 59.475%. v2를 넘지 못해 제출 후보 아님. 기록용 |
 | | A2 Dense | | | | 미제출 | |
 | | A3 LTR | | | | 미제출 | |
 

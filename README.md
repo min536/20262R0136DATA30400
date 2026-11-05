@@ -59,6 +59,28 @@ The final lexical setting comes from the second boundary extension. Reproduce it
 .venv/bin/python scripts/build_stage1_evidence.py --run runs/NEW_STAGE1 --output experiments/evidence/NEW_STAGE1.json
 ```
 
+## Stage 5 reranking
+
+Stage 5 reranks the Stage 1 top-200 candidates with a LightGBM LambdaMART model. It uses a separate CPU environment pinned in `requirements-rerank.txt`:
+
+```bash
+python3.11 -m venv .venv-rerank
+.venv-rerank/bin/python -m pip install -r requirements-rerank.txt
+```
+
+Both plans are preregistered; the ranker is fitted on 14,000 training-partition queries, early stopping and the trial choice use a fixed 2,000-query inner holdout, and the DEV is evaluated once. The lexical-only reranker (DEV Recall@10 0.5565, about 8 minutes) and the version that adds course-method signals (category classifiers over the taxonomy, TF-IDF cosine, LSA and a ridge projection between the review and product LSA spaces; DEV Recall@10 0.59575, about 20 minutes) run as:
+
+```bash
+bash scripts/run_stage5_rerank.sh --data-dir ../project_release --baseline runs/bm25_baseline_20261028 --plan configs/stage5_lexical_rerank.json --output runs/NEW_STAGE5_LEXICAL
+bash scripts/run_stage5_signals.sh --data-dir ../project_release --baseline runs/bm25_baseline_20261028 --plan configs/stage5_rerank_v2.json --output runs/NEW_STAGE5_V2
+```
+
+Both read the Stage 1 v3 candidates from `runs/stage1_lexical_v3_20261104`. Supervised signals are out-of-fold for training-partition queries and their gold products; the TF-IDF vocabulary and LSA use catalog metadata plus training-partition reviews only. The v2 run also writes full-catalog TF-IDF cosine, LSA and projection retrieval metrics to `diagnostics.json`. Aggregate-only evidence:
+
+```bash
+.venv-rerank/bin/python scripts/build_stage5_evidence.py --run runs/NEW_STAGE5_V2 --output experiments/evidence/NEW_STAGE5_V2.json --limits "..."
+```
+
 ## Outputs
 
 | Artifact within the run directory | Purpose |
