@@ -5,6 +5,7 @@ CSV 파일 자체는 `.gitignore`(`*.csv`)로 커밋되지 않는다. 여기에�
 
 | 제출 일시 (KST) | 방법 ID | 원본 CSV 경로 | SHA-256 | Public R@10 | 상태 | 비고 |
 |---|---|---|---|---:|---|---|
+| 2026-11-06 약 15:30 (리더보드 '7m' 기준) | **S6-CE stack (최종 후보)** | `runs/stage6_ce_fusion_20261106/test_predictions.csv` → `submissions/kaggle_20261106/4_final_s6_ce/2024320196_final.csv` | `397b2de3b8a72e35969844fb41fc94f374eeabaacf184e48d8b74fcfe210f9cd` | **0.67851** | 사용자 보고(리더보드) | 팀 `korea-dt-85`, public 3위, 제출 1회. DEV R@10 66.625%보다 +1.2%p. 제출 파일이 4번 폴더라는 점은 제출 횟수 1회에서 추정 |
 | | A1 BM25 | `runs/bm25_baseline_20261028/test_predictions.csv` | `5fc9e99a370c05da784c60302e2e2b3e5b5d4d3f77f65be8d790777c4ca6a95c` | | 미제출 | 원래 k1=1.2/b=0.75, 공식 학번 파일명으로 복사 전 |
 | | S1 BM25F (Stage 1 확정) | `runs/stage1_lexical_v3_20261104/test_predictions.csv` | `fa4ae798b6513f5c7de80077f8be27f3c54ee39871bf2c3c76d3321e0e092ffd` | | 미제출 | DEV R@10 51.40%. 보고서 BM25 필수 행 후보. 학번 파일명으로 복사 전 |
 | | S5-lex BM25F + LambdaMART | `runs/stage5_lexical_rerank_20261105/test_predictions.csv` | `397f0dc80f30460ca92f2217c8806984b597aada8cab8b374da7afaab87dbe94` | | 미제출 | DEV R@10 55.65%. S5-v2 이전 최고. 학번 파일명으로 복사 전 |
