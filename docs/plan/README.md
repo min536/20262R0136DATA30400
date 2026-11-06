@@ -15,6 +15,7 @@
 | [06_report_outline.md](06_report_outline.md) | 영문 보고서 구성안 |
 | [07_policy_compliance.md](07_policy_compliance.md) | LLM 정책·Honor Code 준수 점검 |
 | [08_decisions_and_handoff.md](08_decisions_and_handoff.md) | 우리 대화의 결정, 인톤 재사용 범위, 배칭·자원·전달물 인계 |
+| [09_llm_api_plan.md](09_llm_api_plan.md) | GPT-4o mini API 1,000회 사용 계획·선행 조건·안전장치 (현재 0회) |
 
 ## 저장소 폴더 구성
 

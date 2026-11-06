@@ -50,3 +50,17 @@ tail -f operations/ce_core.log
 ## 회수 후 로컬 작업
 
 결과를 받으면 cross-encoder 점수를 v2·BERT 점수와 같은 50개 안에서 DEV 5-fold 교차적합으로 결합하고(S5-dense와 같은 방식), 개선 시 test CSV를 만든다. Kaggle 제출은 사용자 몫이다.
+
+## 2026-11-06 시간 최적화 개정
+
+11-05 실행은 학습 중(100 update 체크포인트 이후) 사용자 요청으로 중지했다. 결과는 없다. 그 실행의 실측(설치 19초, 별도 smoke 약 2.5분 대부분 차가운 디스크 대기, 100 update 약 80초, GPU 메모리 5.7/23GB)을 근거로 다음을 바꿨다.
+
+- 학습: microbatch 4→16질의(한 update를 한 forward로), BERT attention SDPA, TF32 허용, 체크포인트는 100 update마다 → 600초마다·epoch 끝·일시정지 시.
+- 채점: 쌍 조립을 numpy 벡터화, shard 안에서 쌍 길이순(긴 것부터) 정렬, batch 256→1024쌍(OOM 시 분할), 다음 batch는 별도 스레드에서 미리 조립.
+- 실행 스크립트: 별도 smoke 프로세스 제거(해시 검사·모델 로드 1회), 패키지 확인 동안 입력 파일 미리 읽기, `runs/aws_ce_20261106/status.json`(단계·진행·처리량·ETA), `operations/stage.txt`, 종료 시 `operations/DONE`.
+- 검증: 벡터화 쌍=기존 구현 완전 일치, microbatch 16 대 분할 update 동일(Adam 첫 단계 부동소수 잡음 한도 내, 기울기 0인 head.bias 제외), 길이정렬 채점=쌍별 직접 forward, 전체 테스트 3환경 100개 통과, 실제 BERT CPU 소형 실행·ZIP을 푼 구조에서 소형 실행 통과.
+- 설정이 바뀌어 11-05 체크포인트로는 재개하지 않는다. 새 출력 `runs/aws_ce_20261106`, 결과 묶음 `aws_ce_results_small_20261106.tar.gz`.
+
+실행: 노트북 시작 → ZIP을 `/home/ec2-user/SageMaker/ce_20261106/`에 올려 풀고
+`nohup bash final_project/scripts/run_aws_cross_encoder.sh /home/ec2-user/anaconda3/envs/pytorch/bin/python /home/ec2-user/SageMaker/core_20261105/aws_inputs > run.log 2>&1 &`
+→ `operations/DONE` 확인 → 결과 묶음 SHA 대조 후 내려받기 → `Stopped` 확인. 시간은 추정(학습 8–9분, 채점 15–20분)이며 실측은 status.json으로 본다.
