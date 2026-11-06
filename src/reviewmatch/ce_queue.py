@@ -30,6 +30,8 @@ def validate_plan(plan, include_optional=False):
     for trial in plan["trials"]:
         if min(trial["learning_rate"], trial["epochs"], trial["negatives"], trial["queries_per_update"], trial["microbatch_queries"]) <= 0:
             raise ValueError("Invalid cross-encoder training configuration")
+        if trial["microbatch_queries"] > trial["queries_per_update"] or trial.get("checkpoint_seconds", 1) <= 0:
+            raise ValueError("Microbatch must fit in one update and checkpoint interval must be positive")
     layout = plan["input"]
     if layout["query_tokens"] + layout["product_tokens"] - 1 != layout["max_pair_tokens"]:
         raise ValueError("Pair length must equal query plus product tokens minus the dropped [CLS]")
@@ -50,6 +52,19 @@ def candidate_metrics(scores, candidate_rows, gold_rows):
         summary[name] = {f"hits_at_{k}": int((values <= k).sum()) for k in cutoffs}
         summary[name]["mrr_at_10"] = float(np.where(values <= 10, 1.0 / values, 0.0).mean())
     return summary, ranks
+
+
+class Status:
+    """Small JSON heartbeat (stage, progress, throughput, ETA) that can be read through the Jupyter contents API."""
+
+    def __init__(self, path, every=15.0):
+        self.path, self.every, self.last, self.state = Path(path), every, 0.0, {}
+
+    def __call__(self, force=False, **fields):
+        self.state.update(fields, updated_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        if force or time.time() - self.last >= self.every:
+            write_json(self.path, self.state)
+            self.last = time.time()
 
 
 def load_inputs(prep, smoke):
@@ -86,7 +101,12 @@ def run(args):
     binding = {"plan": plan, "preparation": digest_object(prepped), "tokens": token_manifest["cache_identity"], "model": provenance, "source": source_fingerprint(),
                "optional": args.include_optional, "smoke": args.smoke}
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if device.type == "cuda":
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
     output.mkdir(parents=True, exist_ok=True)
+    status = Status(output / "status.json")
+    status(force=True, stage="starting", device=str(device))
     with exclusive_queue(output / "queue.lock"):
         if (output / "session.json").exists():
             session = read_json(output / "session.json")
@@ -107,31 +127,48 @@ def run(args):
             if completed_job(folder, trial):
                 continue
             seed_everything(plan["seed"])
-            encoder = AutoModel.from_pretrained(str(args.model_dir), local_files_only=True, trust_remote_code=False, add_pooling_layer=True)
+            encoder = AutoModel.from_pretrained(str(args.model_dir), local_files_only=True, trust_remote_code=False, add_pooling_layer=True, attn_implementation="sdpa")
             model = CrossEncoder(encoder, trial["dropout"])
             groups = {"query_rows": arrays["train_query_rows"], "gold_rows": arrays["train_gold_rows"], "negative_pool": arrays["train_negative_pool"]}
-            model, receipt = train_cross_encoder(model, tokens, groups, trial, layout, sep_id, folder / "checkpoint", device, digest_object(binding), plan["seed"], stop_at=stop_at)
+            started = time.time()
+
+            def on_update(step, total, loss, pairs_per_second, trial_id=trial["id"]):
+                if step == 1 or step % 50 == 0:
+                    print(f"{trial_id}: update {step}/{total} loss {loss:.4f} pairs/s {pairs_per_second or 0:.1f}", flush=True)
+                rate = (time.time() - started) / max(1, step)
+                status(force=step == 1, stage="train", trial=trial_id, step=step, total_steps=total, loss=loss, pairs_per_second=pairs_per_second,
+                       train_eta_seconds=round(rate * (total - step)))
+
+            model, receipt = train_cross_encoder(model, tokens, groups, trial, layout, sep_id, folder / "checkpoint", device, digest_object(binding), plan["seed"],
+                                                 stop_at=stop_at, progress=on_update)
             write_json(folder / "training.json", receipt)
             if not receipt["complete"]:
                 raise TimeoutError("Cross-encoder training paused with checkpoint at session reserve")
             print(f"{trial['id']}: trained {receipt['completed_steps']} updates, {receipt['pairs_per_second']} pairs/s", flush=True)
             identity = digest_object({"checkpoint": receipt["checkpoint_sha256"], "tokens": token_manifest["cache_identity"], "layout": layout})
             scoring = plan["scoring"]
+            def on_shard(split):
+                def report(done, total, pairs_per_second):
+                    print(f"{trial['id']}: {split} {done}/{total} queries, {pairs_per_second:.1f} pairs/s", flush=True)
+                    status(force=True, stage=f"score_{split}", trial=trial["id"], queries_done=done, queries_total=total, scoring_pairs_per_second=round(pairs_per_second, 1))
+                return report
+
             dev_scores, dev_manifest = score_candidates(model, tokens, arrays["dev_query_rows"], arrays["dev_candidate_rows"], layout, sep_id, folder / "dev",
-                                                        identity + ":dev", device, scoring["pairs_per_batch"], scoring["shard_queries"], stop_at)
+                                                        identity + ":dev", device, scoring["pairs_per_batch"], scoring["shard_queries"], stop_at, on_shard("dev"))
             metrics, _ = candidate_metrics(dev_scores, arrays["dev_candidate_rows"], arrays["dev_gold_rows"])
             metrics["role"] = plan["evaluation"]["dev_role"]
             metrics["scoring_pairs_per_second"] = dev_manifest["pairs_per_second"]
             write_json(folder / "dev_metrics.json", metrics)
             print(f"{trial['id']}: DEV hits@10 candidate order {metrics['candidate_order']['hits_at_10']} -> cross-encoder {metrics['cross_encoder']['hits_at_10']}", flush=True)
             _, test_manifest = score_candidates(model, tokens, arrays["test_query_rows"], arrays["test_candidate_rows"], layout, sep_id, folder / "test",
-                                                identity + ":test", device, scoring["pairs_per_batch"], scoring["shard_queries"], stop_at)
+                                                identity + ":test", device, scoring["pairs_per_batch"], scoring["shard_queries"], stop_at, on_shard("test"))
             commit_job(folder, trial, {"dev": metrics, "test_pairs_per_second": test_manifest["pairs_per_second"]})
             del model, encoder
             if device.type == "cuda":
                 torch.cuda.empty_cache()
         write_json(output / "queue_complete.json", {"complete": True, "gpu_executed": device.type == "cuda", "smoke": args.smoke, "session_seconds": time.time() - session["started"],
                                                     "trials": [t["id"] for t in trials]})
+        status(force=True, stage="complete")
         print("Cross-encoder queue complete; save and transfer results, then stop the notebook", flush=True)
 
 

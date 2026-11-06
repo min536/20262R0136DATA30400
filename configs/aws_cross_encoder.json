@@ -14,10 +14,10 @@
     "train_negatives": "Stage 1 BM25F top-100 of each training-partition query with the gold product removed (first 99 kept); label-free lexical mining"
   },
   "trials": [
-    {"id": "ce_full_e1", "tier": "core", "learning_rate": 0.00002, "epochs": 1, "negatives": 7, "queries_per_update": 16, "microbatch_queries": 4, "warmup_fraction": 0.1, "weight_decay": 0.01, "dropout": 0.1, "head": "pretrained pooler (tanh) + dropout + linear"},
-    {"id": "ce_full_e2", "tier": "optional", "learning_rate": 0.00002, "epochs": 2, "negatives": 7, "queries_per_update": 16, "microbatch_queries": 4, "warmup_fraction": 0.1, "weight_decay": 0.01, "dropout": 0.1, "head": "pretrained pooler (tanh) + dropout + linear"}
+    {"id": "ce_full_e1", "tier": "core", "learning_rate": 0.00002, "epochs": 1, "negatives": 7, "queries_per_update": 16, "microbatch_queries": 16, "checkpoint_seconds": 600, "warmup_fraction": 0.1, "weight_decay": 0.01, "dropout": 0.1, "head": "pretrained pooler (tanh) + dropout + linear"},
+    {"id": "ce_full_e2", "tier": "optional", "learning_rate": 0.00002, "epochs": 2, "negatives": 7, "queries_per_update": 16, "microbatch_queries": 16, "checkpoint_seconds": 600, "warmup_fraction": 0.1, "weight_decay": 0.01, "dropout": 0.1, "head": "pretrained pooler (tanh) + dropout + linear"}
   ],
   "loss": "softmax cross-entropy over each query's group (gold first, then its sampled negatives); negatives are drawn per (epoch, query) from a seeded generator so a resumed run sees the same groups",
-  "scoring": {"pairs_per_batch": 256, "shard_queries": 256, "order": "DEV first, then test"},
+  "scoring": {"pairs_per_batch": 1024, "shard_queries": 256, "order": "DEV first, then test; pairs sorted by length (longest first) inside each shard, next batch built on a background thread"},
   "evaluation": {"dev_role": "reused selection DEV. The run reports the cross-encoder-only order of the 50 candidates; fusion with the v2 and bi-encoder scores is fitted later on DEV folds, as for S5-dense", "test": "scores only; no labels"}
 }

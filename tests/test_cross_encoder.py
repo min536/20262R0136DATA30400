@@ -123,6 +123,70 @@ class CrossEncoderTests(unittest.TestCase):
             resumed, _ = score_candidates(model, self.tokens, queries, candidates, LAYOUT, SEP, partial, "id", self.device, shard_queries=1)
             np.testing.assert_array_equal(full, resumed)
 
+    def test_vectorized_pairs_match_reference(self):
+        from reviewmatch.cross_encoder import pair_arrays
+
+        def segment(tokens, length, limit, drop_first):
+            sequence = np.asarray(tokens[: int(length)])
+            sequence = sequence[1:] if drop_first else sequence
+            return np.concatenate([sequence[: limit - 1], [SEP]]) if len(sequence) > limit else sequence
+
+        rng = np.random.default_rng(3)
+        for layout in (LAYOUT, {"query_tokens": 4, "product_tokens": 3, "max_pair_tokens": 6}):
+            q, p = rng.integers(0, 12, 40), rng.integers(0, 12, 40)
+            ids, mask, types = pair_arrays(self.tokens["query"], self.tokens["query_lengths"], self.tokens["product"], self.tokens["product_lengths"], q, p, layout, SEP, pad_multiple=1)
+            pieces = [(segment(self.tokens["query"][a], self.tokens["query_lengths"][a], layout["query_tokens"], False),
+                       segment(self.tokens["product"][b], self.tokens["product_lengths"][b], layout["product_tokens"] - 1, True)) for a, b in zip(q, p)]
+            width = max(len(a) + len(b) for a, b in pieces)
+            self.assertEqual(ids.shape, (40, width))
+            for row, (a, b) in enumerate(pieces):
+                expected = np.zeros(width, dtype=np.int64)
+                expected[: len(a) + len(b)] = np.concatenate([a, b])
+                np.testing.assert_array_equal(ids[row], expected)
+                np.testing.assert_array_equal(mask[row], np.arange(width) < len(a) + len(b))
+                np.testing.assert_array_equal(types[row], (np.arange(width) >= len(a)) & (np.arange(width) < len(a) + len(b)))
+
+    def test_one_microbatch_equals_split_update(self):
+        import torch
+        from transformers import BertConfig, BertModel
+        from reviewmatch.cross_encoder import CrossEncoder, train_cross_encoder
+
+        config = BertConfig(vocab_size=40, hidden_size=16, num_hidden_layers=2, num_attention_heads=2, intermediate_size=32, max_position_embeddings=32,
+                            hidden_dropout_prob=0.0, attention_probs_dropout_prob=0.0)
+        results = []
+        with tempfile.TemporaryDirectory() as directory:
+            for micro in (1, 2):
+                torch.manual_seed(5)
+                model = CrossEncoder(BertModel(config, add_pooling_layer=True), 0.0)
+                model, receipt = train_cross_encoder(model, self.tokens, self.groups, {**CONFIG, "dropout": 0.0, "microbatch_queries": micro, "checkpoint_seconds": 3600},
+                                                     LAYOUT, SEP, Path(directory) / f"m{micro}", self.device, "synthetic", stop_after=1)
+                results.append((model.state_dict(), receipt["loss_history"]))
+        self.assertAlmostEqual(results[0][1][0], results[1][1][0], places=5)
+        # Different padded widths give float-level gradient noise; Adam's first step moves every weight by about lr (1e-3),
+        # so a wrong accumulation would differ by ~1e-3 while noise stays far below 1e-4.
+        # head.bias is skipped: a shared shift of a group's logits leaves the softmax loss unchanged, so its gradient is
+        # zero up to float noise, and Adam turns that noise into a full-size step of arbitrary sign.
+        for key, value in results[0][0].items():
+            if key != "head.bias":
+                torch.testing.assert_close(value, results[1][0][key], rtol=0, atol=1e-4)
+
+    def test_length_sorted_scores_match_pairwise_forward(self):
+        import torch
+        from reviewmatch.cross_encoder import pair_inputs, score_candidates
+
+        model = self.make().eval()
+        queries, candidates = np.arange(6), np.random.default_rng(1).integers(0, 12, (6, 4))
+        seen = []
+        with tempfile.TemporaryDirectory() as directory:
+            scores, _ = score_candidates(model, self.tokens, queries, candidates, LAYOUT, SEP, Path(directory) / "s", "id", self.device, pairs_per_batch=3, shard_queries=4,
+                                         progress=lambda done, total, rate: seen.append((done, total)))
+        self.assertEqual(seen, [(4, 6), (6, 6)])
+        with torch.inference_mode():
+            for q in queries:
+                for c in range(candidates.shape[1]):
+                    direct = model(**pair_inputs(self.tokens["query"], self.tokens["query_lengths"], self.tokens["product"], self.tokens["product_lengths"], [q], [candidates[q, c]], LAYOUT, SEP, self.device)).numpy()
+                    np.testing.assert_allclose(scores[q, c], direct[0], rtol=1e-5, atol=1e-6)
+
     def test_candidate_metrics_and_plan(self):
         from reviewmatch.ce_queue import candidate_metrics, validate_plan
 
@@ -139,6 +203,9 @@ class CrossEncoderTests(unittest.TestCase):
         self.assertEqual(len(validate_plan(plan, include_optional=True)), 2)
         with self.assertRaises(ValueError):
             validate_plan({**plan, "input": {**plan["input"], "max_pair_tokens": 256}})
+        with self.assertRaises(ValueError):
+            validate_plan({**plan, "trials": [{**plan["trials"][0], "microbatch_queries": 32}]})
+        self.assertEqual(plan["trials"][0]["microbatch_queries"], plan["trials"][0]["queries_per_update"])
 
 
 if __name__ == "__main__":
