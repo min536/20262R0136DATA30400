@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "stage": "6_ce_fusion",
+  "question": "Inside the S5-dense top 50, does adding the AWS cross-encoder score (ce_full_e1, 1 epoch, listwise) move more DEV gold products into the top 10 than the S5-dense order?",
+  "hypothesis": "The cross-encoder alone is weaker (2,376 vs 2,489 DEV hits@10) but reads review and product jointly, so its errors differ from the v2 and bi-encoder signals and a fusion can rescue some of the 806 gold products at ranks 11-50.",
+  "inputs": {
+    "fusion_run": "runs/stage5_dense_fusion_20261105",
+    "ce_results": "runs/aws_ce_20261106_retrieved/final_project/runs/aws_ce_20261106/results/ce_full_e1",
+    "prepared": "prepared/ce_20261105",
+    "anchor_dev_hits_at_10": 2489
+  },
+  "dev_folds": {"k": 5, "seed": 42},
+  "methods": [
+    {"id": "C0_s5_top50", "type": "anchor", "role": "S5-dense in-sample order of the 50 candidates (weight 0.5 chosen on all DEV)"},
+    {"id": "C1_ce_only", "type": "ce_only", "role": "cross-encoder order alone; reference, not eligible for selection"},
+    {"id": "C2_s5_plus_ce", "type": "s5_plus_ce", "ce_weights": [0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0], "role": "z(S5-dense fused score) + w z(CE), z within the 50"},
+    {"id": "C3_three_way", "type": "three_way", "dense_weights": [0.25, 0.5, 0.75, 1.0], "ce_weights": [0.25, 0.5, 0.75, 1.0, 1.5, 2.0], "role": "z(v2) + a z(BERT cosine) + b z(CE)"},
+    {"id": "C4_stack", "type": "stacked_lambdamart", "early_stopping_fraction": 0.2,
+     "ranker": {"objective": "lambdarank", "metric": "ndcg", "eval_at": [10], "learning_rate": 0.05, "max_rounds": 2000, "early_stopping_rounds": 100, "seed": 42, "num_threads": 4},
+     "configuration": {"num_leaves": 15, "min_data_in_leaf": 50, "feature_fraction": 1.0, "bagging_fraction": 0.8, "bagging_freq": 1, "lambda_l2": 1.0}}
+  ],
+  "selection": {"metric": "out-of-fold DEV hits_at_10 among C2-C4", "ties": ["mrr_at_10", "method_order"], "adopt": "selected out-of-fold hits@10 above S5-dense out-of-fold (2,485) and paired bootstrap 95% CI lower bound above 0"},
+  "limits": "DEV (4,000) is the reused selection set; the 50 candidates come from a weight chosen on all DEV. Not a Kaggle score.",
+  "bootstrap": {"resamples": 10000, "seed": 42}
+}
