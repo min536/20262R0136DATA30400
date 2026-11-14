@@ -1,8 +1,18 @@
-# DATA304 final project foundation
+# DATA304 final project
 
-This repository implements a reproducible BM25 baseline and pre-AWS preparation for matching five reviews to one product in a 50,000-product catalog. It includes a CUDA experiment queue for cached BERT dense retrieval, projection ranking, and partial-encoder learning-to-rank fine-tuning. The neural code is exercised with actual tiny BERT training/recovery on CPU and a pinned pretrained BERT CPU forward check. Full-data neural training, CUDA mixed precision/throughput, and AWS execution remain unverified.
+This project matches five reviews to one product in a 50,000-product catalog. The U50 system scores 100 candidates from the BM25F and dense stack plus 50 additional candidates from a full-catalog bi-encoder search. It reached 70.600% Recall@10 on the reused DEV split and has a recorded Kaggle public score of 0.72273. The full dense/LTR and cross-encoder runs used AWS L4 and Kaggle T4 GPUs. [Experiment log](experiments/results_log.md)
 
-The original release files are read-only inputs. No original notebook, PDF, data file, previous assignment, or previously completed run is overwritten. Baseline runtime makes no LLM API calls and does not download models or datasets. Development used Codex assistance; the runtime's zero API-call count does not describe development assistance or establish compliance with the course's separate LLM policy. Review the course policy before academic submission.
+The original release files are read-only inputs. The evaluated retrieval and ranking paths run from course data and local model assets, with zero runtime LLM API calls. Development used Claude and Codex assistance. The course policy question concerning development assistance remains open. [Policy record](docs/plan/07_policy_compliance.md)
+
+## Replay the U50 submission
+
+Prepare the four official release files, the verified source snapshot, and the unpacked private U50 replay assets. Use an environment with `requirements-rerank.txt`, then run:
+
+```bash
+PYTHON_BIN=/path/to/python3.11 bash scripts/replay_u50.sh /path/to/project_release /path/to/unpacked_assets /path/to/new_output
+```
+
+The script verifies the inputs and generates `test_predictions.csv` for all 19,858 queries. It checks the CSV and DEV artifacts against the original U50 digests and writes `replay_receipt.json`. The replay starts from saved embeddings and cross-encoder scores. Asset integrity, source snapshot, and remaining training reproduction steps are recorded separately. [U50 audit and replay](docs/CLAUDE_REVIEW_20261107.md)
 
 ## Installation
 
@@ -81,7 +91,7 @@ Both read the Stage 1 v3 candidates from `runs/stage1_lexical_v3_20261104`. Supe
 .venv-rerank/bin/python scripts/build_stage5_evidence.py --run runs/NEW_STAGE5_V2 --output experiments/evidence/NEW_STAGE5_V2.json --limits "..."
 ```
 
-The current best combines the v2 scores with the cosine of the AWS fine-tuned BERT (`bert_top2`, mean pooling) inside the same 200 candidates. The v2 run must save its per-candidate scores (`candidate_scores.npz`, written by the current code); the fusion run checks that these reproduce the original v2 CSVs, checks the embedding hashes against the AWS record, and reproduces the AWS DEV result from the embeddings before fusing (DEV Recall@10 0.62125, under a minute):
+Stage 5 dense fusion combines the v2 scores with the cosine of the AWS fine-tuned BERT (`bert_top2`, mean pooling) inside the same 200 candidates. The v2 run saves per-candidate scores in `candidate_scores.npz`. The fusion run checks these against the original v2 CSVs, verifies the embedding hashes, and reproduces the AWS DEV result from the embeddings before fusing (DEV Recall@10 0.62125):
 
 ```bash
 bash scripts/run_stage5_fusion.sh --data-dir ../project_release --baseline runs/bm25_baseline_20261028 --plan configs/stage5_dense_fusion.json --output runs/NEW_STAGE5_FUSION
@@ -108,15 +118,15 @@ All runtime output is aggregate information; prediction artifacts contain IDs on
 
 The generated test CSV has the official columns `query_id,item_id_1,...,item_id_10`. Before actual submission, copy it to the filename containing your own student ID, as required by `studentID_final.csv`, and confirm the assigned Kaggle team/User ID. The baseline output has no actual student ID and has not been uploaded. Local validation results are not Kaggle scores.
 
-The repository is now hosted privately at [min536/20262R0136DATA30400](https://github.com/min536/20262R0136DATA30400), checked on November 4. These scripts do not create or publish a remote repository. The final English report, at most eight pages in the supplied template, must include Kaggle comparisons for BM25, dense retrieval, and learning-to-rank fine-tuning, plus the framework figure, training details, and success/failure analysis. Observed full-data scores currently cover BM25 only. Prepared neural code does not count as completed dense/LTR experiments until actual runs and scores exist. Commit history and final submission remain separate actions.
+The final English report, at most eight pages in the course template, must include Kaggle comparisons for BM25, dense retrieval, and learning-to-rank fine-tuning, plus the framework figure, training details, and success/failure analysis. All three comparison CSVs have been checked locally. Their Kaggle scores are pending. [Report draft](report/draft.md)
 
 See [the frozen evaluation protocol](docs/PROTOCOL.md) and [the AWS handoff](docs/AWS_HANDOFF.md).
 
-Work plan, requirements checklist and status: [docs/plan/](docs/plan/README.md). Experiment numbers go in `experiments/results_log.md`, Kaggle submission records in `submissions/README.md`, and the report draft in `report/`.
+Document map with every dated record: [docs/README.md](docs/README.md). Analysis of the records and the next candidate experiments: [docs/NEXT_DIRECTIONS_20261110.md](docs/NEXT_DIRECTIONS_20261110.md). Work plan, requirements checklist and status: [docs/plan/](docs/plan/README.md). Experiment numbers go in `experiments/results_log.md`, Kaggle submission records in `submissions/README.md`, and the report draft in `report/`.
 
 Start a handoff with [the agreed decisions and transfer inventory](docs/plan/08_decisions_and_handoff.md). The November 2 agreement prioritizes validation performance without imposing a Kaggle grading-time model inference deadline or VRAM cap, because the provided assignment submits predictions as CSV. Deeper models and broader fine-tuning may be compared; a possible RTX PRO 6000 is unverified. Actual compute costs, device capacity and reproducibility still need measurement. The two-hour queue cap is a default session budget.
 
-[Shareable CPU evidence](experiments/evidence/preaws_20261102.json) records the original 18.20% BM25 Recall@10 and four reused-DEV trials, whose highest value is 19.825%. It also records historical test counts and artifact hashes. These are local observations, with no Kaggle score or GPU run. The private token/model inputs and detailed local logs are excluded from this clone; final large-artifact download links and the selected end-to-end reproduction script remain pending.
+The historical CPU evidence records the original 18.20% BM25 DEV Recall@10 and four reused-DEV trials, whose highest value is 19.825%. Private artifact access for course reproduction remains to be arranged. [CPU evidence](experiments/evidence/preaws_20261102.json)
 
 Seed handling is implemented centrally in `reviewmatch.artifacts.seed_everything(42)` and called by the BM25, queue and training paths: `random.seed`, `np.random.seed`, `torch.manual_seed` and `torch.cuda.manual_seed_all`. GPU determinism and the actual CUDA environment still require the first device check.
 

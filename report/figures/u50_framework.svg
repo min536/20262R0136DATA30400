@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="355" viewBox="0 0 1170 355" role="img" aria-labelledby="title desc">
+  <title id="title">U50 review-to-product framework</title>
+  <desc id="desc">Five reviews and catalog metadata enter the lexical and bi-encoder retrievers. The lexical stack supplies its top one hundred products and the bi-encoder supplies fifty additional products. A cross-encoder scores the resulting candidate union, and LambdaMART returns ten product IDs.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#455975"/>
+    </marker>
+  </defs>
+  <rect width="1170" height="355" fill="#fff"/>
+  <g fill="none" stroke="#455975" stroke-width="2.3" marker-end="url(#arrow)">
+    <path d="M211 174H231V111H252"/>
+    <path d="M211 174H231V242H252"/>
+    <path d="M490 111H513V174H539"/>
+    <path d="M490 242H513V174H539"/>
+    <path d="M701 174H745"/>
+    <path d="M912 174H956"/>
+  </g>
+  <g stroke-width="1.4">
+    <rect x="22" y="115" width="189" height="118" rx="9" fill="#f4f6fa" stroke="#b1bfd1"/>
+    <rect x="253" y="55" width="237" height="112" rx="9" fill="#e9f2fd" stroke="#89aede"/>
+    <rect x="253" y="186" width="237" height="112" rx="9" fill="#edf8f6" stroke="#8bc2b6"/>
+    <rect x="540" y="115" width="161" height="118" rx="9" fill="#f4f6fa" stroke="#b1bfd1"/>
+    <rect x="746" y="115" width="166" height="118" rx="9" fill="#f4f6fa" stroke="#b1bfd1"/>
+    <rect x="957" y="115" width="192" height="118" rx="9" fill="#e9f2fd" stroke="#89aede"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#172c47">
+    <text x="22" y="31" font-size="22" font-weight="700">Review-to-product retrieval and reranking</text>
+    <g font-size="18" font-weight="700">
+      <text x="39" y="145">Inputs</text>
+      <text x="270" y="83">Lexical and dense stack</text>
+      <text x="270" y="214">BERT bi-encoder</text>
+      <text x="557" y="145">U50 union</text>
+      <text x="763" y="145">Cross-encoder</text>
+      <text x="974" y="145">LambdaMART</text>
+    </g>
+    <g font-size="15" fill="#304765">
+      <text x="39" y="171">Five reviews per query</text>
+      <text x="39" y="194">Metadata for 50,000</text>
+      <text x="39" y="214">catalog products</text>
+      <text x="270" y="109">BM25F top 200, then v2</text>
+      <text x="270" y="129">ranker + BERT cosine</text>
+      <text x="270" y="150">Keep the first 100</text>
+      <text x="270" y="240">Search the full catalog</text>
+      <text x="270" y="260">Add 50 products outside</text>
+      <text x="270" y="281">the original top 100</text>
+      <text x="557" y="174">150 distinct</text>
+      <text x="557" y="194">candidate products</text>
+      <text x="763" y="171">Score every pair</text>
+      <text x="763" y="194">256 tokens per side</text>
+      <text x="763" y="214">Shared checkpoint</text>
+      <text x="974" y="171">Eight rank features</text>
+      <text x="974" y="194">Return the ten</text>
+      <text x="974" y="214">highest-ranked IDs</text>
+    </g>
+  </g>
+</svg>

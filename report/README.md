@@ -4,9 +4,9 @@ Final English report (course template, max 8 pages). Outline: [docs/plan/06_repo
 
 | Path | Purpose |
 |---|---|
-| `figures/` | Framework diagram and result plots |
-| `draft.md` | Working draft (to be created) |
+| `figures/u50_framework.svg` | Vector diagram of the selected U50 pipeline |
+| `draft.md` | English working draft with method, training, comparison table, and verified case ranks |
 
 Inspect and write review-specific success/failure cases locally. Review text, short quotes, summaries, translations and rewrites must not be sent to external LLMs. Report assistance may use aggregate metrics and general method descriptions. Any local case materials containing reviews remain outside the public Git source; handle the final course report under the assignment's submission policy.
 
-Local CPU results and their limits are in [the experiment log](../experiments/results_log.md) and [shareable evidence](../experiments/evidence/preaws_20261102.json). Dense/LTR Kaggle scores, the selected final system and the report draft remain pending. Keep missing scores visibly empty rather than filling them with local results.
+U50 is the current candidate. The BM25, frozen dense, and fine-tuned LTR Kaggle scores are pending. Complete the case observations with the local worksheet and apply the official template before rendering and counting pages. [U50 audit and evidence](../docs/CLAUDE_REVIEW_20261107.md)
