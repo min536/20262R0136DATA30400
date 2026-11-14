@@ -25,7 +25,8 @@ def length_batches(lengths, token_budget=8192, max_batch_size=128, pad_multiple=
         yield np.asarray(batch, dtype=np.int64)
 
 
-def balanced_review_tokens(reviews, max_length, cls_id, sep_id):
+def balanced_quotas(reviews, max_length):
+    """Tokens each of the five reviews gets when max_length - 6 positions are dealt out one at a time, review by review."""
     if len(reviews) != 5 or max_length < 11:
         raise ValueError("Five reviews and at least eleven positions are required")
     budget = max_length - 6
@@ -35,6 +36,26 @@ def balanced_review_tokens(reviews, max_length, cls_id, sep_id):
             if budget and quotas[i] < len(reviews[i]):
                 quotas[i] += 1
                 budget -= 1
+    return quotas
+
+
+def next_window_reviews(reviews, max_length):
+    """What is left of each review after the balanced window of max_length took its share (the input of the next window)."""
+    return [list(tokens[quota:]) for tokens, quota in zip(reviews, balanced_quotas(reviews, max_length))]
+
+
+def review_window_tokens(reviews, max_length, cls_id, sep_id, window=1):
+    """Window 1 is the balanced5 packing; window w packs, the same way, what windows 1..w-1 left of each review.
+    A query whose reviews all fit earlier windows gets [CLS] and five [SEP] (an empty window)."""
+    if window < 1:
+        raise ValueError("Windows are numbered from 1")
+    for _ in range(window - 1):
+        reviews = next_window_reviews(reviews, max_length)
+    return balanced_review_tokens(reviews, max_length, cls_id, sep_id)
+
+
+def balanced_review_tokens(reviews, max_length, cls_id, sep_id):
+    quotas = balanced_quotas(reviews, max_length)
     result = [cls_id]
     for tokens, quota in zip(reviews, quotas):
         result.extend(tokens[:quota])

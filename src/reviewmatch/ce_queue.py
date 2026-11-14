@@ -11,6 +11,7 @@ import torch
 
 from .artifacts import environment_snapshot, read_json, seed_everything, source_fingerprint, write_json
 from .aws_queue import commit_job, completed_job, exclusive_queue, preparation_binding
+from .data import sha256_file
 from .cross_encoder import CrossEncoder, score_candidates, train_cross_encoder
 from .preparation import digest_object
 from .token_cache import MODEL_ID, REVISION, validate_model, verify_tokens
@@ -67,11 +68,64 @@ class Status:
             self.last = time.time()
 
 
+def query_supplement(tokens_dir, layout, token_manifest):
+    """A later-window query variant stored beside the cache (scripts/build_review_window.py); None when the queries use the base variant."""
+    name = layout.get("query_variant", layout["variant"])
+    if name == layout["variant"]:
+        return None
+    supplement = read_json(tokens_dir / name / "supplement.json")
+    if supplement["base_cache_identity"] != token_manifest["cache_identity"] or supplement["base_variant"] != layout["variant"] or supplement["variant"] != name:
+        raise ValueError("Query window supplement belongs to a different token cache")
+    for file, digest in supplement["files"].items():
+        if sha256_file(tokens_dir / name / file) != digest:
+            raise ValueError("Query window supplement checksum mismatch")
+    return supplement
+
+
+def load_initial_model(model, spec, root):
+    """Weights of an earlier finished training run (score-only trial): the one checkpoint under root with the planned SHA-256."""
+    if root is None:
+        raise ValueError("A score-only trial needs --checkpoint-root")
+    found = [path for path in sorted(Path(root).glob(spec["glob"])) if path.is_file() and sha256_file(path) == spec["sha256"]]
+    if not found:
+        raise FileNotFoundError(f"No checkpoint {spec['sha256'][:12]} under {root}")
+    state = torch.load(found[0], map_location="cpu", weights_only=False)
+    if state["step"] != spec["step"]:
+        raise ValueError("Initial checkpoint is not the planned training step")
+    model.load_state_dict(state["model"])
+    return {"complete": True, "score_only": True, "init_checkpoint": {"file": found[0].name, "sha256": spec["sha256"], "step": state["step"]},
+            "checkpoint_sha256": spec["sha256"], "completed_steps": 0, "pairs_per_second": None}
+
+
+def query_subset(folder, query_rows, query_lengths, empty_length):
+    """Rows of the split whose query window has tokens; saved (with SHA-256) beside the scores so fusion can put them back."""
+    index = np.flatnonzero(np.asarray(query_lengths[query_rows]) > empty_length).astype(np.int64)
+    folder.mkdir(parents=True, exist_ok=True)
+    if (folder / "query_index.npy").exists():
+        if not np.array_equal(np.load(folder / "query_index.npy", allow_pickle=False), index):
+            raise ValueError("Saved query subset differs")
+    else:
+        np.save(folder / "query_index.npy", index, allow_pickle=False)
+        write_json(folder / "query_index.json", {"sha256": sha256_file(folder / "query_index.npy"), "queries_total": int(len(query_rows)), "queries_scored": int(len(index)),
+                                                 "rule": f"query window length > {empty_length} (more than [CLS] and five [SEP])"})
+    return index
+
+
 def load_inputs(prep, smoke):
     arrays = {name: np.load(prep / f"{name}.npy", allow_pickle=False) for name in ARRAYS}
     if smoke:
         arrays = {name: value[:smoke] for name, value in arrays.items()}
     return arrays
+
+
+def candidate_columns(arrays, columns, depth):
+    """Keep candidate columns [start, stop) of DEV and test, so two GPUs can score halves of one candidate list; None keeps all."""
+    if columns is None:
+        return arrays
+    start, stop = columns
+    if not 0 <= start < stop <= depth:
+        raise ValueError("Candidate columns must be a non-empty slice of the prepared depth")
+    return {name: value[:, start:stop] if name in ("dev_candidate_rows", "test_candidate_rows") else value for name, value in arrays.items()}
 
 
 def run(args):
@@ -93,13 +147,17 @@ def run(args):
         raise ValueError("Prepared candidates do not match the plan")
     sep_id = AutoTokenizer.from_pretrained(str(args.model_dir), local_files_only=True).sep_token_id
     variant = plan["input"]["variant"]
-    tokens = {"query": np.load(tokens_dir / variant / "queries.npy", mmap_mode="r", allow_pickle=False),
-              "query_lengths": np.load(tokens_dir / variant / "queries_lengths.npy", mmap_mode="r", allow_pickle=False),
+    supplement = query_supplement(tokens_dir, plan["input"], token_manifest)
+    query_variant = plan["input"].get("query_variant", variant)
+    tokens = {"query": np.load(tokens_dir / query_variant / "queries.npy", mmap_mode="r", allow_pickle=False),
+              "query_lengths": np.load(tokens_dir / query_variant / "queries_lengths.npy", mmap_mode="r", allow_pickle=False),
               "product": np.load(tokens_dir / variant / "catalog.npy", mmap_mode="r", allow_pickle=False),
               "product_lengths": np.load(tokens_dir / variant / "catalog_lengths.npy", mmap_mode="r", allow_pickle=False)}
-    arrays = load_inputs(prep, args.smoke)
+    arrays = candidate_columns(load_inputs(prep, args.smoke), plan["candidates"].get("columns"), prepped["candidate_depth"])
     binding = {"plan": plan, "preparation": digest_object(prepped), "tokens": token_manifest["cache_identity"], "model": provenance, "source": source_fingerprint(),
                "optional": args.include_optional, "smoke": args.smoke}
+    if supplement is not None:
+        binding["query_supplement"] = supplement["files"]
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if device.type == "cuda":
         torch.backends.cuda.matmul.allow_tf32 = True
@@ -122,6 +180,7 @@ def run(args):
             write_json(output / "session.json", session)
         stop_at = session["deadline"] - plan["reserve_seconds"]
         layout = plan["input"]
+        deferred = []
         for trial in trials:
             folder = output / "results" / trial["id"]
             if completed_job(folder, trial):
@@ -139,13 +198,26 @@ def run(args):
                 status(force=step == 1, stage="train", trial=trial_id, step=step, total_steps=total, loss=loss, pairs_per_second=pairs_per_second,
                        train_eta_seconds=round(rate * (total - step)))
 
-            model, receipt = train_cross_encoder(model, tokens, groups, trial, layout, sep_id, folder / "checkpoint", device, digest_object(binding), plan["seed"],
-                                                 stop_at=stop_at, progress=on_update)
+            if trial.get("init_checkpoint"):
+                receipt = load_initial_model(model, trial["init_checkpoint"], args.checkpoint_root)
+                model.to(device)
+                print(f"{trial['id']}: score-only, weights from {receipt['init_checkpoint']['file']} (step {receipt['init_checkpoint']['step']})", flush=True)
+            else:
+                model, receipt = train_cross_encoder(model, tokens, groups, trial, layout, sep_id, folder / "checkpoint", device, digest_object(binding), plan["seed"],
+                                                     stop_at=stop_at, progress=on_update)
             write_json(folder / "training.json", receipt)
             if not receipt["complete"]:
                 raise TimeoutError("Cross-encoder training paused with checkpoint at session reserve")
-            print(f"{trial['id']}: trained {receipt['completed_steps']} updates, {receipt['pairs_per_second']} pairs/s", flush=True)
-            identity = digest_object({"checkpoint": receipt["checkpoint_sha256"], "tokens": token_manifest["cache_identity"], "layout": layout})
+            if not receipt.get("score_only"):
+                print(f"{trial['id']}: trained {receipt['completed_steps']} updates, {receipt['pairs_per_second']} pairs/s", flush=True)
+            identity = digest_object({"checkpoint": receipt["checkpoint_sha256"], "tokens": token_manifest["cache_identity"], "layout": layout,
+                                      **({"query_supplement": supplement["files"]} if supplement is not None else {})})
+            if trial.get("skip_empty_queries") and supplement is None:
+                raise ValueError("skip_empty_queries applies to a later query window only")
+            def rows_for(split):
+                if not trial.get("skip_empty_queries"):
+                    return np.arange(len(arrays[f"{split}_query_rows"]))
+                return query_subset(folder / split, arrays[f"{split}_query_rows"], tokens["query_lengths"], supplement["empty_length"])
             scoring = plan["scoring"]
             def on_shard(split):
                 def report(done, total, pairs_per_second):
@@ -153,19 +225,33 @@ def run(args):
                     status(force=True, stage=f"score_{split}", trial=trial["id"], queries_done=done, queries_total=total, scoring_pairs_per_second=round(pairs_per_second, 1))
                 return report
 
-            dev_scores, dev_manifest = score_candidates(model, tokens, arrays["dev_query_rows"], arrays["dev_candidate_rows"], layout, sep_id, folder / "dev",
+            dev_rows = rows_for("dev")
+            dev_scores, dev_manifest = score_candidates(model, tokens, arrays["dev_query_rows"][dev_rows], arrays["dev_candidate_rows"][dev_rows], layout, sep_id, folder / "dev",
                                                         identity + ":dev", device, scoring["pairs_per_batch"], scoring["shard_queries"], stop_at, on_shard("dev"))
-            metrics, _ = candidate_metrics(dev_scores, arrays["dev_candidate_rows"], arrays["dev_gold_rows"])
+            metrics, _ = candidate_metrics(dev_scores, arrays["dev_candidate_rows"][dev_rows], arrays["dev_gold_rows"][dev_rows])
             metrics["role"] = plan["evaluation"]["dev_role"]
             metrics["scoring_pairs_per_second"] = dev_manifest["pairs_per_second"]
             write_json(folder / "dev_metrics.json", metrics)
             print(f"{trial['id']}: DEV hits@10 candidate order {metrics['candidate_order']['hits_at_10']} -> cross-encoder {metrics['cross_encoder']['hits_at_10']}", flush=True)
-            _, test_manifest = score_candidates(model, tokens, arrays["test_query_rows"], arrays["test_candidate_rows"], layout, sep_id, folder / "test",
+            if args.dev_only:
+                deferred.append(trial["id"])
+                del model, encoder
+                if device.type == "cuda":
+                    torch.cuda.empty_cache()
+                continue
+            test_rows = rows_for("test")
+            _, test_manifest = score_candidates(model, tokens, arrays["test_query_rows"][test_rows], arrays["test_candidate_rows"][test_rows], layout, sep_id, folder / "test",
                                                 identity + ":test", device, scoring["pairs_per_batch"], scoring["shard_queries"], stop_at, on_shard("test"))
             commit_job(folder, trial, {"dev": metrics, "test_pairs_per_second": test_manifest["pairs_per_second"]})
             del model, encoder
             if device.type == "cuda":
                 torch.cuda.empty_cache()
+        if deferred:
+            write_json(output / "dev_complete.json", {"dev_complete": True, "test_deferred": deferred, "session_seconds": time.time() - session["started"]})
+            status(force=True, stage="dev_complete")
+            print(f"DEV scored; test scoring deferred for {deferred}; rerun without --dev-only (with --new-session) to finish", flush=True)
+            return
+        (output / "dev_complete.json").unlink(missing_ok=True)
         write_json(output / "queue_complete.json", {"complete": True, "gpu_executed": device.type == "cuda", "smoke": args.smoke, "session_seconds": time.time() - session["started"],
                                                     "trials": [t["id"] for t in trials]})
         status(force=True, stage="complete")
@@ -181,7 +267,9 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--include-optional", action="store_true")
     parser.add_argument("--new-session", action="store_true")
+    parser.add_argument("--dev-only", action="store_true", help="Train and score DEV; leave test scoring to a later run on the same output")
     parser.add_argument("--smoke", type=int, default=0, help="CPU check on the first N rows of every input array")
+    parser.add_argument("--checkpoint-root", type=Path, help="Folder searched for a score-only trial's planned checkpoint (Kaggle: /kaggle/input)")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     if args.dry_run:

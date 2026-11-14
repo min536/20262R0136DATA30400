@@ -18,11 +18,23 @@ from .data import sha256_file
 from .preparation import digest_object
 
 
+def native_bf16():
+    """bf16 autocast only where the GPU has bf16 hardware (compute capability 8.0+, e.g. L4/A100).
+
+    torch.cuda.is_bf16_supported() also returns True on T4/P100 through emulation, where bf16 is slow
+    and the fp16 path with a gradient scaler is the right choice.
+    """
+    return torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 8
+
+
+def precision_name(device):
+    return "float32" if device.type != "cuda" else "bf16" if native_bf16() else "fp16"
+
+
 def precision_context(device):
     if device.type != "cuda":
         return nullcontext()
-    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-    return torch.autocast("cuda", dtype=dtype)
+    return torch.autocast("cuda", dtype=torch.bfloat16 if native_bf16() else torch.float16)
 
 
 def batch_inputs(tokens, lengths, indices, device, pad_multiple=8):
@@ -44,7 +56,7 @@ def pooled(model, inputs):
 def encode_sharded(model, tokens, lengths, output, identity, device, token_budget=8192, max_batch_size=128, shard_rows=2048, stop_at=None):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    binding = {"identity": identity, "rows": len(tokens), "width": tokens.shape[1], "hidden": model.config.hidden_size, "device": device.type, "precision": "float32" if device.type != "cuda" else "bf16" if torch.cuda.is_bf16_supported() else "fp16", "torch": torch.__version__, "transformers": importlib.metadata.version("transformers")}
+    binding = {"identity": identity, "rows": len(tokens), "width": tokens.shape[1], "hidden": model.config.hidden_size, "device": device.type, "precision": precision_name(device), "torch": torch.__version__, "transformers": importlib.metadata.version("transformers")}
     if (output / "binding.json").exists():
         if read_json(output / "binding.json") != binding:
             raise ValueError("Embedding cache binding changed; use a fresh output")
@@ -204,6 +216,28 @@ def train_projection(query_features, product_features, pairs, config, output, de
     return model, {"completed_steps": step, "target_steps": steps, "complete": step == steps, "loss_history": history, "binding": binding}
 
 
+MAX_OVERFLOW_RETRIES = 24
+
+
+def apply_update(compute, optimizer, scaler, model, max_retries=MAX_OVERFLOW_RETRIES):
+    """compute(attempt) fills the gradients of one update and returns its loss; then clip and step.
+
+    With fp16 a gradient overflow makes the scaler skip optimizer.step and lower its scale. The same update is then
+    computed again (compute restores the RNG on attempt > 0), so every update is applied once with finite gradients,
+    and the optimizer, scheduler and step counter only move on an applied update. Returns (loss, overflow retries).
+    """
+    for attempt in range(max_retries + 1):
+        total = compute(attempt)
+        scaler.unscale_(optimizer)
+        torch.nn.utils.clip_grad_norm_((p for p in model.parameters() if p.requires_grad), 1.0)
+        old_scale = scaler.get_scale()
+        scaler.step(optimizer)
+        scaler.update()
+        if scaler.get_scale() >= old_scale:
+            return total, attempt
+    raise RuntimeError(f"AMP overflow on {max_retries + 1} consecutive attempts of one update; checkpoint retained before it")
+
+
 def finetune_encoder(model, query_tokens, query_lengths, product_tokens, product_lengths, pairs, config, output, device, binding, seed=42, stop_after=None, stop_at=None):
     seed_everything(seed)
     for parameter in model.parameters():
@@ -219,10 +253,11 @@ def finetune_encoder(model, query_tokens, query_lengths, product_tokens, product
     updates_per_epoch = (len(pairs) + effective_batch - 1) // effective_batch
     total_steps = updates_per_epoch * config["epochs"]
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda step: min((step + 1) / max(1, int(total_steps * 0.1)), max(0, (total_steps - step) / max(1, total_steps - int(total_steps * 0.1)))))
-    scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda" and not torch.cuda.is_bf16_supported())
+    scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda" and not native_bf16())
     identity = digest_object({"kind": "bert_finetune", "binding": binding, "config": config, "seed": seed})
     step = 0
     history = []
+    overflow_retries = 0
     if (Path(output) / "current.json").exists():
         state = checkpoint_read(output, identity)
         model.load_state_dict(state["model"])
@@ -231,6 +266,7 @@ def finetune_encoder(model, query_tokens, query_lengths, product_tokens, product
         scaler.load_state_dict(state["scaler"])
         step, history = state["step"], state["history"]
         micro = state.get("actual_microbatch", micro)
+        overflow_retries = state.get("overflow_retries", 0)
         restore_rng(state["rng"])
     for update in range(step, total_steps):
         if (stop_after is not None and update >= stop_after) or (stop_at is not None and time.time() >= stop_at):
@@ -241,51 +277,52 @@ def finetune_encoder(model, query_tokens, query_lengths, product_tokens, product
         update_rows = order[cursor * effective_batch:(cursor + 1) * effective_batch]
         total_rows = len(update_rows)
         before_update_rng = capture_rng()
-        while True:
-            optimizer.zero_grad(set_to_none=True)
-            model.train()
-            total_loss = 0.0
-            try:
-                for start in range(0, total_rows, micro):
-                    group = update_rows[start:start + micro]
-                    batch = pairs[group]
-                    candidates, target = np.unique(batch[:, 1:3].ravel(), return_inverse=True)
-                    targets = torch.tensor(target.reshape(-1, 2)[:, 0], device=device, dtype=torch.long)
-                    q_inputs = batch_inputs(query_tokens, query_lengths, batch[:, 0], device)
-                    d_inputs = batch_inputs(product_tokens, product_lengths, candidates, device)
-                    with precision_context(device):
-                        q = pooled(model, q_inputs)["mean"]
-                        d = pooled(model, d_inputs)["mean"]
-                        loss = retrieval_loss(q, d, targets, config["temperature"]) * len(group) / total_rows
-                    if not torch.isfinite(loss):
-                        raise ValueError("Nonfinite encoder loss")
-                    scaler.scale(loss).backward()
-                    total_loss += float(loss.detach())
-                break
-            except torch.cuda.OutOfMemoryError:
-                if micro == 1:
-                    raise
-                micro = max(1, micro // 2)
-                optimizer.zero_grad(set_to_none=True)
-                q = d = loss = q_inputs = d_inputs = None
-                gc.collect()
-                torch.cuda.empty_cache()
+
+        def compute(attempt):
+            nonlocal micro
+            if attempt:
                 restore_rng(before_update_rng)
-        scaler.unscale_(optimizer)
-        torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
-        old_scale = scaler.get_scale()
-        scaler.step(optimizer)
-        scaler.update()
-        if scaler.get_scale() < old_scale:
-            raise RuntimeError("AMP overflow; checkpoint retained before this optimizer update")
+            while True:
+                optimizer.zero_grad(set_to_none=True)
+                model.train()
+                total_loss = 0.0
+                try:
+                    for start in range(0, total_rows, micro):
+                        group = update_rows[start:start + micro]
+                        batch = pairs[group]
+                        candidates, target = np.unique(batch[:, 1:3].ravel(), return_inverse=True)
+                        targets = torch.tensor(target.reshape(-1, 2)[:, 0], device=device, dtype=torch.long)
+                        q_inputs = batch_inputs(query_tokens, query_lengths, batch[:, 0], device)
+                        d_inputs = batch_inputs(product_tokens, product_lengths, candidates, device)
+                        with precision_context(device):
+                            q = pooled(model, q_inputs)["mean"]
+                            d = pooled(model, d_inputs)["mean"]
+                            loss = retrieval_loss(q, d, targets, config["temperature"]) * len(group) / total_rows
+                        if not torch.isfinite(loss):
+                            raise ValueError("Nonfinite encoder loss")
+                        scaler.scale(loss).backward()
+                        total_loss += float(loss.detach())
+                    return total_loss
+                except torch.cuda.OutOfMemoryError:
+                    if micro == 1:
+                        raise
+                    micro = max(1, micro // 2)
+                    optimizer.zero_grad(set_to_none=True)
+                    q = d = loss = q_inputs = d_inputs = None
+                    gc.collect()
+                    torch.cuda.empty_cache()
+                    restore_rng(before_update_rng)
+
+        total_loss, retried = apply_update(compute, optimizer, scaler, model)
+        overflow_retries += retried
         scheduler.step()
         step = update + 1
         history.append(total_loss)
         if step % 100 == 0 or step % updates_per_epoch == 0:
-            checkpoint_write(output, {"binding": identity, "step": step, "model": model.state_dict(), "optimizer": optimizer.state_dict(), "scheduler": scheduler.state_dict(), "scaler": scaler.state_dict(), "rng": capture_rng(), "history": history, "actual_microbatch": micro})
+            checkpoint_write(output, {"binding": identity, "step": step, "model": model.state_dict(), "optimizer": optimizer.state_dict(), "scheduler": scheduler.state_dict(), "scaler": scaler.state_dict(), "rng": capture_rng(), "history": history, "actual_microbatch": micro, "overflow_retries": overflow_retries})
     pointer_path = Path(output) / "current.json"
     if pointer_path.exists() and read_json(pointer_path)["step"] == step:
         path = Path(output) / read_json(pointer_path)["file"]
     else:
-        path = checkpoint_write(output, {"binding": identity, "step": step, "model": model.state_dict(), "optimizer": optimizer.state_dict(), "scheduler": scheduler.state_dict(), "scaler": scaler.state_dict(), "rng": capture_rng(), "history": history, "actual_microbatch": micro})
-    return model, {"complete": step == total_steps, "completed_steps": step, "target_steps": total_steps, "checkpoint_sha256": sha256_file(path), "loss_history": history, "microbatch": micro, "accumulation": (effective_batch + micro - 1) // micro, "effective_optimizer_batch": effective_batch, "loss_candidate_scope": "each microbatch's deduplicated positives plus one BM25 hard negative per query; OOM fallback changes this scope and is recorded"}
+        path = checkpoint_write(output, {"binding": identity, "step": step, "model": model.state_dict(), "optimizer": optimizer.state_dict(), "scheduler": scheduler.state_dict(), "scaler": scaler.state_dict(), "rng": capture_rng(), "history": history, "actual_microbatch": micro, "overflow_retries": overflow_retries})
+    return model, {"complete": step == total_steps, "completed_steps": step, "target_steps": total_steps, "checkpoint_sha256": sha256_file(path), "loss_history": history, "amp_overflow_retries": overflow_retries, "microbatch": micro, "accumulation": (effective_batch + micro - 1) // micro, "effective_optimizer_batch": effective_batch, "loss_candidate_scope": "each microbatch's deduplicated positives plus one BM25 hard negative per query; OOM fallback changes this scope and is recorded"}

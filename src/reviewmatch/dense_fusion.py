@@ -140,6 +140,8 @@ def load_dense(plan, item_ids, query_ids_by_split):
     inputs = plan["inputs"]
     run = Path(inputs["dense_run"])
     complete = read_json(run / "complete.json")
+    if not complete["complete"]:
+        raise ValueError("Dense feature run is incomplete")
     pooling = inputs["pooling"]
     hashes = {}
     for group in ("catalog", "queries"):
@@ -153,9 +155,14 @@ def load_dense(plan, item_ids, query_ids_by_split):
         raise ValueError("Dense catalog rows do not cover the catalog in sorted ID order")
     row_of = {item_id: row for row, item_id in enumerate(dense_ids)}
     catalog = np.load(run / f"features/catalog/{pooling}.npy", allow_pickle=False).astype(np.float32)[[row_of[item_id] for item_id in item_ids]]
-    query_ids = read_json(run / "features/queries/query_ids.json")
+    query_ids_path = run / "features/queries/query_ids.json"
+    if sha256_file(query_ids_path) != complete["artifact_sha256"]["features/queries/query_ids.json"]:
+        raise ValueError("Dense query row order checksum differs")
+    query_ids = read_json(query_ids_path)
     query_row = {query_id: row for row, query_id in enumerate(query_ids)}
     matrix = np.load(run / f"features/queries/{pooling}.npy", mmap_mode="r", allow_pickle=False)
+    if len(query_ids) != len(matrix) or len(query_row) != len(query_ids):
+        raise ValueError("Dense query IDs must identify every embedding exactly once")
     queries = {name: np.asarray(matrix[[query_row[q] for q in ids]], dtype=np.float32) for name, ids in query_ids_by_split.items()}
     return catalog, queries, {"feature_sha256": hashes, "complete_sha256": sha256_file(run / "complete.json"), "query_rows": len(query_ids)}
 

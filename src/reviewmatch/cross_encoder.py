@@ -14,7 +14,7 @@ from torch.nn import functional as F
 
 from .artifacts import read_json, seed_everything, write_json
 from .data import sha256_file
-from .neural import capture_rng, checkpoint_read, checkpoint_write, precision_context, restore_rng
+from .neural import apply_update, capture_rng, checkpoint_read, checkpoint_write, native_bf16, precision_context, precision_name, restore_rng
 from .preparation import digest_object
 
 
@@ -109,9 +109,9 @@ def train_cross_encoder(model, tokens, groups, config, layout, sep_id, output, d
     no_decay = [p for name, p in model.named_parameters() if name.endswith("bias") or "LayerNorm" in name]
     optimizer = torch.optim.AdamW([{"params": decay, "weight_decay": config["weight_decay"]}, {"params": no_decay, "weight_decay": 0.0}], lr=config["learning_rate"])
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, schedule(total_steps, config["warmup_fraction"]))
-    scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda" and not torch.cuda.is_bf16_supported())
+    scaler = torch.amp.GradScaler("cuda", enabled=device.type == "cuda" and not native_bf16())
     identity = digest_object({"kind": "cross_encoder", "binding": binding, "config": config, "layout": layout, "seed": seed, "queries": n})
-    step, history, seconds = 0, [], 0.0
+    step, history, seconds, overflow_retries = 0, [], 0.0, 0
     if (Path(output) / "current.json").exists():
         state = checkpoint_read(output, identity)
         model.load_state_dict(state["model"])
@@ -119,11 +119,13 @@ def train_cross_encoder(model, tokens, groups, config, layout, sep_id, output, d
         scheduler.load_state_dict(state["scheduler"])
         scaler.load_state_dict(state["scaler"])
         step, history, micro, seconds = state["step"], state["history"], state["actual_microbatch"], state["seconds"]
+        overflow_retries = state.get("overflow_retries", 0)
         restore_rng(state["rng"])
 
     def save():
         return checkpoint_write(output, {"binding": identity, "step": step, "model": model.state_dict(), "optimizer": optimizer.state_dict(), "scheduler": scheduler.state_dict(),
-                                         "scaler": scaler.state_dict(), "rng": capture_rng(), "history": history, "actual_microbatch": micro, "seconds": seconds})
+                                         "scaler": scaler.state_dict(), "rng": capture_rng(), "history": history, "actual_microbatch": micro, "seconds": seconds,
+                                         "overflow_retries": overflow_retries})
 
     group_size = 1 + config["negatives"]
     every = config.get("checkpoint_seconds")  # None: every 100 updates; otherwise by elapsed time (and always at epoch ends and on pause)
@@ -137,40 +139,41 @@ def train_cross_encoder(model, tokens, groups, config, layout, sep_id, output, d
         rows = order[cursor * per_update:(cursor + 1) * per_update]
         products = np.stack([np.concatenate([[gold_rows[i]], sample_negatives(pool[i], i, epoch, config["negatives"], seed)]) for i in rows])
         before = capture_rng()
-        while True:
-            optimizer.zero_grad(set_to_none=True)
-            model.train()
-            total = 0.0
-            try:
-                for start in range(0, len(rows), micro):
-                    block = slice(start, start + micro)
-                    count = len(rows[block])
-                    inputs = pair_inputs(tokens["query"], tokens["query_lengths"], tokens["product"], tokens["product_lengths"],
-                                         np.repeat(query_rows[rows[block]], group_size), products[block].reshape(-1), layout, sep_id, device)
-                    with precision_context(device):
-                        logits = model(**inputs).view(count, group_size)
-                    loss = F.cross_entropy(logits, torch.zeros(count, dtype=torch.long, device=device)) * count / len(rows)
-                    if not torch.isfinite(loss):
-                        raise ValueError("Nonfinite cross-encoder loss")
-                    scaler.scale(loss).backward()
-                    total += float(loss.detach())
-                break
-            except torch.cuda.OutOfMemoryError:
-                if micro == 1:
-                    raise
-                micro = max(1, micro // 2)
-                optimizer.zero_grad(set_to_none=True)
-                inputs = logits = loss = None
-                gc.collect()
-                torch.cuda.empty_cache()
+
+        def compute(attempt):
+            nonlocal micro
+            if attempt:
                 restore_rng(before)
-        scaler.unscale_(optimizer)
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        old_scale = scaler.get_scale()
-        scaler.step(optimizer)
-        scaler.update()
-        if scaler.get_scale() < old_scale:
-            raise RuntimeError("AMP overflow; checkpoint retained before this optimizer update")
+            while True:
+                optimizer.zero_grad(set_to_none=True)
+                model.train()
+                total = 0.0
+                try:
+                    for start in range(0, len(rows), micro):
+                        block = slice(start, start + micro)
+                        count = len(rows[block])
+                        inputs = pair_inputs(tokens["query"], tokens["query_lengths"], tokens["product"], tokens["product_lengths"],
+                                             np.repeat(query_rows[rows[block]], group_size), products[block].reshape(-1), layout, sep_id, device)
+                        with precision_context(device):
+                            logits = model(**inputs).view(count, group_size)
+                        loss = F.cross_entropy(logits, torch.zeros(count, dtype=torch.long, device=device)) * count / len(rows)
+                        if not torch.isfinite(loss):
+                            raise ValueError("Nonfinite cross-encoder loss")
+                        scaler.scale(loss).backward()
+                        total += float(loss.detach())
+                    return total
+                except torch.cuda.OutOfMemoryError:
+                    if micro == 1:
+                        raise
+                    micro = max(1, micro // 2)
+                    optimizer.zero_grad(set_to_none=True)
+                    inputs = logits = loss = None
+                    gc.collect()
+                    torch.cuda.empty_cache()
+                    restore_rng(before)
+
+        total, retried = apply_update(compute, optimizer, scaler, model)
+        overflow_retries += retried
         scheduler.step()
         step = update + 1
         history.append(total)
@@ -184,7 +187,7 @@ def train_cross_encoder(model, tokens, groups, config, layout, sep_id, output, d
     path = Path(output) / read_json(pointer)["file"] if pointer.exists() and read_json(pointer)["step"] == step else save()
     return model, {"complete": step == total_steps, "completed_steps": step, "target_steps": total_steps, "checkpoint_sha256": sha256_file(path),
                    "loss_history": history, "microbatch_queries": micro, "queries_per_update": per_update, "group_size": group_size,
-                   "training_seconds": round(seconds, 1), "pairs_per_second": round(step * per_update * group_size / seconds, 1) if seconds else None}
+                   "amp_overflow_retries": overflow_retries, "training_seconds": round(seconds, 1), "pairs_per_second": round(step * per_update * group_size / seconds, 1) if seconds else None}
 
 
 def score_candidates(model, tokens, query_rows, candidate_rows, layout, sep_id, output, identity, device, pairs_per_batch=256, shard_queries=256, stop_at=None, progress=None):
@@ -192,7 +195,7 @@ def score_candidates(model, tokens, query_rows, candidate_rows, layout, sep_id, 
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     binding = {"identity": identity, "queries": int(len(query_rows)), "depth": int(candidate_rows.shape[1]), "device": device.type, "torch": torch.__version__,
-               "transformers": importlib.metadata.version("transformers"), "precision": "float32" if device.type != "cuda" else "bf16" if torch.cuda.is_bf16_supported() else "fp16", "batching": "length_sorted"}
+               "transformers": importlib.metadata.version("transformers"), "precision": precision_name(device), "batching": "length_sorted"}
     if (output / "binding.json").exists():
         if read_json(output / "binding.json") != binding:
             raise ValueError("Score cache binding changed; use a fresh output")
