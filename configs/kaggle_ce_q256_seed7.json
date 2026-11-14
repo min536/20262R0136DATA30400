@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "stage": "6_cross_encoder_kaggle_seed7",
+  "question": "A second ce_e2_q256 model with seed 7 (negative draws, data order, dropout and head initialisation differ; data, negative pool and settings are the same): does its score, added to the seed-42 model in the DEV fusion, move more gold products into the top 10?",
+  "model_id": "google-bert/bert-base-uncased",
+  "revision": "86b5e0934494bd15c9632b12f734a8a67f723594",
+  "seed": 7,
+  "max_session_seconds": 40500,
+  "reserve_seconds": 1800,
+  "input": {
+    "variant": "balanced256",
+    "query_tokens": 256,
+    "product_tokens": 256,
+    "layout": "[CLS] review group [SEP] product metadata [SEP]; segment 0 for the review part, 1 for the product part; the product's own [CLS] is dropped",
+    "max_pair_tokens": 511
+  },
+  "candidates": {
+    "depth": 100,
+    "dev_test": "top 100 of the S5-dense z-score order (BERT weight 0.5), identical rule for DEV and test",
+    "train_negatives": "Stage 1 BM25F top-100 of each training-partition query with the gold product removed (first 99 kept); label-free lexical mining"
+  },
+  "trials": [
+    {
+      "id": "ce_e2_q256_seed7",
+      "tier": "core",
+      "learning_rate": 2e-05,
+      "negatives": 7,
+      "queries_per_update": 16,
+      "warmup_fraction": 0.1,
+      "weight_decay": 0.01,
+      "dropout": 0.1,
+      "head": "pretrained pooler (tanh) + dropout + linear",
+      "epochs": 2,
+      "microbatch_queries": 4,
+      "checkpoint_seconds": 900
+    }
+  ],
+  "loss": "softmax cross-entropy over each query's group (gold first, then its sampled negatives); negatives are drawn per (epoch, query) from a seeded generator so a resumed run sees the same groups",
+  "scoring": {
+    "pairs_per_batch": 512,
+    "shard_queries": 256,
+    "order": "DEV first, then test; pairs sorted by length (longest first) inside each shard, next batch built on a background thread"
+  },
+  "evaluation": {
+    "dev_role": "reused selection DEV. The run reports the cross-encoder-only order of the 100 candidates; fusion with the v2 and bi-encoder scores is fitted later on DEV folds",
+    "test": "scores only; no labels"
+  },
+  "hardware": "Kaggle Notebook GPU (T4 16GB, fp16 with a gradient scaler); one queue per GPU. Microbatching does not change the per-query listwise loss."
+}

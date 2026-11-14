@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "stage": "6_ce_fusion_kaggle_q256",
+  "question": "Inside the S5-dense top 100, does the Kaggle cross-encoder ce_e2_q256 (2 epochs, top 100 candidates, review 256 + product 256 tokens (Kaggle T4, fp16)) fused with the S5-dense signals move more DEV gold products into the top 10 than the current S6 stack (ce_full_e1, top 50: out-of-fold 2,665)?",
+  "hypothesis": "A second epoch lowers the listwise loss that was still falling at the end of e1, and the top 100 adds 181 DEV gold products at ranks 51-100, and 256 tokens keep the review and product text that 128 tokens cut (97.7% / 83.8% truncated at 128).",
+  "inputs": {
+    "fusion_run": "runs/stage5_dense_fusion_20261105",
+    "ce_results": "runs/kaggle_ce_s1_20261106_retrieved/runs/kaggle_ce_q256_20261106/results/ce_e2_q256",
+    "prepared": "prepared/ce_20261106_d100",
+    "anchor_dev_hits_at_10": 2489
+  },
+  "dev_folds": {
+    "k": 5,
+    "seed": 42
+  },
+  "methods": [
+    {
+      "id": "C0_s5_top50",
+      "type": "anchor",
+      "role": "S5-dense in-sample order of the 100 candidates (weight 0.5 chosen on all DEV)"
+    },
+    {
+      "id": "C1_ce_only",
+      "type": "ce_only",
+      "role": "cross-encoder order alone; reference, not eligible for selection"
+    },
+    {
+      "id": "C2_s5_plus_ce",
+      "type": "s5_plus_ce",
+      "ce_weights": [
+        0.1,
+        0.2,
+        0.3,
+        0.5,
+        0.75,
+        1.0,
+        1.5,
+        2.0,
+        3.0
+      ],
+      "role": "z(S5-dense fused score) + w z(CE), z within the 100"
+    },
+    {
+      "id": "C3_three_way",
+      "type": "three_way",
+      "dense_weights": [
+        0.25,
+        0.5,
+        0.75,
+        1.0
+      ],
+      "ce_weights": [
+        0.25,
+        0.5,
+        0.75,
+        1.0,
+        1.5,
+        2.0
+      ],
+      "role": "z(v2) + a z(BERT cosine) + b z(CE)"
+    },
+    {
+      "id": "C4_stack",
+      "type": "stacked_lambdamart",
+      "early_stopping_fraction": 0.2,
+      "ranker": {
+        "objective": "lambdarank",
+        "metric": "ndcg",
+        "eval_at": [
+          10
+        ],
+        "learning_rate": 0.05,
+        "max_rounds": 2000,
+        "early_stopping_rounds": 100,
+        "seed": 42,
+        "num_threads": 4
+      },
+      "configuration": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 50,
+        "feature_fraction": 1.0,
+        "bagging_fraction": 0.8,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0
+      }
+    }
+  ],
+  "selection": {
+    "metric": "out-of-fold DEV hits_at_10 among C2-C4",
+    "ties": [
+      "mrr_at_10",
+      "method_order"
+    ],
+    "adopt": "selected out-of-fold hits@10 above S5-dense out-of-fold (2,485) and paired bootstrap 95% CI lower bound above 0",
+    "compare_with_s6": "the selected out-of-fold hits@10 is compared with the current S6 (2,665) by a paired bootstrap on the validation predictions; a new test CSV only if it is higher"
+  },
+  "limits": "DEV (4,000) is the reused selection set; the 100 candidates come from a weight chosen on all DEV. fp16 on T4 differs from the bf16 AWS run. Not a Kaggle score.",
+  "bootstrap": {
+    "resamples": 10000,
+    "seed": 42
+  }
+}

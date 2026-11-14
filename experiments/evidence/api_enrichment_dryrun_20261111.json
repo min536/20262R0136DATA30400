@@ -1,0 +1,30 @@
+{
+  "api_calls_made_by_this_command": 0,
+  "batch_size": 200,
+  "catalog_sha256": "8862de3da0ad211eae04beff4dfeecabbc4ba68a346e014b63670bb9362f440d",
+  "estimate_not_measured": {
+    "basis": "4 characters per input token; 12 + 4 per term output tokens per product at the term cap. The first real response's usage replaces this.",
+    "input_tokens": 6048433,
+    "largest_request_output_tokens_at_cap": 8800,
+    "max_completion_tokens": 16000,
+    "output_tokens_at_cap": 2200000,
+    "usd": 2.227
+  },
+  "ledger": {
+    "by_stage": {},
+    "hard_cap": 980,
+    "remaining_after_these_requests": 730,
+    "total": 0
+  },
+  "message_chars_per_request": {
+    "max": 103850,
+    "mean": 96774.94
+  },
+  "operation_sha256": "75456bed2013979440f8f95b800c15ecb2c9f55b650e55487079b475fdb7c6e8",
+  "plan_sha256": "2a5658e10a5ab989d55a0ab915a0f21321cbe80c816d871da3e17951190170b5",
+  "products": 50000,
+  "products_already_collected": 0,
+  "requests": 250,
+  "requests_jsonl_sha256": "1d3dc562eb107dc92c9cfa78e73b058f670b0d8d8e08e5e339d2fd158d242014",
+  "sending_enabled": false
+}

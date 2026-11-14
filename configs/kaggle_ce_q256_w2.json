@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "stage": "6_cross_encoder_kaggle_window2",
+  "question": "Does the trained ce_e2_q256 model, reading the second review window (what the 256-token balanced first window left of each of the five reviews), give a cross-encoder signal that adds to the first-window score in the DEV fusion? 2,864 of 4,000 DEV queries have a second window.",
+  "model_id": "google-bert/bert-base-uncased",
+  "revision": "86b5e0934494bd15c9632b12f734a8a67f723594",
+  "seed": 42,
+  "max_session_seconds": 40500,
+  "reserve_seconds": 1800,
+  "input": {
+    "variant": "balanced256",
+    "query_tokens": 256,
+    "product_tokens": 256,
+    "layout": "[CLS] review group [SEP] product metadata [SEP]; segment 0 for the review part, 1 for the product part; the product's own [CLS] is dropped",
+    "max_pair_tokens": 511,
+    "query_variant": "balanced256_w2",
+    "query_window": "window 2 of the balanced5 packing (scripts/build_review_window.py); window 1 reproduced the cached balanced256 rows byte for byte"
+  },
+  "candidates": {
+    "depth": 100,
+    "dev_test": "top 100 of the S5-dense z-score order (BERT weight 0.5), identical rule for DEV and test",
+    "train_negatives": "Stage 1 BM25F top-100 of each training-partition query with the gold product removed (first 99 kept); label-free lexical mining"
+  },
+  "trials": [
+    {
+      "id": "ce_w2_q256",
+      "tier": "core",
+      "learning_rate": 2e-05,
+      "negatives": 7,
+      "queries_per_update": 16,
+      "warmup_fraction": 0.1,
+      "weight_decay": 0.01,
+      "dropout": 0.1,
+      "head": "pretrained pooler (tanh) + dropout + linear",
+      "epochs": 2,
+      "microbatch_queries": 4,
+      "checkpoint_seconds": 900,
+      "init_checkpoint": {
+        "glob": "**/runs/kaggle_ce_q256_20261106/results/ce_e2_q256/checkpoint/state_00002000_*.pt",
+        "sha256": "4bc3e89bba870f0c5272b17c138e42dc06435c6259ba924068be34fd973d919f",
+        "step": 2000,
+        "source": "Kaggle s1-20261106 output, ce_e2_q256 final checkpoint (training.json checkpoint_sha256)"
+      },
+      "skip_empty_queries": true
+    }
+  ],
+  "loss": "softmax cross-entropy over each query's group (gold first, then its sampled negatives); negatives are drawn per (epoch, query) from a seeded generator so a resumed run sees the same groups",
+  "scoring": {
+    "pairs_per_batch": 512,
+    "shard_queries": 256,
+    "order": "DEV first, then test; pairs sorted by length (longest first) inside each shard, next batch built on a background thread"
+  },
+  "evaluation": {
+    "dev_role": "reused selection DEV. The run reports the cross-encoder-only order of the 100 candidates; fusion with the v2 and bi-encoder scores is fitted later on DEV folds; only queries with a second window are scored (query_index.npy), the rest are missing in fusion",
+    "test": "scores only; no labels"
+  },
+  "hardware": "Kaggle Notebook GPU (T4 16GB, fp16 with a gradient scaler); one queue per GPU. Microbatching does not change the per-query listwise loss. Score-only: no training, the q256 weights are loaded from the checkpoint."
+}

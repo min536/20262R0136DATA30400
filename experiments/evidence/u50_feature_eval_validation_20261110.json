@@ -1,0 +1,89 @@
+{
+  "date": "2026-11-10",
+  "purpose": "Validate same-candidate evaluation plumbing, not a performance experiment",
+  "run": "runs/u50_eval_validation_20261110",
+  "baseline": {
+    "hits_at_10": 2824,
+    "outcomes": {
+      "hit": 2824,
+      "outside": 352,
+      "rank_fail": 824
+    },
+    "elapsed_seconds": 10.3,
+    "exact_reference_ranks": true
+  },
+  "neutral_compare": {
+    "features": [
+      "constant_control",
+      "missing_control"
+    ],
+    "exact_rank_parity": true,
+    "paired": {
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "losses": 0,
+      "recall_at_10_difference": 0.0,
+      "resamples": 30000,
+      "seed": 42,
+      "wins": 0
+    },
+    "passes": false,
+    "fold_hits": [
+      565,
+      561,
+      581,
+      562,
+      555
+    ],
+    "missing_share": {
+      "constant_control": 0.0,
+      "missing_control": 1.0
+    },
+    "elapsed_seconds": 18.5,
+    "inspected_folds": "0 and 1 selected solely to test reporting; no case inspection performed"
+  },
+  "input_validation": {
+    "query_order": true,
+    "candidate_order": true,
+    "shape": true,
+    "infinity": true,
+    "names_dimension": true,
+    "names_numeric": true,
+    "names_invalid": true,
+    "empty_features": true,
+    "nan_accepted": true,
+    "reserved_id_U50_stack": true,
+    "reserved_id_query_ids": true,
+    "reserved_id_fold_of": true,
+    "reserved_id_file": true
+  },
+  "reporting_validation": {
+    "counts": {
+      "queries": 6,
+      "hits_new": 4,
+      "hits_u50": 3,
+      "wins": 2,
+      "losses": 1
+    },
+    "paired": {
+      "recall_at_10_difference": 0.16666666666666666,
+      "ci95": [
+        -0.3333333333333333,
+        0.6666666666666666
+      ],
+      "wins": 2,
+      "losses": 1,
+      "resamples": 30000,
+      "seed": 42
+    },
+    "fold_totals_match": true
+  },
+  "operation_sha256": "65ef1a9c7532f95020334bc5897deb047dddf964c9ccc2886f3252ea2d62d481",
+  "plan_sha256": "0059719760348254f2e775da821ae3cb66c0b0c271bbea4404d03911cc917d17",
+  "summary_sha256": {
+    "runs/u50_eval_validation_20261110/baseline/summary.json": "1bf8268bf08ce04387633cb00f07e2307af3a83b00eae8ec19cd1b8d9e144c7c",
+    "runs/u50_eval_validation_20261110/neutral_compare/summary.json": "d3388988f508b905de637743593708f98a1277b5fc6c746bfe18bc0484c10476"
+  }
+}

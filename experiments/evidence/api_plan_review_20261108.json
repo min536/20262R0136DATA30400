@@ -1,0 +1,142 @@
+{
+  "scope": "Offline aggregate audit; no model fitting, API generation, or GPU work",
+  "user_confirmed_runtime_api_calls": 0,
+  "ta_catalog_augmentation_status": "not_asked_as_of_2026-11-08",
+  "catalog_count": 50000,
+  "unique_normalized_metadata": 50000,
+  "unique_normalized_title_store_features": 50000,
+  "unique_normalized_title_store": 50000,
+  "unique_normalized_title": 50000,
+  "missing_fields": {
+    "title": 0,
+    "store": 28,
+    "features": 1229,
+    "description": 19837
+  },
+  "metadata_word_quantiles": {
+    "0": 6.0,
+    "0.1": 71.0,
+    "0.25": 122.0,
+    "0.5": 202.0,
+    "0.9": 395.0,
+    "0.99": 625.0,
+    "1": 3408.0
+  },
+  "metadata_below_words": {
+    "20": 328,
+    "30": 903,
+    "50": 2515,
+    "100": 9128
+  },
+  "catalog_q256_suffix_fully_truncated_count": 26788,
+  "catalog_q256_suffix_fully_truncated_fraction": 0.53576,
+  "catalog_term_inventory": {
+    "source_fields": [
+      "title",
+      "features"
+    ],
+    "filter": "unique per item; ASCII letters >=3; sklearn English stop words excluded; not semantic-quality filtered",
+    "min_catalog_document_frequency": {
+      "5": {
+        "terms": 17302,
+        "requests_at_200_terms": 87
+      },
+      "10": {
+        "terms": 12387,
+        "requests_at_200_terms": 62
+      },
+      "20": {
+        "terms": 9099,
+        "requests_at_200_terms": 46
+      },
+      "50": {
+        "terms": 5837,
+        "requests_at_200_terms": 30
+      },
+      "100": {
+        "terms": 4011,
+        "requests_at_200_terms": 21
+      }
+    },
+    "caveat": "Brands, broad words and polysemy remain; these are inventory counts, not validated synonym requests."
+  },
+  "candidate_usage": {
+    "dev": {
+      "queries": 4000,
+      "pairs": 600000,
+      "distinct_catalog_items": 49634,
+      "frequent_item_pair_fraction": {
+        "5000": 0.28767,
+        "10000": 0.4605,
+        "20000": 0.6889933333333333
+      },
+      "caveat": "Pair frequency is not gold coverage or evidence of score gain; no labels used in this frequency ranking."
+    },
+    "test": {
+      "queries": 19858,
+      "pairs": 2978700,
+      "distinct_catalog_items": 49984,
+      "frequent_item_pair_fraction": {
+        "5000": 0.228404001745728,
+        "10000": 0.38124483835230133,
+        "20000": 0.6163131567462315
+      },
+      "caveat": "Pair frequency is not gold coverage or evidence of score gain; no labels used in this frequency ranking."
+    },
+    "dev_and_test": {
+      "queries": 23858,
+      "pairs": 3578700,
+      "distinct_catalog_items": 49990,
+      "frequent_item_pair_fraction": {
+        "5000": 0.22405426551541063,
+        "10000": 0.37591443820381704,
+        "20000": 0.6109095481599464
+      },
+      "caveat": "Pair frequency is not gold coverage or evidence of score gain; no labels used in this frequency ranking."
+    }
+  },
+  "u50": {
+    "hits_at_10": 2824,
+    "queries": 4000,
+    "outside_candidates": 352,
+    "inside_candidates_below_top10": 824,
+    "ranks_11_to_20": 319
+  },
+  "cost_scenarios": {
+    "assumptions": "No OpenAI tokenization or real generation measured. Hypothetical 150 input + 20 output tokens per product, excluding instruction/schema, pilot and retries.",
+    "standard_per_million_tokens_usd": {
+      "input": 0.15,
+      "output": 0.6
+    },
+    "batch_discount_fraction": 0.5,
+    "per_pass": {
+      "10000": {
+        "requests_at_200_products": 50,
+        "standard_usd": 0.345,
+        "batch_usd": 0.1725
+      },
+      "20000": {
+        "requests_at_200_products": 100,
+        "standard_usd": 0.69,
+        "batch_usd": 0.345
+      },
+      "50000": {
+        "requests_at_200_products": 250,
+        "standard_usd": 1.725,
+        "batch_usd": 0.8625
+      }
+    }
+  },
+  "source_sha256": {
+    "/Users/handongmin/Desktop/KU 26-2R/# CLASS/BIG_DATA/project_release/catalog.json": "8862de3da0ad211eae04beff4dfeecabbc4ba68a346e014b63670bb9362f440d",
+    "/Users/handongmin/Desktop/KU 26-2R/# CLASS/BIG_DATA/final_project/prepared/tokens_20261102_clean/manifest.json": "b540a6cb8176e3a95ef2c0b760369e912cf818d9913db5c04fbf3ab646eadf8e",
+    "/Users/handongmin/Desktop/KU 26-2R/# CLASS/BIG_DATA/final_project/prepared/ce_20261106_d100/dev_candidate_rows.npy": "9d84c5ba9256b2667e704a59c295770f8b9d3c35a7bcc30fb048d0310b5ed820",
+    "/Users/handongmin/Desktop/KU 26-2R/# CLASS/BIG_DATA/final_project/prepared/ce_20261107_bert_extra100/dev_candidate_rows.npy": "996b937f262eb628ed7bf6baa7d4a05a3298945550ef50257e857c915405a2de",
+    "/Users/handongmin/Desktop/KU 26-2R/# CLASS/BIG_DATA/final_project/prepared/ce_20261106_d100/test_candidate_rows.npy": "4f527a0788aba73506589401c99842cf45e726740e61b7afe6eb1306aa31848b",
+    "/Users/handongmin/Desktop/KU 26-2R/# CLASS/BIG_DATA/final_project/prepared/ce_20261107_bert_extra100/test_candidate_rows.npy": "3bb0598f1f99e36eea2b3b79411d7dba79befefd7f74c5acfbcc954c978cb222",
+    "/Users/handongmin/Desktop/KU 26-2R/# CLASS/BIG_DATA/final_project/runs/stage6_kaggle_ce_union_20261107/dev_ranks.npz": "0c24458d6b66e1774ccb2a9e18c257e6ac85ea99f29118e2390ed35bd9e80583",
+    "/Users/handongmin/Desktop/KU 26-2R/# CLASS/BIG_DATA/final_project/prepared/ce_20261106_d100/dev_gold_rows.npy": "cd497331ffa4b5f8214056198c1a7fbdd7b450a6e9c9333f4454022b73813091",
+    "/Users/handongmin/Desktop/KU 26-2R/# CLASS/BIG_DATA/final_project/prepared/ce_20261106_d100/dev_query_rows.npy": "2e4db73464a1fceec4123a3b9f8446f3ea5fcbfc13f3f34f92817b63e4e900a2"
+  },
+  "audit_script_sha256": "2e7ad1ce4996f87e8a9c85593ac730552ca15afb1e7c75a21981e0c4f955e699"
+}

@@ -1,0 +1,157 @@
+{
+  "median_max_similarity_top10": {
+    "hit": 0.3103448275862069,
+    "outside": 0.21428571428571427,
+    "rank_fail": 0.3235294117647059
+  },
+  "note": "Post-hoc, exploratory. Similar = title-token Jaccard with the gold title >= 0.5, any store. Same store = equal non-empty normalized store.",
+  "outcomes": {
+    "hit": 2824,
+    "outside": 352,
+    "rank_fail": 824
+  },
+  "rank_fail_mean_items_above_gold": 33.44660194174757,
+  "rank_fail_same_store_share_of_items_above_gold": 0.020319303338171262,
+  "shares": {
+    "max_similarity_top10 >= 0.3": {
+      "hit": {
+        "count": 1514,
+        "share": 0.5361189801699717
+      },
+      "outside": {
+        "count": 88,
+        "share": 0.25
+      },
+      "rank_fail": {
+        "count": 487,
+        "share": 0.5910194174757282
+      }
+    },
+    "same_store_above_gold >= 1": {
+      "hit": {
+        "count": 306,
+        "share": 0.10835694050991501
+      },
+      "outside": {
+        "count": 0,
+        "share": 0.0
+      },
+      "rank_fail": {
+        "count": 193,
+        "share": 0.2342233009708738
+      }
+    },
+    "same_store_above_gold >= 3": {
+      "hit": {
+        "count": 39,
+        "share": 0.013810198300283285
+      },
+      "outside": {
+        "count": 0,
+        "share": 0.0
+      },
+      "rank_fail": {
+        "count": 62,
+        "share": 0.07524271844660194
+      }
+    },
+    "same_store_in_150 >= 1": {
+      "hit": {
+        "count": 1299,
+        "share": 0.459985835694051
+      },
+      "outside": {
+        "count": 115,
+        "share": 0.32670454545454547
+      },
+      "rank_fail": {
+        "count": 323,
+        "share": 0.3919902912621359
+      }
+    },
+    "same_store_in_top10 >= 1": {
+      "hit": {
+        "count": 888,
+        "share": 0.31444759206798867
+      },
+      "outside": {
+        "count": 41,
+        "share": 0.11647727272727272
+      },
+      "rank_fail": {
+        "count": 98,
+        "share": 0.11893203883495146
+      }
+    },
+    "similar_any_store_above_gold >= 1": {
+      "hit": {
+        "count": 177,
+        "share": 0.0626770538243626
+      },
+      "outside": {
+        "count": 0,
+        "share": 0.0
+      },
+      "rank_fail": {
+        "count": 228,
+        "share": 0.2766990291262136
+      }
+    },
+    "similar_any_store_in_150 >= 1": {
+      "hit": {
+        "count": 644,
+        "share": 0.22804532577903683
+      },
+      "outside": {
+        "count": 40,
+        "share": 0.11363636363636363
+      },
+      "rank_fail": {
+        "count": 306,
+        "share": 0.3713592233009709
+      }
+    },
+    "similar_any_store_in_top10 >= 1": {
+      "hit": {
+        "count": 491,
+        "share": 0.17386685552407932
+      },
+      "outside": {
+        "count": 14,
+        "share": 0.03977272727272727
+      },
+      "rank_fail": {
+        "count": 140,
+        "share": 0.16990291262135923
+      }
+    },
+    "similar_any_store_in_top10 >= 2": {
+      "hit": {
+        "count": 140,
+        "share": 0.049575070821529746
+      },
+      "outside": {
+        "count": 2,
+        "share": 0.005681818181818182
+      },
+      "rank_fail": {
+        "count": 43,
+        "share": 0.05218446601941747
+      }
+    },
+    "top1_same_store": {
+      "hit": {
+        "count": 208,
+        "share": 0.07365439093484419
+      },
+      "outside": {
+        "count": 7,
+        "share": 0.019886363636363636
+      },
+      "rank_fail": {
+        "count": 24,
+        "share": 0.02912621359223301
+      }
+    }
+  }
+}

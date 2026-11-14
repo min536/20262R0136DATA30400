@@ -1,0 +1,12 @@
+{
+  "question": "With the U50 candidates (150 per DEV query), ranker and folds fixed, does appending per-candidate features put more DEV gold products in the top 10 than U50?",
+  "reference_plan": "configs/stage6_kaggle_ce_union.json",
+  "reference_run": "runs/stage6_kaggle_ce_union_20261107",
+  "token_manifest": "prepared/tokens_20261102_clean/manifest.json",
+  "screen": {"preserve": 25, "total_extras": 50, "score_depth": 100},
+  "selection": {
+    "resamples": 30000,
+    "seed": 42,
+    "rule": "A feature set replaces U50 only if its paired bootstrap against U50 on the same 4,000 DEV queries and the same folds has a 95% lower bound above 0. DEV is the reused selection set; a pass is a selection, not a confirmation."
+  }
+}

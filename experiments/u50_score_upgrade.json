@@ -1,0 +1,19 @@
+{
+  "reference_plan": "configs/stage6_kaggle_ce_union.json",
+  "reference_run": "runs/stage6_kaggle_ce_union_20261107",
+  "token_manifest": "prepared/tokens_20261102_clean/manifest.json",
+  "question": "Can more complete evidence or screening already scored candidates improve U50 on the same queries?",
+  "trials": [
+    {"id": "U50_stage5_fill", "change": "Fill missing Stage 5 v2 score and recompute its within-query rank for the same 150 candidates"},
+    {"id": "U50_pair_evidence", "change": "Append eight raw pair signals to U50 on the same 150 candidates"},
+    {"id": "U50_screen_extra", "change": "Keep the first 25 bi-encoder extras, then take the 25 highest q256 CE scores among extra positions 26 through 100"}
+  ],
+  "pair_evidence": ["s1_score", "title_idf_coverage", "reviews_with_title_hit", "store_coverage", "bm25_features", "bm25_description", "cat_leaf_agree", "proj_cosine"],
+  "screen": {"preserve": 25, "total_extras": 50, "score_depth": 100},
+  "selection": {
+    "resamples": 30000,
+    "seed": 42,
+    "family_alpha": 0.05,
+    "rule": "Compare all three against U50. Require a positive Bonferroni-adjusted paired interval lower bound before exporting test. Among passing trials choose most DEV hits, then MRR@10, then listed order."
+  }
+}
