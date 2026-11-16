@@ -1,0 +1,30 @@
+{
+  "status": "Prepared 2026-11-11 with 0 API calls. Sending stays disabled until the TA allows catalog enrichment and the user approves a send.",
+  "model": "gpt-4o-mini-2024-07-18",
+  "endpoint": "https://api.openai.com/v1/chat/completions",
+  "parameters": {"temperature": 0, "seed": 42, "max_completion_tokens": 16000},
+  "timeout_seconds": 300,
+  "ledger": "llm_calls/calls.jsonl",
+  "course_limit": 1000,
+  "hard_cap": 980,
+  "sending": {"enabled": false},
+  "stages": {"pilot": 12, "products": 250, "recovery": 20},
+  "product": {
+    "version": "product-v1",
+    "batch_size": 200,
+    "order_seed": 42,
+    "title_chars": 200,
+    "store_chars": 40,
+    "features_chars": 400,
+    "max_terms": 8,
+    "max_term_words": 3,
+    "instruction": "You receive a numbered list of products from an online store catalog. For each product, list up to {max_terms} short search terms (1 to {max_term_words} words each, lowercase English) that a shopper could use for this product and that are not already written in its text: everyday names for the product type, synonyms, and typical uses that clearly follow from the text. Use only what the given text supports. Do not invent a brand, size, color, material, compatibility or performance claim. If nothing fits, return an empty list for that product. Return every product number exactly once."
+  },
+  "features": {
+    "names": ["enrich_bm25", "enrich_novel_idf", "enrich_novel_share"],
+    "bm25": {"k1": 1.2, "b": 0.75},
+    "definition": "Per (query, candidate). Review tokens = project tokenizer over the five reviews. Enrichment tokens = tokens of the product's collected terms. Novel = enrichment tokens absent from the product's own title, store, features and description. enrich_bm25 = BM25 of the review token set against the enrichment tokens (idf over products that have a record). enrich_novel_idf = sum of that idf over novel tokens found in the reviews. enrich_novel_share = share of the novel tokens found in the reviews (0 when a record has no novel token). All three are NaN for a product without a record."
+  },
+  "pricing_usd_per_million_tokens": {"input": 0.15, "output": 0.60, "note": "Official page snapshot of 2026-11-08; recheck before sending."},
+  "evaluation": "Same-candidate comparison against U50 with operations/u50_feature_eval.py compare (paired bootstrap lower bound > 0 on the reused DEV)."
+}
