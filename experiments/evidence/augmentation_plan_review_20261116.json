@@ -1,0 +1,119 @@
+{
+  "train_gold_unique": 16000,
+  "dev_gold_unique": 4000,
+  "gold_overlap": 0,
+  "negative_pool_shape": [
+    16000,
+    99
+  ],
+  "negative_pool_unique": 49403,
+  "actually_sampled_unique_negatives_seed42_2epochs": 41802,
+  "non_train_gold_sampled_as_negative": 28134,
+  "sampled_dev_gold_negatives": 3416,
+  "full_query_windows": {
+    "train": {
+      "count": 11342,
+      "total": 16000,
+      "pct": 70.8875
+    },
+    "dev": {
+      "count": 2875,
+      "total": 4000,
+      "pct": 71.875
+    },
+    "test": {
+      "count": 14469,
+      "total": 19858,
+      "pct": 72.8623
+    }
+  },
+  "full_product_windows": 26911,
+  "strictly_truncated_products": 26788,
+  "u50_cached_arrays_present": true,
+  "u50_array_shapes": {
+    "query_ids": [
+      4000
+    ],
+    "fold_of": [
+      4000
+    ],
+    "candidates": [
+      4000,
+      150
+    ],
+    "gold": [
+      4000
+    ],
+    "scores": [
+      4000,
+      150
+    ],
+    "ranks": [
+      4000
+    ],
+    "features": [
+      4000,
+      150,
+      8
+    ],
+    "feature_names": [
+      8
+    ]
+  },
+  "u50_hits": 2824,
+  "hit": {
+    "wrong_slots": 25416,
+    "train_gold_in_wrong_slots": 10654,
+    "train_gold_pct": 41.918476550204595,
+    "train_gold_share_in_candidate_negatives_pct": 38.98463790710497
+  },
+  "miss": {
+    "wrong_slots": 11760,
+    "train_gold_in_wrong_slots": 5325,
+    "train_gold_pct": 45.28061224489796,
+    "train_gold_share_in_candidate_negatives_pct": 40.73392718822618
+  },
+  "uniform_non_gold_train_share_pct": 32.00064001280026,
+  "review_date": "2026-11-16",
+  "scope": "Read-only CPU audit of stored arrays and current code. No training, model scoring, API calls, remote execution or submission.",
+  "negative_sampling_method": "Reconstructed current sampler: default_rng([42, epoch, query_row_index]), choose 7 without replacement from valid pool rows for epochs 0 and 1. Not a captured training batch log.",
+  "strict_query_truncation_from_existing_window2": {
+    "train": {
+      "count": 11316,
+      "total": 16000
+    },
+    "dev": {
+      "count": 2864,
+      "total": 4000
+    },
+    "test": {
+      "count": 14419,
+      "total": 19858
+    }
+  },
+  "input_sha256": {
+    "docs/AUGMENTATION_PLAN_20261116.md": "73f9e375db5b4d6d4fb2530ac6ed02ba1790d13e216f2a0142d52ad1f2e02e66",
+    "docs/NEXT_PLAN_20261116.md": "f97028c2765b7c1902a976a811e8157967a160034039996bd88672ebf81e23e1",
+    "docs/PROTOCOL.md": "d430062267cb45d2b99230e82040b1eb8fea8e22f1b5340b5f57077c66d1a8f9",
+    "src/reviewmatch/cross_encoder.py": "acfcc4e1902fc14954411d302e8353cc0f4dad84f17718d9374bac4e27b231fc",
+    "src/reviewmatch/ce_fusion.py": "909ae022cac13d6a67ae824d72d3d9c3c7ac50ce45ee37c9da87446bf51f8bc3",
+    "src/reviewmatch/batching.py": "9f217e74bcf3cb4ab47ae0fe53b10ce1f0f179ae0d1c4680f268ce5d719602b9",
+    "src/reviewmatch/ce_queue.py": "c1019b487cb5681c687cae77c24cb971359dcc2042b70e96ea92a0c59fb43968",
+    "configs/kaggle_ce_q256.json": "52c6c04094bc3be626dcebcbae7c8ba83843f29d2dc0b73b5944cdd5c3b49ab7",
+    "prepared/ce_20261106_d100/train_negative_pool.npy": "389ea18e7a18fd506216301c2f22cf4df64f4fd8e48afdcabcba62a686f0ff9d",
+    "prepared/ce_20261106_d100/train_gold_rows.npy": "3d262fdb3c943160a4d8491eca2f137a7ae1f08ed3da3309a6f2afb224fa561e",
+    "prepared/ce_20261106_d100/dev_gold_rows.npy": "cd497331ffa4b5f8214056198c1a7fbdd7b450a6e9c9333f4454022b73813091",
+    "prepared/tokens_20261102_clean/manifest.json": "b540a6cb8176e3a95ef2c0b760369e912cf818d9913db5c04fbf3ab646eadf8e",
+    "prepared/tokens_20261102_clean/balanced256/queries_lengths.npy": "3a1ff07f218e10053b573993b39c747c5564361ce311cae9dfd61113e2235882",
+    "prepared/tokens_20261102_clean/balanced256/catalog_lengths.npy": "003edb83cf0b4f21d9082f2b6dd72699553c2c752e31f1ed7b1e198586c43fe5",
+    "prepared/tokens_20261102_clean/balanced256_w2/queries_lengths.npy": "383094aac8aaf1615e53da95748ce4184602be847f337bda6bbfa3b36049bf2f",
+    "runs/u50_eval_validation_20261110/baseline/u50_dev.npz": "86f718c575f66547abf61e367406d2d006294d88a83d0ca497e2be451f7ab6f7",
+    "runs/kaggle_ce_s2_20261106_retrieved/runs/kaggle_ce_q256_20261106/results/ce_e2_q256/training.json": "f42dc21469904fa307d27eb59b1ca303e1c82b833e48f9ecc88833fcf4ff24ec"
+  },
+  "q256_training": {
+    "complete": true,
+    "completed_steps": 2000,
+    "training_seconds": 6354.4,
+    "checkpoint_sha256": "4bc3e89bba870f0c5272b17c138e42dc06435c6259ba924068be34fd973d919f"
+  }
+}

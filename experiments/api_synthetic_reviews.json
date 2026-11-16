@@ -1,0 +1,68 @@
+{
+  "status": "Design of 2026-11-16 with 0 API calls. Sending stays disabled. Send, collect and the training-input builder exist and passed their checks with fake responses only. Numbers are proposals the user has not confirmed.",
+  "model": "gpt-4o-mini-2024-07-18",
+  "endpoint": "https://api.openai.com/v1/chat/completions",
+  "parameters": {
+    "temperature": 0.7,
+    "seed": 42,
+    "max_completion_tokens": 16000
+  },
+  "timeout_seconds": 300,
+  "ledger": "llm_calls/calls.jsonl",
+  "course_limit": 1000,
+  "hard_cap": 980,
+  "reserved_for_search_terms": 282,
+  "sending": {
+    "enabled": false
+  },
+  "stages": {
+    "reviews_pilot": 6,
+    "reviews_first_third": 189,
+    "reviews_rest": 378,
+    "reviews_recovery": 40
+  },
+  "target": {
+    "rule": "Products that are not the gold product of any training-split query (split.json of the frozen baseline). DEV gold products fall inside this set by the same rule as every other product; no DEV or test label selects a product.",
+    "order_seed": 42
+  },
+  "product": {
+    "version": "synthetic-review-v1",
+    "batch_size": 60,
+    "title_chars": 200,
+    "store_chars": 40,
+    "features_chars": 500,
+    "description_chars": 300,
+    "reviews": 5,
+    "max_words": 25,
+    "instruction": "You receive a numbered list of products from an online store catalog. For each product, write {reviews} short customer reviews (at most {max_words} words each, in English) as {reviews} different buyers might write them after using it. Write the way buyers write: what they used it for, what they liked or disliked, and how it worked out in an everyday situation that clearly fits this kind of product. Mostly use everyday words for the product type instead of repeating the catalog title, and mention the brand or model name in at most one review. Use only what the given text supports: do not invent a size, color, material, compatibility, price, measurement or performance figure that the text does not state. Vary the tone and the level of satisfaction across the reviews. Return every product number exactly once."
+  },
+  "pilot_checks": {
+    "scope": "6 pilot responses (360 products). They decide whether the full generation starts; they do not decide adoption, which is the DEV comparison. Batch size and token counts of the search-term pilot are not reused here.",
+    "format": "all 6 responses parse and none stops at the output limit",
+    "missing_products_share_at_most": 0.02,
+    "products_without_exactly_5_reviews_share_at_most": 0.02,
+    "output_tokens_per_request_at_most": 12800,
+    "duplicate_reviews_share_at_most": 0.05,
+    "unsupported_attribute_reviews_share_at_most": 0.05,
+    "unsupported_attribute_check": "60 sampled products read with the user: reviews stating a size, color, material, compatibility or figure absent from the catalog text",
+    "title_word_coverage_reference": "Real DEV reviews contain 42.3% of the gold product's title words on average (runs/u50_error_decomposition_20261110). A much higher share for synthetic reviews means they copy the catalog.",
+    "budget": "full generation plus recovery fits the calls left in the ledger; a smaller batch is rechecked against the 698-call room",
+    "proposed_not_confirmed": [
+      "duplicate_reviews_share_at_most",
+      "unsupported_attribute_reviews_share_at_most"
+    ],
+    "stage1_gold_rank_1_reference": "Real training queries put their gold product first in Stage 1 BM25F for 22.9% (3,660 of 16,000). The builder reports the same count for synthetic queries; a much higher share means the reviews copy the catalog."
+  },
+  "training_use": {
+    "pair": "One synthetic query per target product: its 5 synthetic reviews packed like a real query (balanced256), gold = that product.",
+    "negatives": "Stage 1 BM25F top-100 for the synthetic reviews with the gold product removed (operations/build_synthetic_ce_inputs.py); the same retrieval reproduces the saved candidates of real training queries.",
+    "amount": "2,000 updates fixed, same start model and schedule as the q256 run: 16,000 real rows and a seeded sample of 16,000 synthetic queries in one permutation (8 of 16 per update on average). First experiment adds synthetic reviews only."
+  },
+  "evaluation": "New cross-encoder scores the fixed 150 U50 candidates with its own checkpoint; same DEV 4,000 and folds; adopted alone only if the paired bootstrap lower bound against U50 is > 0. A combination must also beat the best configuration at that time.",
+  "pricing_usd_per_million_tokens": {
+    "input": 0.15,
+    "output": 0.6,
+    "note": "Official page snapshot of 2026-11-08; recheck before sending."
+  },
+  "call_room": "hard_cap 980 - reserved_for_search_terms 282 = 698 calls for synthetic reviews, pilot and recovery included. Recount from the shared ledger before any send."
+}

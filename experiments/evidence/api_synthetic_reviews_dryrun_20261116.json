@@ -1,0 +1,39 @@
+{
+  "api_calls_made_by_this_command": 0,
+  "batch_size": 60,
+  "call_budget": {
+    "hard_cap": 980,
+    "ledger_now": 0,
+    "left_under_cap_after_both_plans": 85,
+    "reserved_for_search_terms": 282,
+    "stage_total": 613,
+    "stages": {
+      "reviews_first_third": 189,
+      "reviews_pilot": 6,
+      "reviews_recovery": 40,
+      "reviews_rest": 378
+    }
+  },
+  "catalog_products": 50000,
+  "catalog_sha256": "8862de3da0ad211eae04beff4dfeecabbc4ba68a346e014b63670bb9362f440d",
+  "estimate_not_measured": {
+    "basis": "4 characters per input token; 20 + reviews x (1.35 x max_words + 4) output tokens per product at the word cap. The pilot's usage replaces this.",
+    "input_tokens": 6077793,
+    "largest_request_output_tokens_at_cap": 12525,
+    "max_completion_tokens": 16000,
+    "output_tokens_at_cap": 7097500,
+    "usd": 5.17
+  },
+  "message_chars_per_request": {
+    "max": 48620,
+    "mean": 42876.84832451499
+  },
+  "operation_sha256": "80451e386db4cb1cf6e1ed00f5b3172bba6a8d06c4ce023e443bf38e6d35a480",
+  "plan_sha256": "06dc15d0b74409475dc3b4629d73c1c807ef14ae28613d6e1b2cbc79572e18aa",
+  "requests": 567,
+  "requests_jsonl_sha256": "c22292c7abca3800a42b4240152e8911b8fe2f330956dc043c9859ddb832b09c",
+  "sending_enabled": false,
+  "split_sha256": "a0f697c75b9e2f2a709895aa5559f31d26728cabff29fbb24bde50e7705acd66",
+  "target_products": 34000,
+  "training_gold_products": 16000
+}
