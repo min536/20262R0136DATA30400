@@ -1,0 +1,870 @@
+{
+  "bundles": {
+    "20261106": {
+      "bytes": 644218880,
+      "candidate_depth": 100,
+      "preparation": "040250160304e480b3c2b93e96c15a340b72b182c433ce8a9825d52f1b71d861",
+      "sha256": "cd4820538de66db6683ccdfe690c286730764a8e684dbe4372d3859c64323b68",
+      "source": "fa814e458f60da122da5ead3fee94b12e536aec823efd40afa12148111ce17e8"
+    },
+    "20261106_v2": {
+      "bytes": 644218880,
+      "candidate_depth": 100,
+      "preparation": "040250160304e480b3c2b93e96c15a340b72b182c433ce8a9825d52f1b71d861",
+      "sha256": "77ac9d6f096bbde4ce63a77563d0ab2427b7f7459db5227cd5cc3b71adaeb7bd",
+      "source": "c11758d281ea5fa076dacc0ac2e620dd53c9956f41d5319d9c2cbd80c8de01d5"
+    },
+    "20261107_v3": {
+      "bytes": 685250560,
+      "candidate_depth": 100,
+      "preparation": "040250160304e480b3c2b93e96c15a340b72b182c433ce8a9825d52f1b71d861",
+      "sha256": "cd43c6ea53a0ad80e583db9b1d7b5ea415b1af48379a35bb035b0ebcb8217c7b",
+      "source": "e86d472973001b69b06ff1b478ccbf86d4dff2690af2b743d1f4ff1eea7a6752"
+    },
+    "20261107_v4": {
+      "bytes": 685291520,
+      "candidate_depth": 100,
+      "preparation": "e362b4f7d3bda9eff6dbe03d57ed2ea1e30a1c73bad76bfa66393a0d27f21aba",
+      "sha256": "88801d392982398f5ce08434efb52d671239ff4d8c491b9d6f9e84a485538503",
+      "source": "14fa176de2de5bfb5455e9c27d7c890d83fc4662dcf7d73c1e595bcb792f3ea3"
+    }
+  },
+  "candidate_origin": {
+    "base_100": {
+      "hits_at_10": {
+        "C4": 2769,
+        "U100": 2733,
+        "U25": 2741,
+        "U50": 2765
+      },
+      "queries": 3470
+    },
+    "extra_1_25": {
+      "hits_at_10": {
+        "C4": 0,
+        "U100": 45,
+        "U25": 51,
+        "U50": 48
+      },
+      "queries": 127
+    },
+    "extra_26_50": {
+      "hits_at_10": {
+        "C4": 0,
+        "U100": 11,
+        "U25": 0,
+        "U50": 11
+      },
+      "queries": 51
+    },
+    "extra_51_100": {
+      "hits_at_10": {
+        "C4": 0,
+        "U100": 7,
+        "U25": 0,
+        "U50": 0
+      },
+      "queries": 69
+    },
+    "outside_all_200": {
+      "hits_at_10": {
+        "C4": 0,
+        "U100": 0,
+        "U25": 0,
+        "U50": 0
+      },
+      "queries": 283
+    }
+  },
+  "data": {
+    "counts": {
+      "catalog": 50000,
+      "taxonomy": 500,
+      "test": 19858,
+      "train": 20000
+    },
+    "empty_metadata_fields": {
+      "description": 19837,
+      "features": 1229,
+      "store": 28,
+      "title": 0
+    },
+    "files": {
+      "catalog.json": {
+        "bytes": 71779612,
+        "sha256": "8862de3da0ad211eae04beff4dfeecabbc4ba68a346e014b63670bb9362f440d"
+      },
+      "category_taxonomy.txt": {
+        "bytes": 39858,
+        "sha256": "aeb6d7ed977ca6dc7525460e7ba9a5187d1c74f2b6ad0e201bfcbf5cc9db872f"
+      },
+      "test_queries.json": {
+        "bytes": 59264458,
+        "sha256": "3f175c4a9517df20b15547b04f5ac556ccee56c51862d0ebc0705477429d87a8"
+      },
+      "train_gold.json": {
+        "bytes": 60287769,
+        "sha256": "8802f520f524f430ab796fc15ab14bb6acc6f6d0c414573faf5258798df4c80c"
+      }
+    }
+  },
+  "errors": {
+    "C4": {
+      "hits_at_10": 2769,
+      "in_candidates_below_top10": 701,
+      "outside_candidates": 530
+    },
+    "U100": {
+      "hits_at_10": 2796,
+      "in_candidates_below_top10": 921,
+      "outside_candidates": 283
+    },
+    "U25": {
+      "hits_at_10": 2792,
+      "in_candidates_below_top10": 805,
+      "outside_candidates": 403
+    },
+    "U50": {
+      "hits_at_10": 2824,
+      "in_candidates_below_top10": 824,
+      "outside_candidates": 352
+    }
+  },
+  "gated_s3_replay": {
+    "highest_dev_method": "C5_stack_q128",
+    "same_as_submitted_q256_csv": true,
+    "selected": "C4_stack",
+    "test_sha256": "5bfe421849499298ec500eed9b1e24b5b8b007da622e16e140272a563b0efdf2"
+  },
+  "local_fusion_replays": {
+    "stage6_ce_fusion": {
+      "byte_matches": 3,
+      "metrics": {
+        "hits_at_10": 2665,
+        "mrr_at_10": 0.440294146825396,
+        "n_queries": 4000,
+        "recall_at_1": 0.339,
+        "recall_at_10": 0.66625,
+        "recall_at_5": 0.57725
+      },
+      "seconds": 9.7,
+      "selected": "C4_stack",
+      "test_sha256": "397b2de3b8a72e35969844fb41fc94f374eeabaacf184e48d8b74fcfe210f9cd"
+    },
+    "stage6_kaggle_ce_q128": {
+      "byte_matches": 3,
+      "metrics": {
+        "hits_at_10": 2706,
+        "mrr_at_10": 0.4511366071428563,
+        "n_queries": 4000,
+        "recall_at_1": 0.3515,
+        "recall_at_10": 0.6765,
+        "recall_at_5": 0.588
+      },
+      "seconds": 10.3,
+      "selected": "C4_stack",
+      "test_sha256": "ad4838989c2a709fabb0bacf1f2fc8e1b28e35f53970a12d2b78964177bbf17d"
+    },
+    "stage6_kaggle_ce_q256_test": {
+      "byte_matches": 3,
+      "metrics": {
+        "hits_at_10": 2769,
+        "mrr_at_10": 0.473671626984126,
+        "n_queries": 4000,
+        "recall_at_1": 0.373,
+        "recall_at_10": 0.69225,
+        "recall_at_5": 0.608
+      },
+      "seconds": 9.6,
+      "selected": "C4_stack",
+      "test_sha256": "5bfe421849499298ec500eed9b1e24b5b8b007da622e16e140272a563b0efdf2"
+    },
+    "stage6_kaggle_ce_s3": {
+      "byte_matches": 3,
+      "metrics": {
+        "hits_at_10": 2786,
+        "mrr_at_10": 0.4753813492063485,
+        "n_queries": 4000,
+        "recall_at_1": 0.3735,
+        "recall_at_10": 0.6965,
+        "recall_at_5": 0.614
+      },
+      "seconds": 50.3,
+      "selected": "C5_stack_q128",
+      "test_sha256": "e521596cf7102e3835ade3c45b571bb4c50f3575c3aecf6a564f20187c17c33e"
+    },
+    "stage6_kaggle_ce_union": {
+      "byte_matches": 3,
+      "metrics": {
+        "hits_at_10": 2824,
+        "mrr_at_10": 0.4747271825396816,
+        "n_queries": 4000,
+        "recall_at_1": 0.37225,
+        "recall_at_10": 0.706,
+        "recall_at_5": 0.60925
+      },
+      "seconds": 67.2,
+      "selected": "U50_stack",
+      "test_sha256": "93c5b55db06262f7753716bbff4fa001b1c7b70f688c5d1cdd87895f5f4b1aad"
+    }
+  },
+  "new_local_ablation": {
+    "adopt": false,
+    "baseline_hits_at_10": 2824,
+    "candidate_hits_at_10": 2812,
+    "candidates_per_query": 150,
+    "change": "Add CE logit minus the maximum CE logit within the candidate's retrieval source",
+    "paired_bootstrap": {
+      "ci95": [
+        -0.00775,
+        0.0015
+      ],
+      "losses": 49,
+      "recall_at_10_difference": -0.003,
+      "resamples": 10000,
+      "seed": 42,
+      "wins": 37
+    },
+    "reused_dev": true,
+    "same_query_ids_and_folds": true,
+    "seconds": 12.4
+  },
+  "new_runtime_llm_api_calls": 0,
+  "paired_counts": {
+    "U100_vs_C4": {
+      "by_candidate_origin": {
+        "base_100": {
+          "gain": 36,
+          "loss": 72
+        },
+        "extra_1_25": {
+          "gain": 45,
+          "loss": 0
+        },
+        "extra_26_50": {
+          "gain": 11,
+          "loss": 0
+        },
+        "extra_51_100": {
+          "gain": 7,
+          "loss": 0
+        },
+        "outside_all_200": {
+          "gain": 0,
+          "loss": 0
+        }
+      },
+      "gain": 99,
+      "loss": 72
+    },
+    "U100_vs_U50": {
+      "by_candidate_origin": {
+        "base_100": {
+          "gain": 26,
+          "loss": 58
+        },
+        "extra_1_25": {
+          "gain": 2,
+          "loss": 5
+        },
+        "extra_26_50": {
+          "gain": 1,
+          "loss": 1
+        },
+        "extra_51_100": {
+          "gain": 7,
+          "loss": 0
+        },
+        "outside_all_200": {
+          "gain": 0,
+          "loss": 0
+        }
+      },
+      "gain": 36,
+      "loss": 64
+    },
+    "U25_vs_C4": {
+      "by_candidate_origin": {
+        "base_100": {
+          "gain": 39,
+          "loss": 67
+        },
+        "extra_1_25": {
+          "gain": 51,
+          "loss": 0
+        },
+        "extra_26_50": {
+          "gain": 0,
+          "loss": 0
+        },
+        "extra_51_100": {
+          "gain": 0,
+          "loss": 0
+        },
+        "outside_all_200": {
+          "gain": 0,
+          "loss": 0
+        }
+      },
+      "gain": 90,
+      "loss": 67
+    },
+    "U50_vs_C4": {
+      "by_candidate_origin": {
+        "base_100": {
+          "gain": 51,
+          "loss": 55
+        },
+        "extra_1_25": {
+          "gain": 48,
+          "loss": 0
+        },
+        "extra_26_50": {
+          "gain": 11,
+          "loss": 0
+        },
+        "extra_51_100": {
+          "gain": 0,
+          "loss": 0
+        },
+        "outside_all_200": {
+          "gain": 0,
+          "loss": 0
+        }
+      },
+      "gain": 110,
+      "loss": 55
+    }
+  },
+  "recorded_kaggle_public": {
+    "C4": 0.71155,
+    "U50": 0.72273,
+    "source": "Prior submission records"
+  },
+  "release_files_verified": 6,
+  "remote_results": {
+    "aws_ce": {
+      "bytes": 4141700,
+      "file_count": 208,
+      "hash_basis": "Recorded prefix and exact local archive/extraction match",
+      "job": {
+        "checkpoint_sha256": "1602b00711534f336d2c380354edf22191d880efdf8357117816eabc2d15b210",
+        "dev_metrics": {
+          "candidate_order": {
+            "hits_at_1": 1187,
+            "hits_at_10": 2489,
+            "hits_at_20": 2854,
+            "hits_at_5": 2097,
+            "hits_at_50": 3289,
+            "mrr_at_10": 0.39436061507936504
+          },
+          "cross_encoder": {
+            "hits_at_1": 1073,
+            "hits_at_10": 2376,
+            "hits_at_20": 2811,
+            "hits_at_5": 1991,
+            "hits_at_50": 3289,
+            "mrr_at_10": 0.365035119047619
+          },
+          "n_queries": 4000,
+          "role": "reused selection DEV. The run reports the cross-encoder-only order of the 50 candidates; fusion with the v2 and bi-encoder scores is fitted later on DEV folds, as for S5-dense",
+          "scoring_pairs_per_second": 507.0
+        },
+        "omitted_checkpoint_files": 3,
+        "splits": {
+          "dev": {
+            "pairs": 200000,
+            "precision": "bf16",
+            "queries": 4000,
+            "shards": 16
+          },
+          "test": {
+            "pairs": 992900,
+            "precision": "bf16",
+            "queries": 19858,
+            "shards": 78
+          }
+        },
+        "steps": 1000,
+        "verified_artifacts": 196
+      },
+      "sha256": "d10d0cf705318be458b74ebadba6bbd2a54e1ff8bd5683f25707d846d0b9fe30"
+    },
+    "s1": {
+      "bytes": 11253847,
+      "file_count": 248,
+      "jobs": {
+        "kaggle_ce_q128_20261106": {
+          "checkpoint_sha256": "f0e63bbd9e473be0569d8e5475bc4c20aa82bc184218e7078ae43a5e39e4423e",
+          "dev_metrics": {
+            "candidate_order": {
+              "hits_at_1": 1187,
+              "hits_at_10": 2489,
+              "hits_at_100": 3470,
+              "hits_at_20": 2854,
+              "hits_at_5": 2097,
+              "mrr_at_10": 0.39436061507936504
+            },
+            "cross_encoder": {
+              "hits_at_1": 1104,
+              "hits_at_10": 2405,
+              "hits_at_100": 3470,
+              "hits_at_20": 2814,
+              "hits_at_5": 2012,
+              "mrr_at_10": 0.3718691468253968
+            },
+            "n_queries": 4000,
+            "role": "reused selection DEV. The run reports the cross-encoder-only order of the 50 candidates; fusion with the v2 and bi-encoder scores is fitted later on DEV folds, as for S5-dense",
+            "scoring_pairs_per_second": 317.0
+          },
+          "omitted_checkpoint_files": 3,
+          "splits": {
+            "dev": {
+              "pairs": 400000,
+              "precision": "fp16",
+              "queries": 4000,
+              "shards": 16
+            },
+            "test": {
+              "pairs": 1985800,
+              "precision": "fp16",
+              "queries": 19858,
+              "shards": 78
+            }
+          },
+          "steps": 2000,
+          "verified_artifacts": 196
+        },
+        "kaggle_ce_q256_20261106": {
+          "checkpoint_sha256": "4bc3e89bba870f0c5272b17c138e42dc06435c6259ba924068be34fd973d919f",
+          "dev_metrics": {
+            "candidate_order": {
+              "hits_at_1": 1187,
+              "hits_at_10": 2489,
+              "hits_at_100": 3470,
+              "hits_at_20": 2854,
+              "hits_at_5": 2097,
+              "mrr_at_10": 0.39436061507936504
+            },
+            "cross_encoder": {
+              "hits_at_1": 1347,
+              "hits_at_10": 2636,
+              "hits_at_100": 3470,
+              "hits_at_20": 2978,
+              "hits_at_5": 2262,
+              "mrr_at_10": 0.4349856150793651
+            },
+            "n_queries": 4000,
+            "role": "reused selection DEV. The run reports the cross-encoder-only order of the 50 candidates; fusion with the v2 and bi-encoder scores is fitted later on DEV folds, as for S5-dense",
+            "scoring_pairs_per_second": 144.1
+          },
+          "splits": {
+            "dev": {
+              "pairs": 400000,
+              "precision": "fp16",
+              "queries": 4000,
+              "shards": 16
+            }
+          },
+          "steps": 2000
+        }
+      },
+      "seconds": 10481.4,
+      "sha256": "628ac55154632b12779ac357cd94dcf9a9c6f87f27931e5508eaa991c19931f8"
+    },
+    "s2": {
+      "bytes": 9477092,
+      "file_count": 207,
+      "jobs": {
+        "kaggle_ce_q256_20261106": {
+          "checkpoint_sha256": "4bc3e89bba870f0c5272b17c138e42dc06435c6259ba924068be34fd973d919f",
+          "dev_metrics": {
+            "candidate_order": {
+              "hits_at_1": 1187,
+              "hits_at_10": 2489,
+              "hits_at_100": 3470,
+              "hits_at_20": 2854,
+              "hits_at_5": 2097,
+              "mrr_at_10": 0.39436061507936504
+            },
+            "cross_encoder": {
+              "hits_at_1": 1347,
+              "hits_at_10": 2636,
+              "hits_at_100": 3470,
+              "hits_at_20": 2978,
+              "hits_at_5": 2262,
+              "mrr_at_10": 0.4349856150793651
+            },
+            "n_queries": 4000,
+            "role": "reused selection DEV. The run reports the cross-encoder-only order of the 50 candidates; fusion with the v2 and bi-encoder scores is fitted later on DEV folds, as for S5-dense",
+            "scoring_pairs_per_second": 144.1
+          },
+          "omitted_checkpoint_files": 3,
+          "splits": {
+            "dev": {
+              "pairs": 400000,
+              "precision": "fp16",
+              "queries": 4000,
+              "shards": 16
+            },
+            "test": {
+              "pairs": 1985800,
+              "precision": "fp16",
+              "queries": 19858,
+              "shards": 78
+            }
+          },
+          "steps": 2000,
+          "verified_artifacts": 196
+        }
+      },
+      "seconds": 14563.2,
+      "sha256": "36053454c7484cd975620eaa363e781041264bffaa05e8998bf5f15ff0cc044c"
+    },
+    "s3": {
+      "bytes": 16951330,
+      "file_count": 362,
+      "jobs": {
+        "kaggle_ce_q256seed7_20261107": {
+          "checkpoint_sha256": "7954b1ae778be404a9ba37086586a9845b7080f9e39338e26544d97ab1ab30a4",
+          "dev_metrics": {
+            "candidate_order": {
+              "hits_at_1": 1187,
+              "hits_at_10": 2489,
+              "hits_at_100": 3470,
+              "hits_at_20": 2854,
+              "hits_at_5": 2097,
+              "mrr_at_10": 0.39436061507936504
+            },
+            "cross_encoder": {
+              "hits_at_1": 1357,
+              "hits_at_10": 2635,
+              "hits_at_100": 3470,
+              "hits_at_20": 2979,
+              "hits_at_5": 2260,
+              "mrr_at_10": 0.43582321428571424
+            },
+            "n_queries": 4000,
+            "role": "reused selection DEV. The run reports the cross-encoder-only order of the 100 candidates; fusion with the v2 and bi-encoder scores is fitted later on DEV folds",
+            "scoring_pairs_per_second": 127.1
+          },
+          "omitted_checkpoint_files": 3,
+          "splits": {
+            "dev": {
+              "pairs": 400000,
+              "precision": "fp16",
+              "queries": 4000,
+              "shards": 16
+            },
+            "test": {
+              "pairs": 1985800,
+              "precision": "fp16",
+              "queries": 19858,
+              "shards": 78
+            }
+          },
+          "steps": 2000,
+          "verified_artifacts": 196
+        },
+        "kaggle_ce_q256w2_20261107": {
+          "checkpoint_sha256": "4bc3e89bba870f0c5272b17c138e42dc06435c6259ba924068be34fd973d919f",
+          "dev_metrics": {
+            "candidate_order": {
+              "hits_at_1": 929,
+              "hits_at_10": 1886,
+              "hits_at_100": 2554,
+              "hits_at_20": 2143,
+              "hits_at_5": 1601,
+              "mrr_at_10": 0.42495746319943245
+            },
+            "cross_encoder": {
+              "hits_at_1": 577,
+              "hits_at_10": 1419,
+              "hits_at_100": 2554,
+              "hits_at_20": 1765,
+              "hits_at_5": 1133,
+              "mrr_at_10": 0.28552986720759066
+            },
+            "n_queries": 2864,
+            "role": "reused selection DEV. The run reports the cross-encoder-only order of the 100 candidates; fusion with the v2 and bi-encoder scores is fitted later on DEV folds; only queries with a second window are scored (query_index.npy), the rest are missing in fusion",
+            "scoring_pairs_per_second": 156.0
+          },
+          "omitted_checkpoint_files": 0,
+          "splits": {
+            "dev": {
+              "pairs": 286400,
+              "precision": "fp16",
+              "queries": 2864,
+              "shards": 12
+            },
+            "test": {
+              "pairs": 1441900,
+              "precision": "fp16",
+              "queries": 14419,
+              "shards": 57
+            }
+          },
+          "steps": 0,
+          "verified_artifacts": 150
+        }
+      },
+      "seconds": 26796.7,
+      "sha256": "a8c24c90dc24fdbe1b128ccefdec041c3a43f31a1090d691b1dec35514fe0c74"
+    },
+    "s4": {
+      "bytes": 9054614,
+      "file_count": 408,
+      "jobs": {
+        "kaggle_ce_q256xa_20261107": {
+          "checkpoint_sha256": "4bc3e89bba870f0c5272b17c138e42dc06435c6259ba924068be34fd973d919f",
+          "dev_metrics": {
+            "candidate_order": {
+              "hits_at_1": 14,
+              "hits_at_10": 67,
+              "hits_at_20": 110,
+              "hits_at_5": 46,
+              "hits_at_50": 178,
+              "mrr_at_10": 0.006795436507936508
+            },
+            "cross_encoder": {
+              "hits_at_1": 55,
+              "hits_at_10": 130,
+              "hits_at_20": 154,
+              "hits_at_5": 100,
+              "hits_at_50": 178,
+              "mrr_at_10": 0.018359325396825398
+            },
+            "n_queries": 4000,
+            "role": "reused selection DEV. The run reports the cross-encoder-only order of these extra candidates (most queries have no gold among them); the union with the scored top-100 is fitted later on DEV folds",
+            "scoring_pairs_per_second": 161.5
+          },
+          "omitted_checkpoint_files": 0,
+          "splits": {
+            "dev": {
+              "pairs": 200000,
+              "precision": "fp16",
+              "queries": 4000,
+              "shards": 16
+            },
+            "test": {
+              "pairs": 992900,
+              "precision": "fp16",
+              "queries": 19858,
+              "shards": 78
+            }
+          },
+          "steps": 0,
+          "verified_artifacts": 196
+        },
+        "kaggle_ce_q256xb_20261107": {
+          "checkpoint_sha256": "4bc3e89bba870f0c5272b17c138e42dc06435c6259ba924068be34fd973d919f",
+          "dev_metrics": {
+            "candidate_order": {
+              "hits_at_1": 1,
+              "hits_at_10": 17,
+              "hits_at_20": 32,
+              "hits_at_5": 4,
+              "hits_at_50": 69,
+              "mrr_at_10": 0.0008019841269841269
+            },
+            "cross_encoder": {
+              "hits_at_1": 17,
+              "hits_at_10": 52,
+              "hits_at_20": 61,
+              "hits_at_5": 38,
+              "hits_at_50": 69,
+              "mrr_at_10": 0.006409325396825397
+            },
+            "n_queries": 4000,
+            "role": "reused selection DEV. The run reports the cross-encoder-only order of these extra candidates (most queries have no gold among them); the union with the scored top-100 is fitted later on DEV folds",
+            "scoring_pairs_per_second": 147.0
+          },
+          "omitted_checkpoint_files": 0,
+          "splits": {
+            "dev": {
+              "pairs": 200000,
+              "precision": "fp16",
+              "queries": 4000,
+              "shards": 16
+            },
+            "test": {
+              "pairs": 992900,
+              "precision": "fp16",
+              "queries": 19858,
+              "shards": 78
+            }
+          },
+          "steps": 0,
+          "verified_artifacts": 196
+        }
+      },
+      "seconds": 8344.2,
+      "sha256": "0cfa618cb219cdcc2ad8d7f899edadd0340cbcf4134f8943ae42b79715d26e68"
+    }
+  },
+  "replay_delivery": {
+    "archives": {
+      "private_assets": {
+        "archive": "reviewmatch_u50_replay_assets_verified_20261107.tar.gz",
+        "bytes": 292247809,
+        "files": 49,
+        "sha256": "ee35a8c27dea4e1d8abb2000baa41078f1ce24ce9f22f3be47f94a900139364f",
+        "source_fingerprint": "64e0a3e8b16304ce1d7da66ffe2ebb4fcb83916d77b3aa8d049b26271dd72fe8"
+      },
+      "source": {
+        "archive": "reviewmatch_u50_replay_source_verified_20261107.zip",
+        "bytes": 254577,
+        "sha256": "00a8656313a589701e0709af4fbbd63837722f32b29109f4d58e4ffb2ebe4af5"
+      }
+    },
+    "artifacts": {
+      "dev_ranks.npz": "0c24458d6b66e1774ccb2a9e18c257e6ac85ea99f29118e2390ed35bd9e80583",
+      "test_predictions.csv": "93c5b55db06262f7753716bbff4fa001b1c7b70f688c5d1cdd87895f5f4b1aad",
+      "validation_predictions.csv": "bc5056b89cd14a5d59e530076dfec131db8a27e8a1003154d95353da0c65b909"
+    },
+    "environment": {
+      "lightgbm": "4.6.0",
+      "machine": "arm64",
+      "packages": {
+        "huggingface-hub": null,
+        "numpy": "2.2.6",
+        "safetensors": null,
+        "scipy": "1.15.3",
+        "tokenizers": null,
+        "torch": null,
+        "transformers": null
+      },
+      "python": "3.11.15",
+      "system": "Darwin",
+      "utc_time": "2026-11-07T14:12:04.240640+00:00"
+    },
+    "seconds": 68.3,
+    "starting_point": "Saved candidate scores and embeddings; no new GPU scoring or neural retraining",
+    "verified": true
+  },
+  "required_baseline_csvs": {
+    "1_bm25": {
+      "columns": 11,
+      "fresh_replay_byte_match": true,
+      "n_queries": 19858,
+      "replay_input": "Official release",
+      "sha256": "5fc9e99a370c05da784c60302e2e2b3e5b5d4d3f77f65be8d790777c4ca6a95c",
+      "source": "runs/bm25_baseline_20261028/test_predictions.csv",
+      "top_k": 10,
+      "valid": true
+    },
+    "2_dense": {
+      "columns": 11,
+      "fresh_replay_byte_match": true,
+      "n_queries": 19858,
+      "replay_input": "Verified AWS embeddings",
+      "sha256": "c65457718e6d006a59488f2d744942348b851a61f46f514197e65876788aa5db",
+      "source": "runs/aws_core_20261105_exports/balanced128_mean.csv",
+      "top_k": 10,
+      "valid": true
+    },
+    "3_ltr": {
+      "columns": 11,
+      "fresh_replay_byte_match": true,
+      "n_queries": 19858,
+      "replay_input": "Verified AWS embeddings",
+      "sha256": "3c7c27c503f47e93666a56cf1b216afe5312477d1070133b0a19f804731a5f11",
+      "source": "runs/aws_core_20261105_exports/bert_top2.csv",
+      "top_k": 10,
+      "valid": true
+    }
+  },
+  "review_scope": "Local audit of the saved runs and source changes on 2026-11-07",
+  "review_window_replay": {
+    "all_queries": 39858,
+    "nonempty_second_window": 28599,
+    "tokens_lengths_and_manifest_byte_match": true
+  },
+  "runner_fixture": {
+    "success": {
+      "fallback_device": 0,
+      "results_archived": true,
+      "session_exit": 0,
+      "worker_exit": 0
+    },
+    "worker_failed": {
+      "fallback_device": 0,
+      "results_archived": true,
+      "session_exit": 1,
+      "worker_exit": 7
+    }
+  },
+  "s1_s2_q256_dev_identical": true,
+  "source_base_commit": "a4a53347141a44e5525e2743e812081220a77f6a",
+  "split_sha256": "a0f697c75b9e2f2a709895aa5559f31d26728cabff29fbb24bde50e7705acd66",
+  "submission_copies": {
+    "C4": {
+      "columns": 11,
+      "n_queries": 19858,
+      "sha256": "5bfe421849499298ec500eed9b1e24b5b8b007da622e16e140272a563b0efdf2",
+      "top_k": 10,
+      "valid": true
+    },
+    "U50": {
+      "columns": 11,
+      "n_queries": 19858,
+      "sha256": "93c5b55db06262f7753716bbff4fa001b1c7b70f688c5d1cdd87895f5f4b1aad",
+      "top_k": 10,
+      "valid": true
+    }
+  },
+  "tests": {
+    ".venv": {
+      "failed": 0,
+      "passed": 81,
+      "skipped": 33
+    },
+    ".venv-neural": {
+      "failed": 0,
+      "passed": 105,
+      "skipped": 9
+    },
+    ".venv-rerank": {
+      "failed": 0,
+      "passed": 90,
+      "skipped": 24
+    }
+  },
+  "title_overlap": {
+    "definition": "Unique normalized title tokens occurring in the five reviews / unique title tokens, empty title = 0",
+    "slices": {
+      "25_to_under_50_percent": {
+        "C4_covered": 1787,
+        "C4_hits": 1330,
+        "U50_covered": 1852,
+        "U50_hits": 1338,
+        "membership_sha256": "762cf606d6c475b50b0849643d67fa892a50d5931b8f5ac8739dc49ea70041dd",
+        "queries": 1988
+      },
+      "50_percent_or_more": {
+        "C4_covered": 1341,
+        "C4_hits": 1221,
+        "U50_covered": 1347,
+        "U50_hits": 1220,
+        "membership_sha256": "dafe2b5521acfd4da901e52cb5ea3e3520ac3593296ce11bcb41f1c7b210bc04",
+        "queries": 1354
+      },
+      "under_25_percent": {
+        "C4_covered": 339,
+        "C4_hits": 215,
+        "U50_covered": 437,
+        "U50_hits": 256,
+        "membership_sha256": "6036671349c865a5e481459ab26d740faf415889baaf2245f097da194c9c2cb9",
+        "queries": 629
+      },
+      "zero": {
+        "C4_covered": 3,
+        "C4_hits": 3,
+        "U50_covered": 12,
+        "U50_hits": 10,
+        "membership_sha256": "53b7bf09916cc55bc2f1a1e7ea0d2c3645ccb8ad18bc633787abca03e74c8ece",
+        "queries": 29
+      }
+    }
+  }
+}

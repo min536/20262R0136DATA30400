@@ -1,0 +1,15 @@
+{
+  "reference": "experiments/u50_score_upgrade.json",
+  "question": "Can an independent full-text match or training-neighbor prior recover misses within the frozen U50 candidates?",
+  "trials": ["U50_char", "U50_neighbors", "U50_char_neighbors"],
+  "char": {"ngram_min": 3, "ngram_max": 5, "min_df": 1},
+  "neighbors": {
+    "frozen_run": "runs/aws_core_20261105_retrieved/final_project/runs/aws_core_20261105",
+    "weight_centered_bert": 0.25,
+    "count": 32,
+    "temperature": 0.05,
+    "retrieval_probe": 50
+  },
+  "selection": {"resamples": 30000, "seed": 42, "family_alpha": 0.05, "family_trials": 6},
+  "limits": "Second experiment on reused DEV. All rankers use the same folds, 150 candidates, q256 scores and model settings. The retrieval probe measures candidate coverage only."
+}
