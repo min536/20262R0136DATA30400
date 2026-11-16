@@ -46,6 +46,21 @@ class BatchingTests(unittest.TestCase):
         self.assertEqual(len(packed), 32)
         self.assertEqual(packed.count(11), 24)
 
+    def test_review_windows_continue_each_review(self):
+        from reviewmatch.batching import review_window_tokens
+
+        reviews = [[10] * 3, [11] * 20, [12] * 9, [13] * 2, [14] * 30]
+        first = review_window_tokens(reviews, 32, 1, 2, 1)
+        self.assertEqual(first, pack_reviews(reviews, 32, 1, 2))
+        second = review_window_tokens(reviews, 32, 1, 2, 2)
+        self.assertEqual([first.count(token) for token in range(10, 15)], [3, 7, 7, 2, 7])
+        self.assertEqual([second.count(token) for token in range(10, 15)], [0, 12, 2, 0, 12])
+        self.assertEqual(second.count(2), 5)
+        short = [[10], [11], [], [12, 12], [13]]
+        self.assertEqual(review_window_tokens(short, 32, 1, 2, 2), [1, 2, 2, 2, 2, 2])
+        with self.assertRaises(ValueError):
+            review_window_tokens(reviews, 32, 1, 2, 0)
+
     def test_block_search_matches_full_matrix_and_ties(self):
         rng = np.random.default_rng(12)
         queries, catalog = rng.normal(size=(7, 5)).astype('float32'), rng.normal(size=(31, 5)).astype('float32')
@@ -166,6 +181,44 @@ class NeuralTests(unittest.TestCase):
             self.assertEqual(a['loss_history'], b['loss_history'])
             for key, value in first.state_dict().items():
                 self.assertTrue(torch.equal(value, second.state_dict()[key]))
+
+    def test_bi_encoder_retries_skipped_fp16_update_with_same_rng(self):
+        class FirstUpdateOverflow:
+            def __init__(self):
+                self.calls = 0
+
+            def scale(self, loss):
+                return loss
+
+            def unscale_(self, optimizer):
+                pass
+
+            def get_scale(self):
+                return 2.0 if self.calls == 0 else 1.0
+
+            def step(self, optimizer):
+                if self.calls:
+                    optimizer.step()
+
+            def update(self):
+                self.calls += 1
+
+            def state_dict(self):
+                return {"calls": self.calls}
+
+        config = {'learning_rate': 0.001, 'epochs': 1, 'microbatch': 2, 'accumulation': 2, 'temperature': 0.1, 'unfreeze_last_layers': 1}
+        arguments = (self.tokens, self.lengths, self.tokens, self.lengths, self.pairs, config)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            plain, expected = finetune_encoder(copy.deepcopy(self.model), *arguments, root / "plain", self.device, "synthetic")
+            scaler = FirstUpdateOverflow()
+            with patch.object(torch.amp, "GradScaler", return_value=scaler):
+                retried, actual = finetune_encoder(copy.deepcopy(self.model), *arguments, root / "retried", self.device, "synthetic")
+            self.assertEqual(actual["amp_overflow_retries"], 1)
+            self.assertEqual(actual["loss_history"], expected["loss_history"])
+            self.assertEqual(scaler.calls, actual["completed_steps"] + 1)
+            for key, value in plain.state_dict().items():
+                self.assertTrue(torch.equal(value, retried.state_dict()[key]), key)
 
     def test_encoder_continuous_and_resumed_full_state(self):
         config = {'learning_rate': 0.001, 'epochs': 2, 'microbatch': 2, 'accumulation': 2, 'temperature': 0.1, 'unfreeze_last_layers': 1}

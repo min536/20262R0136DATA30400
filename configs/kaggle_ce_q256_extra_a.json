@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "stage": "6_cross_encoder_kaggle_bert_extras",
+  "question": "Scores the trained ce_e2_q256 model gives the 100 extra candidates per query from the BERT bi-encoder (prepared/ce_20261107_bert_extra100: the first 100 items of the full-catalog bi-encoder order not in the scored S5-dense top-100). Extra columns 1-50 run on one GPU and 51-100 on the other; the DEV fusion then asks whether a stack over the top-100 plus these extras puts more gold products in the top 10 than C4 (3,470 -> 3,717 DEV gold products inside the candidates).",
+  "model_id": "google-bert/bert-base-uncased",
+  "revision": "86b5e0934494bd15c9632b12f734a8a67f723594",
+  "seed": 42,
+  "max_session_seconds": 40500,
+  "reserve_seconds": 1800,
+  "input": {
+    "variant": "balanced256",
+    "query_tokens": 256,
+    "product_tokens": 256,
+    "layout": "[CLS] review group [SEP] product metadata [SEP]; segment 0 for the review part, 1 for the product part; the product's own [CLS] is dropped",
+    "max_pair_tokens": 511
+  },
+  "candidates": {
+    "depth": 100,
+    "columns": [
+      0,
+      50
+    ],
+    "dev_test": "extra columns 1-50 of prepared/ce_20261107_bert_extra100 (scripts/build_ce_extra_candidates.py), identical rule for DEV and test",
+    "train_negatives": "not used (score-only); the train arrays are copied from prepared/ce_20261106_d100"
+  },
+  "trials": [
+    {
+      "id": "ce_xa_q256",
+      "tier": "core",
+      "learning_rate": 2e-05,
+      "negatives": 7,
+      "queries_per_update": 16,
+      "warmup_fraction": 0.1,
+      "weight_decay": 0.01,
+      "dropout": 0.1,
+      "head": "pretrained pooler (tanh) + dropout + linear",
+      "epochs": 2,
+      "microbatch_queries": 4,
+      "checkpoint_seconds": 900,
+      "init_checkpoint": {
+        "glob": "**/runs/kaggle_ce_q256_20261106/results/ce_e2_q256/checkpoint/state_00002000_*.pt",
+        "sha256": "4bc3e89bba870f0c5272b17c138e42dc06435c6259ba924068be34fd973d919f",
+        "step": 2000,
+        "source": "Kaggle s1-20261106 output, ce_e2_q256 final checkpoint (training.json checkpoint_sha256)"
+      }
+    }
+  ],
+  "loss": "softmax cross-entropy over each query's group (gold first, then its sampled negatives); negatives are drawn per (epoch, query) from a seeded generator so a resumed run sees the same groups",
+  "scoring": {
+    "pairs_per_batch": 512,
+    "shard_queries": 256,
+    "order": "DEV first, then test; pairs sorted by length (longest first) inside each shard, next batch built on a background thread"
+  },
+  "evaluation": {
+    "dev_role": "reused selection DEV. The run reports the cross-encoder-only order of these extra candidates (most queries have no gold among them); the union with the scored top-100 is fitted later on DEV folds",
+    "test": "scores only; no labels"
+  },
+  "hardware": "Kaggle Notebook GPU (T4 16GB, fp16). Score-only: no training, the q256 weights are loaded from the s1 checkpoint."
+}

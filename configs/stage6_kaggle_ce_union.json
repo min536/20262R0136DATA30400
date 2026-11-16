@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "stage": "6_ce_fusion_kaggle_union",
+  "question": "Does widening the cross-encoder candidates from the S5-dense top-100 to the top-100 plus the first K BERT bi-encoder items outside it (K = 25, 50 or 100) put more DEV gold products in the top 10 of the same 8-feature stack than C4?",
+  "hypothesis": "The extras bring 127 (K=25), 178 (K=50) or 247 (K=100) DEV gold products into the candidates (3,470 -> 3,717 of 4,000). In Stage 5 v3 the lexical features lifted only 10 of 212 added gold products into the top 10; the cross-encoder reads the review and the product together, so it should lift more of them. The risk is that 50-100 extra distractors per query push existing gold products out of the top 10.",
+  "inputs": {
+    "fusion_run": "runs/stage5_dense_fusion_20261105",
+    "ce_results": "runs/kaggle_ce_s2_20261106_retrieved/runs/kaggle_ce_q256_20261106/results/ce_e2_q256",
+    "prepared": "prepared/ce_20261106_d100",
+    "anchor_dev_hits_at_10": 2489,
+    "extra_candidates": {
+      "prepared": "prepared/ce_20261107_bert_extra100",
+      "scores": [
+        {
+          "path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xa_20261107/results/ce_xa_q256",
+          "columns": [
+            0,
+            50
+          ]
+        },
+        {
+          "path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xb_20261107/results/ce_xb_q256",
+          "columns": [
+            50,
+            100
+          ]
+        }
+      ],
+      "role": "seed-42 q256 cross-encoder scores (score-only, s1 checkpoint) of the 100 bi-encoder extras; v2 score and S5-dense position exist only for the ~5% of extras inside the Stage 1 pool, the rest are missing"
+    }
+  },
+  "dev_folds": {
+    "k": 5,
+    "seed": 42
+  },
+  "methods": [
+    {
+      "id": "C0_s5_top50",
+      "type": "anchor",
+      "role": "S5-dense in-sample order of the 100 candidates (weight 0.5 chosen on all DEV)"
+    },
+    {
+      "id": "C1_ce_only",
+      "type": "ce_only",
+      "role": "cross-encoder order alone; reference, not eligible for selection"
+    },
+    {
+      "id": "C4_stack",
+      "type": "stacked_lambdamart",
+      "early_stopping_fraction": 0.2,
+      "ranker": {
+        "objective": "lambdarank",
+        "metric": "ndcg",
+        "eval_at": [
+          10
+        ],
+        "learning_rate": 0.05,
+        "max_rounds": 2000,
+        "early_stopping_rounds": 100,
+        "seed": 42,
+        "num_threads": 4
+      },
+      "configuration": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 50,
+        "feature_fraction": 1.0,
+        "bagging_fraction": 0.8,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0
+      }
+    },
+    {
+      "early_stopping_fraction": 0.2,
+      "ranker": {
+        "objective": "lambdarank",
+        "metric": "ndcg",
+        "eval_at": [
+          10
+        ],
+        "learning_rate": 0.05,
+        "max_rounds": 2000,
+        "early_stopping_rounds": 100,
+        "seed": 42,
+        "num_threads": 4
+      },
+      "configuration": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 50,
+        "feature_fraction": 1.0,
+        "bagging_fraction": 0.8,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0
+      },
+      "id": "U25_stack",
+      "type": "stacked_union",
+      "extra_columns": 25,
+      "role": "C4's stack over the top-100 plus the first 25 extras (125 candidates)"
+    },
+    {
+      "early_stopping_fraction": 0.2,
+      "ranker": {
+        "objective": "lambdarank",
+        "metric": "ndcg",
+        "eval_at": [
+          10
+        ],
+        "learning_rate": 0.05,
+        "max_rounds": 2000,
+        "early_stopping_rounds": 100,
+        "seed": 42,
+        "num_threads": 4
+      },
+      "configuration": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 50,
+        "feature_fraction": 1.0,
+        "bagging_fraction": 0.8,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0
+      },
+      "id": "U50_stack",
+      "type": "stacked_union",
+      "extra_columns": 50,
+      "role": "C4's stack over the top-100 plus the first 50 extras (150 candidates)"
+    },
+    {
+      "early_stopping_fraction": 0.2,
+      "ranker": {
+        "objective": "lambdarank",
+        "metric": "ndcg",
+        "eval_at": [
+          10
+        ],
+        "learning_rate": 0.05,
+        "max_rounds": 2000,
+        "early_stopping_rounds": 100,
+        "seed": 42,
+        "num_threads": 4
+      },
+      "configuration": {
+        "num_leaves": 15,
+        "min_data_in_leaf": 50,
+        "feature_fraction": 1.0,
+        "bagging_fraction": 0.8,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0
+      },
+      "id": "U100_stack",
+      "type": "stacked_union",
+      "extra_columns": 100,
+      "role": "C4's stack over the top-100 plus all 100 extras (200 candidates)"
+    }
+  ],
+  "selection": {
+    "metric": "out-of-fold DEV hits_at_10 with the paired bootstrap candidate policy",
+    "candidate_policy": {"kind": "smallest_union", "reference": "C4_stack"},
+    "ties": [
+      "mrr_at_10",
+      "method_order"
+    ],
+    "adopt": "selected out-of-fold hits@10 above S5-dense out-of-fold (2,485) and paired bootstrap 95% CI lower bound above 0",
+    "compare_with_q256": "decided before any extra-candidate score existed (amended 2026-11-07 10:00 KST at the user's request to prefer fewer extra candidates): a union stack replaces C4 (2,769; public 0.71155) for submission only if its paired bootstrap against C4 has a CI lower bound above 0. Among the passing union stacks take the smallest K, unless a larger K beats that smaller one with its own paired bootstrap CI lower bound above 0. Several candidates on the same DEV: a selection, not a confirmation"
+  },
+  "limits": "DEV (4,000) is the reused selection set; the 100 candidates come from a weight chosen on all DEV. fp16 on T4 differs from the bf16 AWS run. Not a Kaggle score. The extra candidates come from the bi-encoder trained on the 16,000 training-partition queries (DEV and test out-of-sample).",
+  "bootstrap": {
+    "resamples": 10000,
+    "seed": 42,
+    "references": [
+      "C4_stack",
+      "U25_stack",
+      "U50_stack"
+    ]
+  }
+}
