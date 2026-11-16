@@ -1,0 +1,595 @@
+{
+  "checks": {
+    "note": "The two window_not_full counts estimate how often the word reconstruction miscounts a kept word as lost; they should be near 0.",
+    "outcomes_match_u50_record": true,
+    "queries_with_unknown_piece_in_window": 254,
+    "queries_with_window_not_full": 1125,
+    "title_coverage_slices": {
+      "25_to_under_50_percent": 1988,
+      "50_percent_or_more": 1354,
+      "under_25_percent": 629,
+      "zero": 29
+    },
+    "window_not_full_but_cue_counted_lost": 0,
+    "window_not_full_but_review_word_missing": 11
+  },
+  "date_run": "2026-11-10",
+  "elapsed_seconds": 4.6,
+  "exclusive": {
+    "cue_in_input_but_outranked": {
+      "hit": {
+        "count": 1957,
+        "share": 0.6929886685552408
+      },
+      "outside": {
+        "count": 117,
+        "share": 0.33238636363636365
+      },
+      "rank_fail": {
+        "count": 475,
+        "share": 0.5764563106796117
+      },
+      "rank_fail_share_minus_hit_share": -0.1165323578756291
+    },
+    "cue_truncated": {
+      "hit": {
+        "count": 575,
+        "share": 0.20361189801699717
+      },
+      "outside": {
+        "count": 34,
+        "share": 0.09659090909090909
+      },
+      "rank_fail": {
+        "count": 161,
+        "share": 0.1953883495145631
+      },
+      "rank_fail_share_minus_hit_share": -0.008223548502434064
+    },
+    "variant_confusion": {
+      "hit": {
+        "count": 33,
+        "share": 0.011685552407932011
+      },
+      "outside": {
+        "count": 1,
+        "share": 0.002840909090909091
+      },
+      "rank_fail": {
+        "count": 7,
+        "share": 0.00849514563106796
+      },
+      "rank_fail_share_minus_hit_share": -0.0031904067768640503
+    },
+    "vocabulary_mismatch": {
+      "hit": {
+        "count": 259,
+        "share": 0.09171388101983002
+      },
+      "outside": {
+        "count": 200,
+        "share": 0.5681818181818182
+      },
+      "rank_fail": {
+        "count": 181,
+        "share": 0.2196601941747573
+      },
+      "rank_fail_share_minus_hit_share": 0.12794631315492727
+    }
+  },
+  "flags": {
+    "cue_truncated": {
+      "hit": {
+        "count": 584,
+        "share": 0.20679886685552407
+      },
+      "outside": {
+        "count": 34,
+        "share": 0.09659090909090909
+      },
+      "rank_fail": {
+        "count": 161,
+        "share": 0.1953883495145631
+      },
+      "rank_fail_share_minus_hit_share": -0.011410517340960963
+    },
+    "variant_confusion": {
+      "hit": {
+        "count": 33,
+        "share": 0.011685552407932011
+      },
+      "outside": {
+        "count": 1,
+        "share": 0.002840909090909091
+      },
+      "rank_fail": {
+        "count": 7,
+        "share": 0.00849514563106796
+      },
+      "rank_fail_share_minus_hit_share": -0.0031904067768640503
+    },
+    "vocabulary_mismatch": {
+      "hit": {
+        "count": 266,
+        "share": 0.09419263456090651
+      },
+      "outside": {
+        "count": 209,
+        "share": 0.59375
+      },
+      "rank_fail": {
+        "count": 183,
+        "share": 0.2220873786407767
+      },
+      "rank_fail_share_minus_hit_share": 0.1278947440798702
+    }
+  },
+  "flags_held_per_query": {
+    "0": {
+      "hit": {
+        "count": 1957,
+        "share": 0.6929886685552408
+      },
+      "outside": {
+        "count": 117,
+        "share": 0.33238636363636365
+      },
+      "rank_fail": {
+        "count": 475,
+        "share": 0.5764563106796117
+      },
+      "rank_fail_share_minus_hit_share": -0.1165323578756291
+    },
+    "1": {
+      "hit": {
+        "count": 851,
+        "share": 0.3013456090651558
+      },
+      "outside": {
+        "count": 226,
+        "share": 0.6420454545454546
+      },
+      "rank_fail": {
+        "count": 347,
+        "share": 0.4211165048543689
+      },
+      "rank_fail_share_minus_hit_share": 0.11977089578921313
+    },
+    "2": {
+      "hit": {
+        "count": 16,
+        "share": 0.0056657223796034
+      },
+      "outside": {
+        "count": 9,
+        "share": 0.02556818181818182
+      },
+      "rank_fail": {
+        "count": 2,
+        "share": 0.0024271844660194173
+      },
+      "rank_fail_share_minus_hit_share": -0.0032385379135839824
+    },
+    "3": {
+      "hit": {
+        "count": 0,
+        "share": 0.0
+      },
+      "outside": {
+        "count": 0,
+        "share": 0.0
+      },
+      "rank_fail": {
+        "count": 0,
+        "share": 0.0
+      },
+      "rank_fail_share_minus_hit_share": 0.0
+    }
+  },
+  "inputs": {
+    "data": {
+      "counts": {
+        "catalog": 50000,
+        "taxonomy": 500,
+        "test": 19858,
+        "train": 20000
+      },
+      "empty_metadata_fields": {
+        "description": 19837,
+        "features": 1229,
+        "store": 28,
+        "title": 0
+      },
+      "files": {
+        "catalog.json": {
+          "bytes": 71779612,
+          "sha256": "8862de3da0ad211eae04beff4dfeecabbc4ba68a346e014b63670bb9362f440d"
+        },
+        "category_taxonomy.txt": {
+          "bytes": 39858,
+          "sha256": "aeb6d7ed977ca6dc7525460e7ba9a5187d1c74f2b6ad0e201bfcbf5cc9db872f"
+        },
+        "test_queries.json": {
+          "bytes": 59264458,
+          "sha256": "3f175c4a9517df20b15547b04f5ac556ccee56c51862d0ebc0705477429d87a8"
+        },
+        "train_gold.json": {
+          "bytes": 60287769,
+          "sha256": "8802f520f524f430ab796fc15ab14bb6acc6f6d0c414573faf5258798df4c80c"
+        }
+      }
+    },
+    "operation_sha256": "5b543281c59f32497f73980bbc5279a7b389c377878f9edb310ae1102d2754c5",
+    "plan_sha256": "e7110702a708c0b88e435c227bac3e58ff5c2822943ffc9e81b6822b08acfe2e",
+    "source": "64e0a3e8b16304ce1d7da66ffe2ebb4fcb83916d77b3aa8d049b26271dd72fe8",
+    "token_cache_identity": "8fe6f4e149361a9e886339e8b1e0be313c48ac8c6c7c9df9b705b2692f4c77e7",
+    "u50_dev_npz_sha256": "86f718c575f66547abf61e367406d2d006294d88a83d0ca497e2be451f7ab6f7"
+  },
+  "other_measures": {
+    "no_distinctive_title_word": {
+      "hit": {
+        "count": 3,
+        "share": 0.0010623229461756375
+      },
+      "outside": {
+        "count": 0,
+        "share": 0.0
+      },
+      "rank_fail": {
+        "count": 0,
+        "share": 0.0
+      },
+      "rank_fail_share_minus_hit_share": -0.0010623229461756375
+    },
+    "no_distinctive_title_word_in_reviews": {
+      "hit": {
+        "count": 127,
+        "share": 0.044971671388101986
+      },
+      "outside": {
+        "count": 179,
+        "share": 0.5085227272727273
+      },
+      "rank_fail": {
+        "count": 98,
+        "share": 0.11893203883495146
+      },
+      "rank_fail_share_minus_hit_share": 0.07396036744684947
+    },
+    "review_window_full": {
+      "hit": {
+        "count": 2116,
+        "share": 0.7492917847025495
+      },
+      "outside": {
+        "count": 202,
+        "share": 0.5738636363636364
+      },
+      "rank_fail": {
+        "count": 557,
+        "share": 0.6759708737864077
+      },
+      "rank_fail_share_minus_hit_share": -0.07332091091614179
+    },
+    "title_coverage_25_to_50_percent": {
+      "hit": {
+        "count": 1338,
+        "share": 0.4737960339943343
+      },
+      "outside": {
+        "count": 136,
+        "share": 0.38636363636363635
+      },
+      "rank_fail": {
+        "count": 514,
+        "share": 0.6237864077669902
+      },
+      "rank_fail_share_minus_hit_share": 0.14999037377265595
+    },
+    "title_coverage_50_percent_or_more": {
+      "hit": {
+        "count": 1220,
+        "share": 0.43201133144475923
+      },
+      "outside": {
+        "count": 7,
+        "share": 0.019886363636363636
+      },
+      "rank_fail": {
+        "count": 127,
+        "share": 0.154126213592233
+      },
+      "rank_fail_share_minus_hit_share": -0.27788511785252623
+    },
+    "variants_above_gold_at_least_1": {
+      "hit": {
+        "count": 69,
+        "share": 0.02443342776203966
+      },
+      "outside": {
+        "count": 0,
+        "share": 0.0
+      },
+      "rank_fail": {
+        "count": 55,
+        "share": 0.06674757281553398
+      },
+      "rank_fail_share_minus_hit_share": 0.04231414505349432
+    },
+    "variants_in_150_candidates_at_least_2": {
+      "hit": {
+        "count": 52,
+        "share": 0.018413597733711047
+      },
+      "outside": {
+        "count": 3,
+        "share": 0.008522727272727272
+      },
+      "rank_fail": {
+        "count": 21,
+        "share": 0.025485436893203883
+      },
+      "rank_fail_share_minus_hit_share": 0.0070718391594928355
+    },
+    "variants_in_catalog_at_least_2": {
+      "hit": {
+        "count": 55,
+        "share": 0.019475920679886686
+      },
+      "outside": {
+        "count": 8,
+        "share": 0.022727272727272728
+      },
+      "rank_fail": {
+        "count": 25,
+        "share": 0.03033980582524272
+      },
+      "rank_fail_share_minus_hit_share": 0.010863885145356033
+    }
+  },
+  "outcomes": {
+    "hit": 2824,
+    "outside": 352,
+    "rank_fail": 824
+  },
+  "plan": {
+    "control": "Every flag is computed the same way for hits, rank failures and out-of-candidate queries. A category counts as a likely cause only if its share among failures is clearly above its share among hits.",
+    "definitions": {
+      "cue_in_input_but_outranked": "A rank failure with none of the three flags above.",
+      "cue_truncated": "Of the distinctive title words that occur somewhere in the five reviews, at least cue_truncated_min_lost_share are absent from the 256-token review window the cross-encoder read.",
+      "distinctive_title_word": "A word of the gold title found in fewer than distinctive_title_df_share of the 50,000 catalog titles.",
+      "variant": "A candidate other than the gold product with the same non-empty normalized store and a title-token Jaccard with the gold title of at least variant_title_jaccard.",
+      "variant_confusion": "At least variant_min_in_top10 variants of the gold product in the U50 top 10.",
+      "vocabulary_mismatch": "Unique gold title tokens occurring in the five reviews / unique gold title tokens is below the threshold (the title-overlap definition of 2026-11-07)."
+    },
+    "fixed_on": "2026-11-10, before any per-category count was computed",
+    "priority": [
+      "variant_confusion",
+      "cue_truncated",
+      "vocabulary_mismatch",
+      "cue_in_input_but_outranked"
+    ],
+    "privacy": "Outputs are counts, shares, query IDs and hashes. No review text, token ID or product text is written.",
+    "question": "Which measurable conditions separate the 824 U50 rank failures and 352 out-of-candidate queries from the 2,824 hits on DEV?",
+    "sensitivity": {
+      "variant_min_in_top10": [
+        1,
+        2,
+        3
+      ],
+      "variant_title_jaccard": [
+        0.5,
+        0.6,
+        0.7
+      ]
+    },
+    "thresholds": {
+      "cue_truncated_min_lost_share": 0.33,
+      "distinctive_title_df_share": 0.01,
+      "variant_min_in_top10": 2,
+      "variant_title_jaccard": 0.6,
+      "vocabulary_mismatch_title_coverage_below": 0.25
+    },
+    "window": {
+      "max_length": 256,
+      "variant": "balanced256"
+    }
+  },
+  "queries": 4000,
+  "rank_fail_by_fold": {
+    "0": {
+      "cue_in_input_but_outranked": 86,
+      "cue_truncated": 35,
+      "variant_confusion": 1,
+      "vocabulary_mismatch": 35
+    },
+    "1": {
+      "cue_in_input_but_outranked": 108,
+      "cue_truncated": 28,
+      "variant_confusion": 0,
+      "vocabulary_mismatch": 29
+    },
+    "2": {
+      "cue_in_input_but_outranked": 91,
+      "cue_truncated": 29,
+      "variant_confusion": 1,
+      "vocabulary_mismatch": 37
+    },
+    "3": {
+      "cue_in_input_but_outranked": 98,
+      "cue_truncated": 32,
+      "variant_confusion": 3,
+      "vocabulary_mismatch": 42
+    },
+    "4": {
+      "cue_in_input_but_outranked": 92,
+      "cue_truncated": 37,
+      "variant_confusion": 2,
+      "vocabulary_mismatch": 38
+    }
+  },
+  "rank_fail_by_gold_rank": {
+    "11_20": {
+      "cue_in_input_but_outranked": 199,
+      "cue_truncated": 59,
+      "variant_confusion": 2,
+      "vocabulary_mismatch": 59
+    },
+    "21_50": {
+      "cue_in_input_but_outranked": 200,
+      "cue_truncated": 65,
+      "variant_confusion": 5,
+      "vocabulary_mismatch": 75
+    },
+    "51_150": {
+      "cue_in_input_but_outranked": 76,
+      "cue_truncated": 37,
+      "variant_confusion": 0,
+      "vocabulary_mismatch": 47
+    }
+  },
+  "rank_fail_membership_sha256": {
+    "cue_in_input_but_outranked": "0fc67df9ab37ee1039b691a1c958a2aa58dc21fb4a29425cd6c92895faa5c8f4",
+    "cue_truncated": "32721b360755aadedd8f96702833e3c97788f578f3d4a0ee2609d86d9d65b829",
+    "variant_confusion": "166bc212b6d0c33fd0f540876e6041151ae26e39a7de79080a7ad5c64a1bb5fd",
+    "vocabulary_mismatch": "defc92b2ae9b50173a6519fbb67ef0434aba24ffd84dda9efab4ef18d913ca9f"
+  },
+  "scope": "Reused DEV, U50 out-of-fold order. Counts describe association with failure, not its cause. No text is written.",
+  "sensitivity_variant_confusion": {
+    "jaccard_0.5_min_1": {
+      "hit": {
+        "count": 291,
+        "share": 0.10304532577903683
+      },
+      "outside": {
+        "count": 6,
+        "share": 0.017045454545454544
+      },
+      "rank_fail": {
+        "count": 31,
+        "share": 0.03762135922330097
+      },
+      "rank_fail_share_minus_hit_share": -0.06542396655573586
+    },
+    "jaccard_0.5_min_2": {
+      "hit": {
+        "count": 76,
+        "share": 0.026912181303116147
+      },
+      "outside": {
+        "count": 2,
+        "share": 0.005681818181818182
+      },
+      "rank_fail": {
+        "count": 11,
+        "share": 0.013349514563106795
+      },
+      "rank_fail_share_minus_hit_share": -0.013562666740009352
+    },
+    "jaccard_0.5_min_3": {
+      "hit": {
+        "count": 31,
+        "share": 0.010977337110481586
+      },
+      "outside": {
+        "count": 0,
+        "share": 0.0
+      },
+      "rank_fail": {
+        "count": 5,
+        "share": 0.006067961165048544
+      },
+      "rank_fail_share_minus_hit_share": -0.004909375945433042
+    },
+    "jaccard_0.6_min_1": {
+      "hit": {
+        "count": 188,
+        "share": 0.06657223796033994
+      },
+      "outside": {
+        "count": 3,
+        "share": 0.008522727272727272
+      },
+      "rank_fail": {
+        "count": 22,
+        "share": 0.02669902912621359
+      },
+      "rank_fail_share_minus_hit_share": -0.039873208834126345
+    },
+    "jaccard_0.6_min_2": {
+      "hit": {
+        "count": 33,
+        "share": 0.011685552407932011
+      },
+      "outside": {
+        "count": 1,
+        "share": 0.002840909090909091
+      },
+      "rank_fail": {
+        "count": 7,
+        "share": 0.00849514563106796
+      },
+      "rank_fail_share_minus_hit_share": -0.0031904067768640503
+    },
+    "jaccard_0.6_min_3": {
+      "hit": {
+        "count": 12,
+        "share": 0.00424929178470255
+      },
+      "outside": {
+        "count": 0,
+        "share": 0.0
+      },
+      "rank_fail": {
+        "count": 3,
+        "share": 0.0036407766990291263
+      },
+      "rank_fail_share_minus_hit_share": -0.0006085150856734237
+    },
+    "jaccard_0.7_min_1": {
+      "hit": {
+        "count": 118,
+        "share": 0.04178470254957507
+      },
+      "outside": {
+        "count": 1,
+        "share": 0.002840909090909091
+      },
+      "rank_fail": {
+        "count": 14,
+        "share": 0.01699029126213592
+      },
+      "rank_fail_share_minus_hit_share": -0.02479441128743915
+    },
+    "jaccard_0.7_min_2": {
+      "hit": {
+        "count": 19,
+        "share": 0.006728045325779037
+      },
+      "outside": {
+        "count": 0,
+        "share": 0.0
+      },
+      "rank_fail": {
+        "count": 4,
+        "share": 0.0048543689320388345
+      },
+      "rank_fail_share_minus_hit_share": -0.0018736763937402022
+    },
+    "jaccard_0.7_min_3": {
+      "hit": {
+        "count": 6,
+        "share": 0.002124645892351275
+      },
+      "outside": {
+        "count": 0,
+        "share": 0.0
+      },
+      "rank_fail": {
+        "count": 1,
+        "share": 0.0012135922330097086
+      },
+      "rank_fail_share_minus_hit_share": -0.0009110536593415664
+    }
+  }
+}

@@ -1,0 +1,277 @@
+{
+  "bootstrap": {
+    "resamples": 30000,
+    "seed": 42
+  },
+  "candidates": {
+    "depth": 100,
+    "dev_gold_in_candidates": 3470,
+    "dev_queries": 4000
+  },
+  "ce_alone": {
+    "mean_logit": {
+      "hits_at_10": 2656,
+      "losses_vs_seed42": 57,
+      "wins_vs_seed42": 77
+    },
+    "mean_z": {
+      "hits_at_10": 2659,
+      "losses_vs_seed42": 51,
+      "wins_vs_seed42": 74
+    },
+    "seed42": {
+      "hits_at_10": 2636,
+      "losses_vs_seed42": 0,
+      "wins_vs_seed42": 0
+    },
+    "seed7": {
+      "hits_at_10": 2635,
+      "losses_vs_seed42": 128,
+      "wins_vs_seed42": 127
+    }
+  },
+  "date": "2026-11-10",
+  "elapsed_seconds": 23.2,
+  "inputs": {
+    "checkpoint_sha256": {
+      "seed42": "4bc3e89bba870f0c5272b17c138e42dc06435c6259ba924068be34fd973d919f",
+      "seed7": "7954b1ae778be404a9ba37086586a9845b7080f9e39338e26544d97ab1ab30a4"
+    },
+    "dev_scores_sha256": {
+      "seed42": "d3e4271f305bcb092338d8e594793dc2e0b991df8a918380507f23b43332413f",
+      "seed7": "07052a4c697891be3993e03e4473aa0f3783bcc9a5c9f602065d432836f2eee1"
+    },
+    "environment": {
+      "lightgbm": "4.6.0",
+      "machine": "arm64",
+      "packages": {
+        "huggingface-hub": null,
+        "numpy": "2.2.6",
+        "safetensors": null,
+        "scipy": "1.15.3",
+        "tokenizers": null,
+        "torch": null,
+        "transformers": null
+      },
+      "python": "3.11.15",
+      "system": "Darwin",
+      "utc_time": "2026-11-10T06:26:03.591677+00:00"
+    },
+    "operation_sha256": "6355178e27400cc8d7eb007d553a65cc37de02e3ac60a6350a3432a6464ae49c",
+    "plan_sha256": "2fc73b3e46a4eea503b047396d0857b64c45fdda6075dff6f9016b55a4e6d662",
+    "source": "64e0a3e8b16304ce1d7da66ffe2ebb4fcb83916d77b3aa8d049b26271dd72fe8"
+  },
+  "passing_variants": [],
+  "question": "Does the mean of the seed-42 and seed-7 q256 cross-encoder scores, used in place of the seed-42 score, put more DEV gold products in the top 10 of the 8-feature stack than C4?",
+  "reference": {
+    "dev_ranks_sha256": "f5251ee96009ce7b488845931ccfd6386b2dc455700b851e52e304ca98679f3b",
+    "method": "C4_stack",
+    "run": "runs/stage6_kaggle_ce_s3_20261107"
+  },
+  "scope": "Reused DEV, S5-dense top-100 only, out-of-fold over 5 DEV folds. No test output, no Kaggle submission, no LLM API call.",
+  "stack": {
+    "C4_stack": {
+      "best_iterations": [
+        46,
+        77,
+        42,
+        18,
+        89
+      ],
+      "fold_hits": [
+        551,
+        549,
+        573,
+        551,
+        545
+      ],
+      "hits_at_1": 1492,
+      "hits_at_10": 2769,
+      "hits_at_100": 3470,
+      "hits_at_20": 3093,
+      "hits_at_5": 2432,
+      "hits_at_50": 3378,
+      "mrr_at_10": 0.473671626984127,
+      "n_queries": 4000,
+      "recall_at_1": 0.373,
+      "recall_at_10": 0.69225,
+      "recall_at_100": 0.8675,
+      "recall_at_20": 0.77325,
+      "recall_at_5": 0.608,
+      "recall_at_50": 0.8445,
+      "reproduces_recorded_ranks": true
+    },
+    "C6_stack_seed7": {
+      "best_iterations": [
+        119,
+        103,
+        167,
+        159,
+        34
+      ],
+      "fold_hits": [
+        541,
+        556,
+        565,
+        554,
+        554
+      ],
+      "hits_at_1": 1497,
+      "hits_at_10": 2770,
+      "hits_at_100": 3470,
+      "hits_at_20": 3085,
+      "hits_at_5": 2427,
+      "hits_at_50": 3394,
+      "mrr_at_10": 0.47433720238095234,
+      "n_queries": 4000,
+      "paired_vs_C4": {
+        "ci95": [
+          -0.0055,
+          0.006
+        ],
+        "losses": 67,
+        "recall_at_10_difference": 0.00025,
+        "resamples": 30000,
+        "seed": 42,
+        "wins": 68
+      },
+      "passes": false,
+      "recall_at_1": 0.37425,
+      "recall_at_10": 0.6925,
+      "recall_at_100": 0.8675,
+      "recall_at_20": 0.77125,
+      "recall_at_5": 0.60675,
+      "recall_at_50": 0.8485,
+      "reproduces_recorded_ranks": true
+    },
+    "M_mean_logit": {
+      "best_iterations": [
+        191,
+        60,
+        18,
+        91,
+        41
+      ],
+      "fold_hits": [
+        542,
+        556,
+        570,
+        556,
+        554
+      ],
+      "hits_at_1": 1508,
+      "hits_at_10": 2778,
+      "hits_at_100": 3470,
+      "hits_at_20": 3089,
+      "hits_at_5": 2423,
+      "hits_at_50": 3388,
+      "mrr_at_10": 0.475427876984127,
+      "n_queries": 4000,
+      "paired_vs_C4": {
+        "ci95": [
+          -0.0035,
+          0.008
+        ],
+        "losses": 64,
+        "recall_at_10_difference": 0.00225,
+        "resamples": 30000,
+        "seed": 42,
+        "wins": 73
+      },
+      "passes": false,
+      "recall_at_1": 0.377,
+      "recall_at_10": 0.6945,
+      "recall_at_100": 0.8675,
+      "recall_at_20": 0.77225,
+      "recall_at_5": 0.60575,
+      "recall_at_50": 0.847,
+      "reproduces_recorded_ranks": null
+    },
+    "M_mean_z": {
+      "best_iterations": [
+        87,
+        9,
+        16,
+        85,
+        57
+      ],
+      "fold_hits": [
+        545,
+        556,
+        564,
+        558,
+        553
+      ],
+      "hits_at_1": 1484,
+      "hits_at_10": 2776,
+      "hits_at_100": 3470,
+      "hits_at_20": 3086,
+      "hits_at_5": 2416,
+      "hits_at_50": 3381,
+      "mrr_at_10": 0.4717051587301587,
+      "n_queries": 4000,
+      "paired_vs_C4": {
+        "ci95": [
+          -0.004,
+          0.0075
+        ],
+        "losses": 65,
+        "recall_at_10_difference": 0.00175,
+        "resamples": 30000,
+        "seed": 42,
+        "wins": 72
+      },
+      "passes": false,
+      "recall_at_1": 0.371,
+      "recall_at_10": 0.694,
+      "recall_at_100": 0.8675,
+      "recall_at_20": 0.7715,
+      "recall_at_5": 0.604,
+      "recall_at_50": 0.84525,
+      "reproduces_recorded_ranks": null
+    },
+    "S7_replace": {
+      "best_iterations": [
+        89,
+        37,
+        71,
+        31,
+        38
+      ],
+      "fold_hits": [
+        541,
+        560,
+        574,
+        559,
+        556
+      ],
+      "hits_at_1": 1486,
+      "hits_at_10": 2790,
+      "hits_at_100": 3470,
+      "hits_at_20": 3075,
+      "hits_at_5": 2413,
+      "hits_at_50": 3383,
+      "mrr_at_10": 0.47230089285714283,
+      "n_queries": 4000,
+      "paired_vs_C4": {
+        "ci95": [
+          -0.0015,
+          0.012
+        ],
+        "losses": 84,
+        "recall_at_10_difference": 0.00525,
+        "resamples": 30000,
+        "seed": 42,
+        "wins": 105
+      },
+      "passes": false,
+      "recall_at_1": 0.3715,
+      "recall_at_10": 0.6975,
+      "recall_at_100": 0.8675,
+      "recall_at_20": 0.76875,
+      "recall_at_5": 0.60325,
+      "recall_at_50": 0.84575,
+      "reproduces_recorded_ranks": null
+    }
+  }
+}

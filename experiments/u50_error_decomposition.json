@@ -1,0 +1,24 @@
+{
+  "question": "Which measurable conditions separate the 824 U50 rank failures and 352 out-of-candidate queries from the 2,824 hits on DEV?",
+  "fixed_on": "2026-11-10, before any per-category count was computed",
+  "window": {"variant": "balanced256", "max_length": 256},
+  "thresholds": {
+    "variant_title_jaccard": 0.6,
+    "variant_min_in_top10": 2,
+    "distinctive_title_df_share": 0.01,
+    "cue_truncated_min_lost_share": 0.33,
+    "vocabulary_mismatch_title_coverage_below": 0.25
+  },
+  "definitions": {
+    "variant": "A candidate other than the gold product with the same non-empty normalized store and a title-token Jaccard with the gold title of at least variant_title_jaccard.",
+    "variant_confusion": "At least variant_min_in_top10 variants of the gold product in the U50 top 10.",
+    "distinctive_title_word": "A word of the gold title found in fewer than distinctive_title_df_share of the 50,000 catalog titles.",
+    "cue_truncated": "Of the distinctive title words that occur somewhere in the five reviews, at least cue_truncated_min_lost_share are absent from the 256-token review window the cross-encoder read.",
+    "vocabulary_mismatch": "Unique gold title tokens occurring in the five reviews / unique gold title tokens is below the threshold (the title-overlap definition of 2026-11-07).",
+    "cue_in_input_but_outranked": "A rank failure with none of the three flags above."
+  },
+  "priority": ["variant_confusion", "cue_truncated", "vocabulary_mismatch", "cue_in_input_but_outranked"],
+  "sensitivity": {"variant_title_jaccard": [0.5, 0.6, 0.7], "variant_min_in_top10": [1, 2, 3]},
+  "control": "Every flag is computed the same way for hits, rank failures and out-of-candidate queries. A category counts as a likely cause only if its share among failures is clearly above its share among hits.",
+  "privacy": "Outputs are counts, shares, query IDs and hashes. No review text, token ID or product text is written."
+}
