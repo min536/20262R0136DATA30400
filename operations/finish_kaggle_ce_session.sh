@@ -26,5 +26,6 @@ for pair in "$@"; do
     PYTHONPATH=src .venv-rerank/bin/python -m reviewmatch.ce_fusion --data-dir ../project_release --baseline runs/bm25_baseline_20261028 \
         --plan "$plan" --output "$output" --tokens prepared/tokens_20261102_clean --dev-only > "$output.log" 2>&1
     PYTHONPATH=src .venv-rerank/bin/python operations/compare_dev_ranks.py --new "$output/dev_ranks.npz" --reference "$reference" \
+        --u50 runs/u50_eval_validation_20261110/baseline/u50_dev.npz --slices runs/u50_error_decomposition_20261110/per_query.npz \
         --output "$output/compare_u50.json"
 done
