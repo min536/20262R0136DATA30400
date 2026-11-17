@@ -14,14 +14,14 @@ from .aws_queue import commit_job, completed_job, exclusive_queue, preparation_b
 from .data import sha256_file
 from .cross_encoder import CrossEncoder, score_candidates, train_cross_encoder
 from .preparation import digest_object
-from .token_cache import MODEL_ID, REVISION, validate_model, verify_tokens
+from .token_cache import REVIEWED, TOKENIZER_FILES, validate_model, verify_tokens
 
 
 ARRAYS = ("train_query_rows", "train_gold_rows", "train_negative_pool", "dev_query_rows", "dev_candidate_rows", "dev_gold_rows", "test_query_rows", "test_candidate_rows")
 
 
 def validate_plan(plan, include_optional=False):
-    if plan.get("model_id") != MODEL_ID or plan.get("revision") != REVISION:
+    if plan.get("model_id") not in REVIEWED or plan.get("revision") != REVIEWED[plan["model_id"]]:
         raise ValueError("Plan must use the reviewed immutable model revision")
     if not 0 < plan["reserve_seconds"] < plan["max_session_seconds"]:
         raise ValueError("Session requires a positive reserve smaller than its budget")
@@ -144,8 +144,10 @@ def run(args):
     provenance = validate_model(args.model_dir)
     if prepped["token_cache_identity"] != token_manifest["cache_identity"]:
         raise ValueError("Cross-encoder inputs were prepared for a different token cache")
-    if provenance["files"] != token_manifest["model"]["files"]:
-        raise ValueError("Model/tokenizer provenance changed")
+    if (provenance["model_id"], provenance["revision"]) != (plan["model_id"], plan["revision"]):
+        raise ValueError("The staged model is not the plan's model")
+    if any(provenance["files"][name] != token_manifest["model"]["files"][name] for name in TOKENIZER_FILES):
+        raise ValueError("The model's tokenizer differs from the token cache's")
     if prepped["candidate_depth"] != plan["candidates"]["depth"] or prepped["negative_pool"] < max(t["negatives"] for t in plan["trials"]):
         raise ValueError("Prepared candidates do not match the plan")
     sep_id = AutoTokenizer.from_pretrained(str(args.model_dir), local_files_only=True).sep_token_id

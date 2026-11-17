@@ -2,6 +2,8 @@
 
 2026-11-06 10:33, 강성구 교수님. [Question for the allowed usage of public pretrained models](https://mylms.korea.ac.kr/learningx/lti/learningx_board/boards/68498/posts/453989).
 
+**2026-11-17 직접 확인:** LMS에서 이 글과 e5-base-v2 글의 질문·답변을 모두 다시 읽었으며, 아래 답변은 현재 게시된 내용과 일치한다. 질문 원문과 게시판 전체 기록은 [11-17 Q&A 모음](LMS_QA_BOARD_20261117.md)에 있다. 내부 URL이 직접 열리지 않으면 [LMS Board](https://mylms.korea.ac.kr/courses/100726/external_tools/5) → Q&A 게시판에서 제목으로 찾는다.
+
 ## 답변 원문
 
 > Good morning.
@@ -17,7 +19,7 @@
 - 게시글 제목: **Eligibility of Model: e5-base-v2 (training data unclear)**
 - 질문 작성: 2026-11-12 23:49. 대상 체크포인트: `intfloat/e5-base-v2`.
 - 답변: 강성구 교수님, 2026-11-12 23:59 작성, 2026-11-13 00:08 수정.
-- 기록 출처: 2026-11-13 사용자가 채팅에 제공한 LMS 게시글·댓글 원문. 이번 기록에서는 LMS에 재접속하지 않았으며 게시글 고유 URL은 제공되지 않았다.
+- 최초 기록 출처: 2026-11-13 사용자가 채팅에 제공한 LMS 게시글·댓글 원문. 2026-11-17 LMS에서 [게시글](https://mylms.korea.ac.kr/learningx/lti/learningx_board/boards/68498/posts/462640)을 직접 열어 답변·시각 일치를 확인하고 고유 URL을 추가했다.
 
 ### 교수님 답변 원문
 
@@ -46,3 +48,5 @@
 2. Claude·Codex의 코드 작성 보조도 ‘GPT-4o mini만 허용, 총 1,000회’ 제한에 포함되는지.
 
 이 댓글은 공개 사전학습 체크포인트의 사용 범위를 설명하며 위 두 질문에는 답하지 않는다. 학습 정답 상품을 테스트 후보에서 제외하는 방식은 사용하지 않으며, 현재 문의에서도 제외한다.
+
+**2026-11-17 보완:** 다른 학생의 [train 정답 상품 제외 질문에 대한 11-15 답변](LMS_QA_BOARD_20261117.md#train-gold)을 확인했다. 교수님은 선택을 학생에게 맡기되 train 정답 상품도 test 정답이 될 수 있다고 명시했다. 위 미발송 문의 절은 당시 이력이며, 이 주제를 현재 미답변으로 분류하지 않는다.

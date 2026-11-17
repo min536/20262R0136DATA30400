@@ -1,0 +1,170 @@
+{
+    "schema_version": 1,
+    "stage": "6_ce_fusion_kaggle_bert_large",
+    "question": "Same candidates, features, folds and ranker as the U50 run, but every cross-encoder score comes from ce_lg_q256 (bert-large-uncased, otherwise the ce_e2_q256 settings). Does U50 refitted with these scores put more DEV gold products in the top 10 than the current U50 (2,824)?",
+    "hypothesis": "A deeper and wider encoder may order the 150 candidates better. Evidence that retraining the same bert-base does not: three augmented models and their ensembles with U50 (best 2,827 against 2,824, 52 wins and 49 losses); 654 of U50's 824 rank failures are missed by all three other bert-base stacks. That does not show a larger encoder solves them. Fixed before any score of this model existed: adopt only if the paired bootstrap of this U50 against the current U50 (runs/stage6_kaggle_ce_union_20261107 dev_ranks) has a 95% CI lower bound above 0. One setting, learning rate not tuned. Retraining noise reference: the seed-7 q256 model (CE alone 2,635 against 2,636, 127 wins and 128 losses on the top-100).",
+    "inputs": {
+        "fusion_run": "runs/stage5_dense_fusion_20261105",
+        "ce_results": "runs/kaggle_cm_l1_20261117_retrieved/runs/kaggle_cm_l1_20261117_lg_base/results/ce_lg_base",
+        "prepared": "prepared/ce_20261106_d100",
+        "anchor_dev_hits_at_10": 2489,
+        "extra_candidates": {
+            "prepared": "prepared/ce_20261107_bert_extra100",
+            "scores": [
+                {
+                    "path": "runs/kaggle_cm_l1_20261117_retrieved/runs/kaggle_cm_l1_20261117_lg_extra/results/ce_lg_extra",
+                    "columns": [
+                        0,
+                        100
+                    ]
+                }
+            ],
+            "role": "ce_lg_q256 scores (score-only, this session's checkpoint) of the same 100 bi-encoder extras as the U50 run"
+        }
+    },
+    "dev_folds": {
+        "k": 5,
+        "seed": 42
+    },
+    "methods": [
+        {
+            "id": "C0_s5_top50",
+            "type": "anchor",
+            "role": "S5-dense in-sample order of the 100 candidates (weight 0.5 chosen on all DEV)"
+        },
+        {
+            "id": "C1_ce_only",
+            "type": "ce_only",
+            "role": "cross-encoder order alone; reference, not eligible for selection"
+        },
+        {
+            "id": "C4_stack",
+            "type": "stacked_lambdamart",
+            "early_stopping_fraction": 0.2,
+            "ranker": {
+                "objective": "lambdarank",
+                "metric": "ndcg",
+                "eval_at": [
+                    10
+                ],
+                "learning_rate": 0.05,
+                "max_rounds": 2000,
+                "early_stopping_rounds": 100,
+                "seed": 42,
+                "num_threads": 4
+            },
+            "configuration": {
+                "num_leaves": 15,
+                "min_data_in_leaf": 50,
+                "feature_fraction": 1.0,
+                "bagging_fraction": 0.8,
+                "bagging_freq": 1,
+                "lambda_l2": 1.0
+            }
+        },
+        {
+            "early_stopping_fraction": 0.2,
+            "ranker": {
+                "objective": "lambdarank",
+                "metric": "ndcg",
+                "eval_at": [
+                    10
+                ],
+                "learning_rate": 0.05,
+                "max_rounds": 2000,
+                "early_stopping_rounds": 100,
+                "seed": 42,
+                "num_threads": 4
+            },
+            "configuration": {
+                "num_leaves": 15,
+                "min_data_in_leaf": 50,
+                "feature_fraction": 1.0,
+                "bagging_fraction": 0.8,
+                "bagging_freq": 1,
+                "lambda_l2": 1.0
+            },
+            "id": "U25_stack",
+            "type": "stacked_union",
+            "extra_columns": 25,
+            "role": "C4's stack over the top-100 plus the first 25 extras (125 candidates)"
+        },
+        {
+            "early_stopping_fraction": 0.2,
+            "ranker": {
+                "objective": "lambdarank",
+                "metric": "ndcg",
+                "eval_at": [
+                    10
+                ],
+                "learning_rate": 0.05,
+                "max_rounds": 2000,
+                "early_stopping_rounds": 100,
+                "seed": 42,
+                "num_threads": 4
+            },
+            "configuration": {
+                "num_leaves": 15,
+                "min_data_in_leaf": 50,
+                "feature_fraction": 1.0,
+                "bagging_fraction": 0.8,
+                "bagging_freq": 1,
+                "lambda_l2": 1.0
+            },
+            "id": "U50_stack",
+            "type": "stacked_union",
+            "extra_columns": 50,
+            "role": "C4's stack over the top-100 plus the first 50 extras (150 candidates)"
+        },
+        {
+            "early_stopping_fraction": 0.2,
+            "ranker": {
+                "objective": "lambdarank",
+                "metric": "ndcg",
+                "eval_at": [
+                    10
+                ],
+                "learning_rate": 0.05,
+                "max_rounds": 2000,
+                "early_stopping_rounds": 100,
+                "seed": 42,
+                "num_threads": 4
+            },
+            "configuration": {
+                "num_leaves": 15,
+                "min_data_in_leaf": 50,
+                "feature_fraction": 1.0,
+                "bagging_fraction": 0.8,
+                "bagging_freq": 1,
+                "lambda_l2": 1.0
+            },
+            "id": "U100_stack",
+            "type": "stacked_union",
+            "extra_columns": 100,
+            "role": "C4's stack over the top-100 plus all 100 extras (200 candidates)"
+        }
+    ],
+    "selection": {
+        "metric": "out-of-fold DEV hits_at_10 with the paired bootstrap candidate policy",
+        "candidate_policy": {
+            "kind": "smallest_union",
+            "reference": "C4_stack"
+        },
+        "ties": [
+            "mrr_at_10",
+            "method_order"
+        ],
+        "adopt": "selected out-of-fold hits@10 above S5-dense out-of-fold (2,485) and paired bootstrap 95% CI lower bound above 0",
+        "compare_with_q256": "decided before any extra-candidate score existed (amended 2026-11-07 10:00 KST at the user's request to prefer fewer extra candidates): a union stack replaces C4 (2,769; public 0.71155) for submission only if its paired bootstrap against C4 has a CI lower bound above 0. Among the passing union stacks take the smallest K, unless a larger K beats that smaller one with its own paired bootstrap CI lower bound above 0. Several candidates on the same DEV: a selection, not a confirmation"
+    },
+    "limits": "DEV (4,000) is the reused selection set; the 100 candidates come from a weight chosen on all DEV. fp16 on T4 differs from the bf16 AWS run. Not a Kaggle score. The extra candidates come from the bi-encoder trained on the 16,000 training-partition queries (DEV and test out-of-sample). BERT-large run: DEV only until adoption; one model, one setting, on the reused DEV.",
+    "bootstrap": {
+        "resamples": 10000,
+        "seed": 42,
+        "references": [
+            "C4_stack",
+            "U25_stack",
+            "U50_stack"
+        ]
+    }
+}

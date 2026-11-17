@@ -165,7 +165,8 @@ def main():
     for name, folder in SESSION["supplements"].items():
         (tokens / name).symlink_to(overlay / folder, target_is_directory=True)
 
-    common = ["--model-dir", str(base / "model")] + (["--smoke", str(smoke)] if smoke else [])
+    model_dir = overlay / SESSION["model_folder"] if SESSION.get("model_folder") else base / "model"  # the overlay's files are hash-checked above
+    common = ["--model-dir", str(model_dir)] + (["--smoke", str(smoke)] if smoke else [])
     commands = {job["name"]: [sys.executable, "-m", "reviewmatch.ce_queue", "--plan", str(overlay / "plans" / job["plan"]), "--prepared", str(overlay / job["prepared"]),
                               "--tokens", str(tokens), "--output", str(WORK / "runs" / job["name"]), "--train-only", *common] for job in trains}
     results = run_jobs(trains, commands, project, env, gpus)
@@ -188,14 +189,14 @@ def main():
         for job, scorers in pending:
             if not scorers:
                 continue
-            scorer = scorers.pop(0)
-            plan = json.loads((overlay / "plans" / scorer["plan"]).read_text())
-            plan["trials"][0]["init_checkpoint"] = checkpoints[job["trial"]]
-            path = WORK / "operations" / "plans" / scorer["plan"]
-            path.write_text(json.dumps(plan, indent=2) + "\n")
-            commands[scorer["name"]] = [sys.executable, "-m", "reviewmatch.ce_queue", "--plan", str(path), "--prepared", str(overlay / scorer["prepared"]),
-                                        "--tokens", str(base / "tokens"), "--output", str(WORK / "runs" / scorer["name"]), "--checkpoint-root", str(WORK), "--dev-only", *common]
-            batch.append(scorer)
+            for scorer in [scorers.pop(0) for _ in range(len(scorers) if SESSION.get("parallel_scorers") else 1)]:  # a single model: its folders side by side
+                plan = json.loads((overlay / "plans" / scorer["plan"]).read_text())
+                plan["trials"][0]["init_checkpoint"] = checkpoints[job["trial"]]
+                path = WORK / "operations" / "plans" / scorer["plan"]
+                path.write_text(json.dumps(plan, indent=2) + "\n")
+                commands[scorer["name"]] = [sys.executable, "-m", "reviewmatch.ce_queue", "--plan", str(path), "--prepared", str(overlay / scorer["prepared"]),
+                                            "--tokens", str(base / "tokens"), "--output", str(WORK / "runs" / scorer["name"]), "--checkpoint-root", str(WORK), "--dev-only", *common]
+                batch.append(scorer)
         results.update(run_jobs(batch, commands, project, env, gpus))
     summary = {"session": SESSION["name"], "gpus": gpus, "pinned_install_exit": install.returncode, "pinned_install_skipped": skip_pip, "exit_codes": results,
                "checkpoints": checkpoints, "seconds": round(time.time() - started, 1), "overlay_sha256": SESSION["overlay_sha256"],

@@ -12,6 +12,10 @@ from .text import clean_for_encoder, combine_metadata
 
 MODEL_ID = "google-bert/bert-base-uncased"
 REVISION = "86b5e0934494bd15c9632b12f734a8a67f723594"
+# Checkpoints whose model card names the pretraining data and objectives (docs/LMS_QA_PRETRAINED_MODELS_20261106.md). The token
+# cache is built with MODEL_ID; another reviewed checkpoint may read it only if its tokenizer files are byte-identical.
+REVIEWED = {MODEL_ID: REVISION, "google-bert/bert-large-uncased": "6da4b6a26a1877e173fca3225479512db81a5e5b"}
+TOKENIZER_FILES = ("tokenizer.json", "tokenizer_config.json", "vocab.txt")
 MODEL_FILES = ["config.json", "tokenizer.json", "tokenizer_config.json", "vocab.txt", "model.safetensors"]
 
 
@@ -40,8 +44,8 @@ def stage_model(output, weights=True):
 def validate_model(path):
     path = Path(path)
     provenance = read_json(path / "provenance.json")
-    if provenance["model_id"] != MODEL_ID or provenance["revision"] != REVISION:
-        raise ValueError("Model identity does not match reviewed BERT revision")
+    if REVIEWED.get(provenance["model_id"]) != provenance["revision"]:
+        raise ValueError("Model identity does not match a reviewed BERT revision")
     for name, digest in provenance["files"].items():
         if sha256_file(path / name) != digest:
             raise ValueError("A staged model asset changed")

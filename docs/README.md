@@ -1,4 +1,4 @@
-# 문서 지도 (2026-11-10 정리)
+# 문서 지도 (2026-11-17 Q&A 갱신)
 
 현재 상태만 알고 싶으면 첫 표의 문서를 읽는다. 나머지는 날짜가 붙은 실행 기록이며 당시 상태 그대로 둔다.
 
@@ -7,9 +7,11 @@
 | 문서 | 내용 |
 |---|---|
 | [현재 상태](plan/02_current_status.md) | 제출 후보, 끝난 일, 남은 일 |
+| [11-17 LMS Q&A 전체 기록](LMS_QA_BOARD_20261117.md) | 최신 게시글 5개·댓글 6개 직접 확인. train/test 상품 겹침 가능성, API·모델 규정, Lecture 11 정오표 |
 | [11-15 교수님 API 답변](LMS_QA_API_AUGMENTATION_20261115.md) | 상품 증강·합성 리뷰·추론 허용, 묶음 호출 계산, 코딩 도움 범위 |
 | [실험 결과 기록](../experiments/results_log.md) | 모든 실험의 DEV·Kaggle 숫자 (날짜순 표) |
-| [통합 계획](NEXT_PLAN_20261116.md) | **현재 실행 기준.** 통합 순서, 실험 조건, 판정 규칙, 호출 예산 |
+| [현황과 계획 (11-17)](STATUS_AND_PLAN_20261117.md) | **현재 실행 기준.** 지금까지의 시도와 결과, 확인된 것, 남은 후보의 순서, 필수 제출물, 날짜, 사용자 결정 항목 |
+| [통합 계획 (11-16)](NEXT_PLAN_20261116.md) | 판정 규칙, 0단계 실험 조건, API 호출 예산과 합성 리뷰 시험 기준 (계속 유효). 순서와 상태는 위 문서가 대신한다 |
 | [증강 계획](AUGMENTATION_PLAN_20261116.md) | 증강 후보별 근거와 CPU 관문 수치 |
 | [다음 방향](NEXT_DIRECTIONS_20261110.md) | 11-10 기록 분석과 후보별 근거 (이전 계획, 이력) |
 | [1단계 실행 안내](STEP1_RUNBOOK_20261110.md) | 평가 경로와 오류 분해의 실행 명령, 결과 읽는 법 (11-10 실행 완료) |
@@ -41,7 +43,7 @@ Stage 1·5의 CPU 실험은 별도 문서 없이 [실험 결과 기록](../exper
 | [plan/04 실험 계획](plan/04_experiments.md) | 실험 ID별 상태 | 11-10 갱신 |
 | [plan/05 제출 체크리스트](plan/05_submission_checklist.md) | Kaggle·GitHub·LMS | 유지 |
 | [plan/06 보고서 구성안](plan/06_report_outline.md) | 영문 보고서 절 구성 | 유지 |
-| [plan/07 정책 점검](plan/07_policy_compliance.md) | LLM 정책, Honor Code | 11-15 답변 반영 |
+| [plan/07 정책 점검](plan/07_policy_compliance.md) | LLM 정책, Honor Code | 11-17 Q&A 재확인·train 상품 답변 반영 |
 | [plan/08 합의·인계](plan/08_decisions_and_handoff.md) | 11-04까지의 결정과 전달물 | 역사 기록 |
 | [plan/09 API 계획](plan/09_llm_api_plan.md) | 11-06 원안 | 역사 기록 (현재안은 API_RUNBOOK) |
 | [PROTOCOL](PROTOCOL.md) | 고정 분할, 단계별 선택 규칙 | 11-10에 Stage 6 추가 |
@@ -53,6 +55,7 @@ Stage 1·5의 CPU 실험은 별도 문서 없이 [실험 결과 기록](../exper
 |---|---|
 | [TA 문의 초안](TA_문의_초안.md) | 11-08 초안 자체는 미발송으로 보존 |
 | [실제 게시 질문·답변](LMS_QA_API_AUGMENTATION_20261115.md) | 사용자 11-13 게시, 교수님 11-15 답변 |
+| [Q&A 게시판 전체 원문](LMS_QA_BOARD_20261117.md) | 11-17 현재 전체 글·댓글·출처·시각 보존 |
 
 ## 그 밖의 위치
 

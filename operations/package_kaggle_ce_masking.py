@@ -22,7 +22,7 @@ from reviewmatch.artifacts import read_json, source_fingerprint
 from reviewmatch.aws_queue import preparation_binding
 from reviewmatch.ce_queue import query_supplement, validate_plan
 from reviewmatch.data import sha256_file
-from reviewmatch.token_cache import validate_model, verify_tokens
+from reviewmatch.token_cache import TOKENIZER_FILES, validate_model, verify_tokens
 
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_NAME = "ce_masking_overlay"
@@ -31,7 +31,11 @@ PLACEHOLDER = {"glob": "filled in by the session after training", "sha256": "", 
 MODEL_SETS = {"masking": (("tm", "configs/kaggle_ce_q256_titlemask.json", "query_variant", "query_alt_probability", "prepared/ce_20261117_masked", "ce_inputs_masked"),
                           ("nt", "configs/kaggle_ce_q256_notitle.json", "product_variant", "product_alt_probability", "prepared/ce_20261117_masked", "ce_inputs_masked")),
               "wordedit": (("ws", "configs/kaggle_ce_q256_wordswap.json", "query_variant", "query_alt_probability", "prepared/ce_20261117_wordswap", "ce_inputs_wordswap"),
-                           ("wi", "configs/kaggle_ce_q256_wordinsert.json", "query_variant", "query_alt_probability", "prepared/ce_20261117_wordinsert", "ce_inputs_wordinsert"))}
+                           ("wi", "configs/kaggle_ce_q256_wordinsert.json", "query_variant", "query_alt_probability", "prepared/ce_20261117_wordinsert", "ce_inputs_wordinsert")),
+              # One model with another reviewed encoder and no augmentation: it trains on the base folder, its weights travel in the overlay
+              # (--model-dir), and its two score jobs run side by side on the two GPUs.
+              "large": (("lg", "configs/kaggle_ce_q256_large.json", None, "microbatch_queries", "prepared/ce_20261106_d100", "ce_inputs_base"),)}
+MODEL_FILES = ("config.json", "tokenizer.json", "tokenizer_config.json", "vocab.txt", "model.safetensors", "provenance.json")
 
 
 def normalized(info):
@@ -63,9 +67,12 @@ def main():
     models = MODEL_SETS[args.set]
     training_inputs = {target: Path(folder) for _, _, _, _, folder, target in models}
     base, extra = (preparation_binding(path) for path in (args.base, args.extra))
-    augmented = {target: preparation_binding(folder) for target, folder in training_inputs.items()}
+    augmented = {target: preparation_binding(folder) for target, folder in training_inputs.items() if folder != args.base}
+    own_model = bundle["model_revision"] != model["revision"]  # the session's model is not the bundle's: ship it in the overlay
+    if own_model and any(model["files"][name] != tokens["model"]["files"][name] for name in TOKENIZER_FILES):
+        raise ValueError("The model's tokenizer differs from the token cache's")
     if len({tokens["cache_identity"], bundle["token_cache_identity"], base["token_cache_identity"], extra["token_cache_identity"],
-            *(binding["token_cache_identity"] for binding in augmented.values())}) != 1 or bundle["model_revision"] != model["revision"]:
+            *(binding["token_cache_identity"] for binding in augmented.values())}) != 1:
         raise ValueError("Inputs do not share one token cache and model")
     base_sha = sha256_file(args.base / "preparation_manifest.json")
     if extra["sources"]["base_preparation_manifest_sha256"] != base_sha or any(binding["sources"]["base_preparation_manifest_sha256"] != base_sha for binding in augmented.values()):
@@ -80,16 +87,19 @@ def main():
     job = lambda kind, plan, prepared, gpu: {"name": f"kaggle_cm_{slug}_{kind}", "plan": plan, "prepared": prepared, "gpu": gpu, "smoke": args.smoke}
     plans, trains, supplements = {}, [], {}
     for gpu, (tag, path, key, probability, _, target) in enumerate(models):
-        masked = augmented[target]
         plan = read_json(path)
         trial = validate_plan(plan)[0]
-        variant = plan["input"][key]
-        query_supplement(args.tokens, plan["input"], tokens, key)
-        if masked[key] != variant or masked["supplement_sha256"][variant] != sha256_file(args.tokens / variant / "supplement.json"):
-            raise ValueError("Training inputs were built for a different supplement")
+        if (plan["model_id"], plan["revision"]) != (model["model_id"], model["revision"]):
+            raise ValueError("--model-dir is not the training plan's model")
+        if key is not None:
+            masked = augmented[target]
+            variant = plan["input"][key]
+            query_supplement(args.tokens, plan["input"], tokens, key)
+            if masked[key] != variant or masked["supplement_sha256"][variant] != sha256_file(args.tokens / variant / "supplement.json"):
+                raise ValueError("Training inputs were built for a different supplement")
         changed = {k for k in set(trial) | set(reference) if trial.get(k) != reference.get(k)}
-        if changed != {"id", probability} or plan["seed"] != base_plan["seed"] or {k for k in plan["input"] if plan["input"][k] != base_plan["input"].get(k)} != {key}:
-            raise ValueError("A training plan may differ from the q256 run only by its ID, its supplement and its masking probability")
+        if changed != {"id", probability} or plan["seed"] != base_plan["seed"] or {k for k in plan["input"] if plan["input"][k] != base_plan["input"].get(k)} != ({key} - {None}):
+            raise ValueError("A training plan may differ from the q256 run only by its ID, its supplement and its masking probability (large: its ID and microbatch)")
         plans[f"train_{tag}.json"] = plan
         scorers = []
         for kind, template, prepared, manifest in (("base", base_plan, "ce_inputs_base", base), ("extra", extra_plan, "ce_inputs_extra", extra)):
@@ -99,19 +109,23 @@ def main():
             if kind == "extra":
                 score["candidates"] = {"depth": extra["candidate_depth"], "columns": [0, extra["candidate_depth"]], "dev_test": f"all extra columns of {args.extra.name}",
                                        "train_negatives": extra_plan["candidates"]["train_negatives"]}
+            score["model_id"], score["revision"] = plan["model_id"], plan["revision"]
             score["trials"][0].update({"id": f"ce_{tag}_{kind}", "init_checkpoint": dict(PLACEHOLDER)})
             validate_plan(score)
             plans[f"score_{tag}_{kind}.json"] = score
-            scorers.append(job(f"{tag}_{kind}", f"score_{tag}_{kind}.json", prepared, gpu))
+            scorers.append(job(f"{tag}_{kind}", f"score_{tag}_{kind}.json", prepared, len(scorers) if len(models) == 1 else gpu))
         trains.append({**job(f"{tag}_train", f"train_{tag}.json", target, gpu), "trial": trial["id"], "scorers": scorers})
-        supplements[variant] = f"token_supplement_{tag}"
+        if key is not None:
+            supplements[variant] = f"token_supplement_{tag}"
     plans = {name: (json.dumps(plan, indent=2) + "\n").encode() for name, plan in plans.items()}
 
     fingerprint = source_fingerprint()
     members = [(ROOT / name, "final_project/" + name) for name in sorted(fingerprint["files"]) if (ROOT / name).is_file()]
-    folders = [(args.tokens / variant, target) for variant, target in supplements.items()] + [(folder, target) for target, folder in training_inputs.items()] + [(args.base, "ce_inputs_base"), (args.extra, "ce_inputs_extra")]
+    folders = [(args.tokens / variant, target) for variant, target in supplements.items()] + [(folder, target) for target, folder in training_inputs.items() if folder != args.base] + [(args.base, "ce_inputs_base"), (args.extra, "ce_inputs_extra")]
     for folder, target in folders:
         members += [(path, f"{target}/{path.name}") for path in sorted(folder.iterdir()) if path.is_file()]
+    if own_model:
+        members += [(args.model_dir / name, f"model/{name}") for name in MODEL_FILES]
     files = {name: sha256_file(path) for path, name in members}
     files.update({"plans/" + name: hashlib.sha256(data).hexdigest() for name, data in plans.items()})
     manifest = {"kind": "reviewmatch_ce_masking_overlay", "source_fingerprint_sha256": fingerprint["sha256"],
@@ -131,7 +145,8 @@ def main():
     (overlay / "dataset-metadata.json").write_text(json.dumps({"title": overlay_slug, "id": f"{args.owner}/{overlay_slug}", "licenses": [{"name": "unknown"}]}, indent=2) + "\n")
     session = {"name": args.name, "supplements": supplements, "trains": trains, "overlay_sha256": sha256_file(archive),
                "overlay_manifest_sha256": hashlib.sha256(manifest_bytes).hexdigest(), "source_fingerprint_sha256": fingerprint["sha256"],
-               "token_cache_identity": tokens["cache_identity"], "model_revision": model["revision"]}
+               "token_cache_identity": tokens["cache_identity"], "model_revision": bundle["model_revision"],
+               "model_folder": "model" if own_model else None, "parallel_scorers": len(models) == 1}
     text = (ROOT / "operations" / "kaggle_ce_masking_session.py").read_text()
     if text.count("\nSESSION = {}\n") != 1:
         raise ValueError("Session template marker missing")
