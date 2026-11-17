@@ -27,8 +27,11 @@ from reviewmatch.token_cache import validate_model, verify_tokens
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_NAME = "ce_masking_overlay"
 PLACEHOLDER = {"glob": "filled in by the session after training", "sha256": "", "step": 0}
-MODELS = (("tm", "configs/kaggle_ce_q256_titlemask.json", "query_variant", "query_alt_probability"),
-          ("nt", "configs/kaggle_ce_q256_notitle.json", "product_variant", "product_alt_probability"))
+# tag, training plan, supplement key, probability key, training inputs, their name inside the overlay
+MODEL_SETS = {"masking": (("tm", "configs/kaggle_ce_q256_titlemask.json", "query_variant", "query_alt_probability", "prepared/ce_20261117_masked", "ce_inputs_masked"),
+                          ("nt", "configs/kaggle_ce_q256_notitle.json", "product_variant", "product_alt_probability", "prepared/ce_20261117_masked", "ce_inputs_masked")),
+              "wordedit": (("ws", "configs/kaggle_ce_q256_wordswap.json", "query_variant", "query_alt_probability", "prepared/ce_20261117_wordswap", "ce_inputs_wordswap"),
+                           ("wi", "configs/kaggle_ce_q256_wordinsert.json", "query_variant", "query_alt_probability", "prepared/ce_20261117_wordinsert", "ce_inputs_wordinsert"))}
 
 
 def normalized(info):
@@ -46,7 +49,7 @@ def main():
     parser.add_argument("--base-receipt", type=Path, required=True)
     parser.add_argument("--base-plan", type=Path, default=Path("configs/kaggle_ce_q256.json"))
     parser.add_argument("--extra-plan", type=Path, default=Path("configs/kaggle_ce_q256_extra_a.json"))
-    parser.add_argument("--masked", type=Path, default=Path("prepared/ce_20261117_masked"))
+    parser.add_argument("--set", choices=sorted(MODEL_SETS), default="masking", help="Which pair of augmented models the session trains")
     parser.add_argument("--base", type=Path, default=Path("prepared/ce_20261106_d100"))
     parser.add_argument("--extra", type=Path, default=Path("prepared/ce_20261107_bert_extra100"))
     parser.add_argument("--tokens", type=Path, default=Path("prepared/tokens_20261102_clean"))
@@ -57,21 +60,27 @@ def main():
     if not re.fullmatch(r"[a-z][a-z0-9-]*", args.name):
         parser.error("--name must be a safe Kaggle slug")
     tokens, model, bundle = verify_tokens(args.tokens), validate_model(args.model_dir), read_json(args.base_receipt)
-    masked, base, extra = (preparation_binding(path) for path in (args.masked, args.base, args.extra))
-    if len({tokens["cache_identity"], bundle["token_cache_identity"], masked["token_cache_identity"], base["token_cache_identity"], extra["token_cache_identity"]}) != 1 or bundle["model_revision"] != model["revision"]:
+    models = MODEL_SETS[args.set]
+    training_inputs = {target: Path(folder) for _, _, _, _, folder, target in models}
+    base, extra = (preparation_binding(path) for path in (args.base, args.extra))
+    augmented = {target: preparation_binding(folder) for target, folder in training_inputs.items()}
+    if len({tokens["cache_identity"], bundle["token_cache_identity"], base["token_cache_identity"], extra["token_cache_identity"],
+            *(binding["token_cache_identity"] for binding in augmented.values())}) != 1 or bundle["model_revision"] != model["revision"]:
         raise ValueError("Inputs do not share one token cache and model")
     base_sha = sha256_file(args.base / "preparation_manifest.json")
-    if masked["sources"]["base_preparation_manifest_sha256"] != base_sha or extra["sources"]["base_preparation_manifest_sha256"] != base_sha:
-        raise ValueError("Masked inputs and extra candidates must be built on the base candidate folder")
-    for name in ("train_query_rows.npy", "train_gold_rows.npy", "train_negative_pool.npy"):
-        if masked["artifact_sha256"][name] != base["artifact_sha256"][name]:
-            raise ValueError("The masked folder must keep the base training rows")
+    if extra["sources"]["base_preparation_manifest_sha256"] != base_sha or any(binding["sources"]["base_preparation_manifest_sha256"] != base_sha for binding in augmented.values()):
+        raise ValueError("Augmented inputs and extra candidates must be built on the base candidate folder")
+    for binding in augmented.values():
+        for name in ("train_query_rows.npy", "train_gold_rows.npy", "train_negative_pool.npy"):
+            if binding["artifact_sha256"][name] != base["artifact_sha256"][name]:
+                raise ValueError("The augmented folder must keep the base training rows")
     base_plan, extra_plan = read_json(args.base_plan), read_json(args.extra_plan)
     reference = base_plan["trials"][0]
     slug = args.name.replace("-", "_")
     job = lambda kind, plan, prepared, gpu: {"name": f"kaggle_cm_{slug}_{kind}", "plan": plan, "prepared": prepared, "gpu": gpu, "smoke": args.smoke}
     plans, trains, supplements = {}, [], {}
-    for gpu, (tag, path, key, probability) in enumerate(MODELS):
+    for gpu, (tag, path, key, probability, _, target) in enumerate(models):
+        masked = augmented[target]
         plan = read_json(path)
         trial = validate_plan(plan)[0]
         variant = plan["input"][key]
@@ -94,13 +103,13 @@ def main():
             validate_plan(score)
             plans[f"score_{tag}_{kind}.json"] = score
             scorers.append(job(f"{tag}_{kind}", f"score_{tag}_{kind}.json", prepared, gpu))
-        trains.append({**job(f"{tag}_train", f"train_{tag}.json", "ce_inputs_masked", gpu), "trial": trial["id"], "scorers": scorers})
+        trains.append({**job(f"{tag}_train", f"train_{tag}.json", target, gpu), "trial": trial["id"], "scorers": scorers})
         supplements[variant] = f"token_supplement_{tag}"
     plans = {name: (json.dumps(plan, indent=2) + "\n").encode() for name, plan in plans.items()}
 
     fingerprint = source_fingerprint()
     members = [(ROOT / name, "final_project/" + name) for name in sorted(fingerprint["files"]) if (ROOT / name).is_file()]
-    folders = [(args.tokens / variant, target) for variant, target in supplements.items()] + [(args.masked, "ce_inputs_masked"), (args.base, "ce_inputs_base"), (args.extra, "ce_inputs_extra")]
+    folders = [(args.tokens / variant, target) for variant, target in supplements.items()] + [(folder, target) for target, folder in training_inputs.items()] + [(args.base, "ce_inputs_base"), (args.extra, "ce_inputs_extra")]
     for folder, target in folders:
         members += [(path, f"{target}/{path.name}") for path in sorted(folder.iterdir()) if path.is_file()]
     files = {name: sha256_file(path) for path, name in members}
