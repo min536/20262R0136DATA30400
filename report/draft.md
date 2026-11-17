@@ -56,10 +56,18 @@ Each attempt below kept the DEV queries, the folds, and the final ranker fixed. 
 | Cross-encoder trained with three-review views in the second epoch | 2,806 | −0.450 points [−1.200, +0.275] | 102 / 120 |
 | Cross-encoder trained with the gold title's distinctive words removed from half of the review inputs | 2,783 | −1.025 points [−1.725, −0.325] | 79 / 120 |
 | Cross-encoder trained with the title dropped from half of the product inputs | 2,803 | −0.525 points [−1.200, +0.125] | 79 / 100 |
+| Cross-encoder trained with 15% of review words replaced by masked-language-model predictions | 2,813 | −0.275 points [−0.875, +0.300] | 66 / 77 |
+| Cross-encoder trained with predicted words inserted before 15% of review words | 2,809 | −0.375 points [−1.050, +0.300] | 85 / 100 |
+| The three augmented cross-encoders' scores added to U50 as features | 2,825 | +0.025 points [−0.550, +0.601] | 71 / 70 |
+| Mean per-query z-score of four cross-encoders added to U50 | 2,827 | +0.075 points [−0.425, +0.575] | 52 / 49 |
 
 The stronger bi-encoder raised the number of correct products among the 50 additions from 178 to 239, but only 14 of the 87 newly retrieved products reached the top ten, and queries whose correct product was already in the first 100 candidates lost 17 hits. The three-review views were meant to expose review text beyond the 256-token window. They gave no gain on the 2,875 queries whose reviews are truncated (69 wins, 81 losses). For scale, retraining the unchanged cross-encoder with another seed changed the outcome of 255 queries when it ranked the first 100 candidates alone (127 wins, 128 losses; 2,635 versus 2,636 hits).
 
 The two masking variants targeted queries whose reviews contain none of the distinctive words of the correct title (407 DEV queries, 130 hits under U50). Neither helped there (127 and 128 hits), and most of their losses fell on queries with three or more such words (26 wins against 53 losses, and 26 against 41).
+
+The word replacement and insertion models used the pinned BERT's masked-language head with its top five predictions. Both scored above the reference stack when restricted to the first 100 candidates (2,778 and 2,789 against 2,769) but below U50 once the 50 additional candidates were included.
+
+Combining models did not help either. Of U50's 824 rank failures, 654 were also missed by all three U50 stacks rebuilt with the augmented cross-encoders. Those stacks recovered 170 failures but lost 225 of U50's hits. Retraining the same BERT-base encoder therefore moves individual queries without a net gain.
 
 We also examined self-training with DEV queries treated as unlabeled. Among the 10% of queries where the cross-encoder was most confident, its first-ranked product was correct for 378 of 400. No product is the answer of two queries in the labeled data, so pseudo-pairs would only repeat matches the model already ranks first. We did not train on them.
 
