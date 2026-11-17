@@ -68,9 +68,10 @@ class Status:
             self.last = time.time()
 
 
-def query_supplement(tokens_dir, layout, token_manifest):
-    """A later-window query variant stored beside the cache (scripts/build_review_window.py); None when the queries use the base variant."""
-    name = layout.get("query_variant", layout["variant"])
+def query_supplement(tokens_dir, layout, token_manifest, key="query_variant"):
+    """A query (or, with key product_variant, catalog) variant stored beside the cache with its own supplement.json; None when the
+    plan uses the base variant."""
+    name = layout.get(key, layout["variant"])
     if name == layout["variant"]:
         return None
     supplement = read_json(tokens_dir / name / "supplement.json")
@@ -113,6 +114,8 @@ def query_subset(folder, query_rows, query_lengths, empty_length):
 
 def load_inputs(prep, smoke):
     arrays = {name: np.load(prep / f"{name}.npy", allow_pickle=False) for name in ARRAYS}
+    if (prep / "train_alt_query_rows.npy").exists():  # masked alternate of each training query (operations/build_masked_inputs.py)
+        arrays["train_alt_query_rows"] = np.load(prep / "train_alt_query_rows.npy", allow_pickle=False)
     if smoke:
         arrays = {name: value[:smoke] for name, value in arrays.items()}
     return arrays
@@ -148,16 +151,20 @@ def run(args):
     sep_id = AutoTokenizer.from_pretrained(str(args.model_dir), local_files_only=True).sep_token_id
     variant = plan["input"]["variant"]
     supplement = query_supplement(tokens_dir, plan["input"], token_manifest)
+    product_supplement = query_supplement(tokens_dir, plan["input"], token_manifest, "product_variant")
     query_variant = plan["input"].get("query_variant", variant)
+    product_variant = plan["input"].get("product_variant", variant)
     tokens = {"query": np.load(tokens_dir / query_variant / "queries.npy", mmap_mode="r", allow_pickle=False),
               "query_lengths": np.load(tokens_dir / query_variant / "queries_lengths.npy", mmap_mode="r", allow_pickle=False),
-              "product": np.load(tokens_dir / variant / "catalog.npy", mmap_mode="r", allow_pickle=False),
-              "product_lengths": np.load(tokens_dir / variant / "catalog_lengths.npy", mmap_mode="r", allow_pickle=False)}
+              "product": np.load(tokens_dir / product_variant / "catalog.npy", mmap_mode="r", allow_pickle=False),
+              "product_lengths": np.load(tokens_dir / product_variant / "catalog_lengths.npy", mmap_mode="r", allow_pickle=False)}
     arrays = candidate_columns(load_inputs(prep, args.smoke), plan["candidates"].get("columns"), prepped["candidate_depth"])
     binding = {"plan": plan, "preparation": digest_object(prepped), "tokens": token_manifest["cache_identity"], "model": provenance, "source": source_fingerprint(),
                "optional": args.include_optional, "smoke": args.smoke}
     if supplement is not None:
         binding["query_supplement"] = supplement["files"]
+    if product_supplement is not None:
+        binding["product_supplement"] = product_supplement["files"]
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if device.type == "cuda":
         torch.backends.cuda.matmul.allow_tf32 = True
@@ -188,7 +195,8 @@ def run(args):
             seed_everything(plan["seed"])
             encoder = AutoModel.from_pretrained(str(args.model_dir), local_files_only=True, trust_remote_code=False, add_pooling_layer=True, attn_implementation="sdpa")
             model = CrossEncoder(encoder, trial["dropout"])
-            groups = {"query_rows": arrays["train_query_rows"], "gold_rows": arrays["train_gold_rows"], "negative_pool": arrays["train_negative_pool"]}
+            groups = {"query_rows": arrays["train_query_rows"], "gold_rows": arrays["train_gold_rows"], "negative_pool": arrays["train_negative_pool"],
+                      "alt_query_rows": arrays.get("train_alt_query_rows"), "product_alt_offset": prepped.get("product_alt_offset") if product_supplement is not None else None}
             started = time.time()
 
             def on_update(step, total, loss, pairs_per_second, trial_id=trial["id"]):

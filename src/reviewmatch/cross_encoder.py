@@ -90,17 +90,27 @@ def sample_negatives(pool, query, epoch, count, seed):
     return np.random.default_rng([seed, epoch, int(query)]).choice(valid, size=count, replace=False)
 
 
+def alternate_draws(rows, epoch, probability, seed, stream):
+    """Seeded per (epoch, query, stream): which queries of an update use their alternate input; a resumed run draws the same."""
+    return np.asarray([np.random.default_rng([seed, epoch, int(query), stream]).random() < probability for query in rows], dtype=bool)
+
+
 def schedule(total_steps, warmup_fraction):
     warmup = max(1, int(total_steps * warmup_fraction))
     return lambda step: min((step + 1) / warmup, max(0.0, (total_steps - step) / max(1, total_steps - warmup)))
 
 
 def train_cross_encoder(model, tokens, groups, config, layout, sep_id, output, device, binding, seed=42, stop_after=None, stop_at=None, progress=None):
-    """Listwise softmax loss over (gold, negatives) per query. groups: query_rows, gold_rows, negative_pool (token-cache rows)."""
+    """Listwise softmax loss over (gold, negatives) per query. groups: query_rows, gold_rows, negative_pool (token-cache rows).
+    Optional masking augmentation, drawn per (epoch, query): with config query_alt_probability the query uses groups alt_query_rows;
+    with config product_alt_probability every product of the group uses its row + groups product_alt_offset."""
     seed_everything(seed)
     model.to(device)
     query_rows, gold_rows, pool = groups["query_rows"], groups["gold_rows"], groups["negative_pool"]
     n = len(query_rows)
+    query_alt, product_alt = config.get("query_alt_probability", 0), config.get("product_alt_probability", 0)
+    if (query_alt and groups.get("alt_query_rows") is None) or (product_alt and not groups.get("product_alt_offset")):
+        raise ValueError("The plan asks for alternate inputs that the prepared folder does not hold")
     per_update = config["queries_per_update"]
     micro = config["microbatch_queries"]
     updates_per_epoch = (n + per_update - 1) // per_update
@@ -138,6 +148,11 @@ def train_cross_encoder(model, tokens, groups, config, layout, sep_id, output, d
         order = np.random.default_rng(seed + epoch).permutation(n)
         rows = order[cursor * per_update:(cursor + 1) * per_update]
         products = np.stack([np.concatenate([[gold_rows[i]], sample_negatives(pool[i], i, epoch, config["negatives"], seed)]) for i in rows])
+        queries = np.asarray(query_rows[rows])
+        if query_alt:
+            queries = np.where(alternate_draws(rows, epoch, query_alt, seed, 1), groups["alt_query_rows"][rows], queries)
+        if product_alt:
+            products = np.where(alternate_draws(rows, epoch, product_alt, seed, 2)[:, None], products + groups["product_alt_offset"], products)
         before = capture_rng()
 
         def compute(attempt):
@@ -153,7 +168,7 @@ def train_cross_encoder(model, tokens, groups, config, layout, sep_id, output, d
                         block = slice(start, start + micro)
                         count = len(rows[block])
                         inputs = pair_inputs(tokens["query"], tokens["query_lengths"], tokens["product"], tokens["product_lengths"],
-                                             np.repeat(query_rows[rows[block]], group_size), products[block].reshape(-1), layout, sep_id, device)
+                                             np.repeat(queries[block], group_size), products[block].reshape(-1), layout, sep_id, device)
                         with precision_context(device):
                             logits = model(**inputs).view(count, group_size)
                         loss = F.cross_entropy(logits, torch.zeros(count, dtype=torch.long, device=device)) * count / len(rows)

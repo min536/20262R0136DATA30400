@@ -89,6 +89,37 @@ class CrossEncoderTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 train_cross_encoder(self.make(), self.tokens, self.groups, {**CONFIG, "learning_rate": 0.002}, LAYOUT, SEP, Path(directory) / "resumed", self.device, "synthetic")
 
+    def test_alternate_inputs_are_seeded_and_only_change_the_chosen_rows(self):
+        import torch
+        from reviewmatch.cross_encoder import alternate_draws, train_cross_encoder
+
+        rows = np.arange(50)
+        np.testing.assert_array_equal(alternate_draws(rows, 0, 0.5, 42, 1), alternate_draws(rows, 0, 0.5, 42, 1))
+        self.assertTrue(alternate_draws(rows, 0, 1.0, 42, 1).all() and not alternate_draws(rows, 0, 0.0, 42, 1).any())
+        self.assertFalse(np.array_equal(alternate_draws(rows, 0, 0.5, 42, 1), alternate_draws(rows, 0, 0.5, 42, 2)))
+        self.assertFalse(np.array_equal(alternate_draws(rows, 0, 0.5, 42, 1), alternate_draws(rows, 1, 0.5, 42, 1)))
+
+        def losses(groups, config, tokens=None):
+            torch.manual_seed(1)
+            with tempfile.TemporaryDirectory() as directory:
+                return train_cross_encoder(self.make(), tokens or self.tokens, groups, config, LAYOUT, SEP, Path(directory) / "run", self.device, "synthetic")[1]["loss_history"]
+
+        plain = losses(self.groups, CONFIG)
+        same_rows = {**self.groups, "alt_query_rows": self.groups["query_rows"]}
+        self.assertEqual(losses(same_rows, {**CONFIG, "query_alt_probability": 1.0}), plain)  # the alternate of a query is the query itself
+        other_rows = {**self.groups, "alt_query_rows": self.groups["query_rows"][::-1].copy()}
+        self.assertNotEqual(losses(other_rows, {**CONFIG, "query_alt_probability": 1.0}), plain)
+        self.assertEqual(losses(other_rows, CONFIG), plain)  # alternate rows present but not asked for
+        doubled = {key: np.concatenate([value, value]) for key, value in self.tokens.items()}
+        offset = {**self.groups, "product_alt_offset": len(self.tokens["product"])}
+        self.assertEqual(losses(offset, {**CONFIG, "product_alt_probability": 1.0}, doubled), plain)  # row + offset holds the same tokens
+        shifted = {**doubled, "product": np.concatenate([self.tokens["product"], self.tokens["product"][::-1]]),
+                   "product_lengths": np.concatenate([self.tokens["product_lengths"], self.tokens["product_lengths"][::-1]])}
+        self.assertNotEqual(losses(offset, {**CONFIG, "product_alt_probability": 1.0}, shifted), plain)
+        for config in ({**CONFIG, "query_alt_probability": 0.5}, {**CONFIG, "product_alt_probability": 0.5}):
+            with self.assertRaises(ValueError):
+                losses(self.groups, config)
+
     def test_scoring_matches_direct_forward_and_reuses_cache(self):
         import torch
         from reviewmatch.cross_encoder import pair_inputs, score_candidates

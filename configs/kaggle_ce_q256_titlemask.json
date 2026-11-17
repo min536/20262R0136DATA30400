@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "stage": "6_cross_encoder_kaggle_title_word_masking",
+  "question": "Same start model, seed, 2 epochs (2,000 updates), learning-rate schedule and negatives as ce_e2_q256. Per (epoch, training query) with probability 0.5 the query's reviews lose the distinctive words of its gold product's title (operations/build_masked_inputs.py). Does the model trained this way, scoring the same 150 U50 candidates from the unchanged DEV inputs, put more DEV gold products in the top 10 of the U50 stack?",
+  "model_id": "google-bert/bert-base-uncased",
+  "revision": "86b5e0934494bd15c9632b12f734a8a67f723594",
+  "seed": 42,
+  "max_session_seconds": 40500,
+  "reserve_seconds": 1800,
+  "input": {
+    "variant": "balanced256",
+    "query_tokens": 256,
+    "product_tokens": 256,
+    "layout": "[CLS] review group [SEP] product metadata [SEP]; segment 0 for the review part, 1 for the product part; the product's own [CLS] is dropped",
+    "max_pair_tokens": 511,
+    "query_variant": "balanced256_tm"
+  },
+  "candidates": {
+    "depth": 100,
+    "dev_test": "top 100 of the S5-dense z-score order (BERT weight 0.5), identical rule for DEV and test",
+    "train_negatives": "Stage 1 BM25F top-100 of each training-partition query with the gold product removed (first 99 kept); label-free lexical mining"
+  },
+  "trials": [
+    {
+      "id": "ce_tm_q256",
+      "tier": "core",
+      "learning_rate": 2e-05,
+      "negatives": 7,
+      "queries_per_update": 16,
+      "warmup_fraction": 0.1,
+      "weight_decay": 0.01,
+      "dropout": 0.1,
+      "head": "pretrained pooler (tanh) + dropout + linear",
+      "epochs": 2,
+      "microbatch_queries": 4,
+      "checkpoint_seconds": 900,
+      "query_alt_probability": 0.5
+    }
+  ],
+  "loss": "softmax cross-entropy over each query's group (gold first, then its sampled negatives); negatives are drawn per (epoch, query) from a seeded generator so a resumed run sees the same groups",
+  "scoring": {
+    "pairs_per_batch": 512,
+    "shard_queries": 256,
+    "order": "DEV first, then test; pairs sorted by length (longest first) inside each shard, next batch built on a background thread"
+  },
+  "evaluation": {
+    "dev_role": "reused selection DEV. This plan trains only (--train-only); score-only trials of the same session score the unchanged candidate folders with the new checkpoint",
+    "test": "scores only; no labels",
+    "adoption": "fixed 2026-11-17 before any score of this model existed: adopt only if the U50 stack refitted with this model's scores beats the current U50 (runs/stage6_kaggle_ce_union_20261107 dev_ranks, 2,824) with a paired bootstrap 95% CI lower bound above 0 on the same 4,000 DEV queries and folds. Two models are tried in one session; each is judged alone against U50."
+  },
+  "hardware": "Kaggle Notebook GPU (T4 16GB, fp16 with a gradient scaler); one queue per GPU. Microbatching does not change the per-query listwise loss."
+}
