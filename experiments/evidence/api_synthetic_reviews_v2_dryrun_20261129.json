@@ -1,0 +1,124 @@
+{
+  "api_calls": 0,
+  "commands": {
+    "build": "... api_synthetic_reviews_v2.py build --stage pilot --plan experiments/api_synthetic_reviews_v2.json --catalog ../project_release/catalog.json --data-dir ../project_release --baseline runs/bm25_baseline_20261028 --output runs/api_synthetic_reviews_v2_dryrun_20261129",
+    "pilot_order": "the 234 pilot products are exactly the first 234 products of the v1 seed order (v1 rebuilt in scratch; its requests.jsonl SHA-256 c22292c7... reproduced)",
+    "rebuild": "a second build into a scratch folder gave the same requests.jsonl SHA-256",
+    "self_test": "PYTHONPATH=src .venv-rerank/bin/python operations/api_synthetic_reviews_v2.py self-test -> passed (fake transport, network blocked; covers cut-response salvage, recovery packing, seed-order slice check, M5 room refusal)",
+    "stage1_preview": "build --stage stage1 --batch-size 49 (rule at the 38-word mean, not the measured rule) -> 227 requests, 11,099 products, verify passed; scratch only, not kept",
+    "verify": "... api_synthetic_reviews_v2.py verify (same args) --requests runs/api_synthetic_reviews_v2_dryrun_20261129/requests.jsonl -> 6 requests reproduce from the catalog and the plan"
+  },
+  "date": "2026-11-29",
+  "dry_run": {
+    "api_calls_made_by_this_command": 0,
+    "call_estimates": {
+      "pilot_batch_kept": {
+        "batch_size": 39,
+        "fits_hard_cap_with_full_m4": false,
+        "full_m5": 900,
+        "full_m5_plus_m4": 1182,
+        "m4_room_if_stopped_at_stage1": 689,
+        "pilot": 6,
+        "recovery": 27,
+        "stage1": 285,
+        "stage2": 582,
+        "stop_at_stage1_then_m4": 573,
+        "through_stage1": 291
+      },
+      "rule_at_mean_words": {
+        "batch_size": 49,
+        "fits_hard_cap_with_full_m4": false,
+        "full_m5": 717,
+        "full_m5_plus_m4": 999,
+        "m4_room_if_stopped_at_stage1": 747,
+        "pilot": 6,
+        "recovery": 21,
+        "stage1": 227,
+        "stage2": 463,
+        "stop_at_stage1_then_m4": 515,
+        "through_stage1": 233
+      }
+    },
+    "catalog_products": 50000,
+    "catalog_sha256": "8862de3da0ad211eae04beff4dfeecabbc4ba68a346e014b63670bb9362f440d",
+    "command": "build",
+    "dev_coverage": {
+      "covered_by_pilot": 24,
+      "covered_by_stage1": 1359,
+      "dev_gold_outside_training_gold": 4000,
+      "dev_queries": 4000
+    },
+    "estimate_not_measured": {
+      "basis": "20 + reviews x (1.35 x words + 4) output tokens per product; 4 characters per input token. The pilot's usage replaces it.",
+      "input_tokens_this_stage": 42551,
+      "largest_request_output_tokens_at_max_words": 16038,
+      "max_completion_tokens": 16384,
+      "output_tokens_per_product_at_max_words": 411.25,
+      "output_tokens_per_product_at_mean_words": 296.5
+    },
+    "ledger_now": 0,
+    "message_chars_per_request": {
+      "max": 29445,
+      "mean": 28367.3
+    },
+    "operation_sha256": "4706a995cc41d6901ad7c6919612af9332cbae376322aee0f8eaee5361c949b6",
+    "plan_sha256": "bd291df292cf5fa8c35e42b4ce584453c86548cbace83f63d909db1bd797c46e",
+    "products_in_requests": 234,
+    "products_per_request": [
+      39
+    ],
+    "request_sha256": [
+      "9de0b14b83c077fa29a46c89a85313bb39664f4fd2ae569b241631a2f294a57a",
+      "5fb6292140da68676f24f4dd29ff94855379808e6630df41732bc9e88e6371f3",
+      "e5f9e7da843e03a180daeeae6f7236644896a5746de0f23756472857e5cdf54e",
+      "241df098b4970813a72fa3e12aba6018645091215efd06153793058eb929a55d",
+      "2c02ed412f40150095b691ad17e9ede9aa463680a62077d5a831af093b005d3c",
+      "0870753f8f89c73e3bc23d8dfc261faf51d80726d907871ccd4d2eb1a6fbd845"
+    ],
+    "requests": 6,
+    "requests_jsonl_sha256": "5670d55fce9fbc1f8ab248739fc012918f32760835e8c83d70802bac66e38c0e",
+    "sending_enabled": false,
+    "split_sha256": "a0f697c75b9e2f2a709895aa5559f31d26728cabff29fbb24bde50e7705acd66",
+    "stage": "pilot",
+    "target_products": 34000,
+    "training_gold_products": 16000
+  },
+  "kind": "api_synthetic_reviews_v2_dry_run",
+  "ledger_file_exists": false,
+  "length_reference": {
+    "folder": "runs/review_length_reference_20261129",
+    "operation": "operations/synthetic_review_length_reference.py real",
+    "raw_words_per_review": {
+      "cleaning": "clean_for_encoder, whitespace split",
+      "mean": 75.2,
+      "median": 49.0,
+      "q10": 16.0,
+      "q90": 159.0
+    },
+    "summary_sha256": "752d16a50934cd8462b1155904c220826f3b252b9074fdd1390334b19d1fda93",
+    "visible_wordpiece_per_query": {
+      "mean": 231.1,
+      "q10": 168.0,
+      "q50": 250.0,
+      "share_filling_the_window": 0.7089,
+      "window": 250
+    },
+    "visible_wordpiece_per_review": {
+      "mean": 46.2,
+      "q10": 20.0,
+      "q50": 50.0,
+      "q90": 65.0
+    },
+    "wordpiece_per_word": {
+      "sample_reviews": 5000,
+      "sample_seed": 0,
+      "value": 1.227
+    }
+  },
+  "v1_kept_unchanged": {
+    "experiments/api_synthetic_reviews.json": "4a02b1d83d7c4436e12e80236c54cd7110a027b7a3bf2987b3454861acf700ec",
+    "experiments/evidence/api_synthetic_reviews_dryrun_20261116.json": "c6705ea58e9dddee6ab9e68a8230bddcae91ae09c403332ec38f025a1f651a89",
+    "note": "Untouched in this session: git shows no change to the two v1 files against HEAD (fce9375, 2026-11-17). Their hashes already differed from the plan/operation hashes recorded in the 11-16 v1 dry run before this session (edited between the dry run and that commit); the v1 requests.jsonl SHA-256 still reproduces.",
+    "operations/api_synthetic_reviews.py": "a1bdef12e745bab665da01ecd1d034b03cdfd4995ff79dd7d197b9f95b50fc04"
+  }
+}

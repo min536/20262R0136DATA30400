@@ -1,0 +1,41 @@
+{
+  "candidate_id": "p4_w2_r4",
+  "source_run": "runs/eval_p4_w2_r4_20261204",
+  "source_csv": "runs/eval_p4_w2_r4_20261204/2024320196_final.csv",
+  "archived_csv": "submissions/candidates_20261204/p4_w2_r4/2024320196_final.csv",
+  "sha256": "a563c4668d193ba6a217769d657f135a68a1721e7113c5df5c41e28cd814d92d",
+  "size_bytes": 1549034,
+  "lines": 19859,
+  "data_rows": 19858,
+  "header": [
+    "query_id",
+    "item_id_1",
+    "item_id_2",
+    "item_id_3",
+    "item_id_4",
+    "item_id_5",
+    "item_id_6",
+    "item_id_7",
+    "item_id_8",
+    "item_id_9",
+    "item_id_10"
+  ],
+  "valid_catalog_items_checked": 50000,
+  "vs_ref_59331000": {
+    "ref_sha256": "1bd21fdd2d4154e05c41a4dfd0eb2b7985367a7c42e88e7f0ec4dd5b7578af4e",
+    "top1_agreement": 0.8711,
+    "top10_mean_overlap": 8.7834,
+    "top1_changed_queries": 2560
+  },
+  "alternate_candidate": "submissions/candidates_20261204/p3b_k100_plus_a2/2024320196_final.csv",
+  "kaggle_submission": {
+    "competition": "big-data-analysis-final-project-1",
+    "ref": 59349738,
+    "date_utc": "2026-12-04 13:22:22.870000",
+    "date_kst": "2026-12-04 22:22:22",
+    "description": "P4 w2 R4 candidate",
+    "status": "SubmissionStatus.COMPLETE",
+    "public_score": 0.82374,
+    "diff_vs_ref_59331000": 0.00826
+  }
+}

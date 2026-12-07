@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "stage": "p3b_aws_ce_deberta_2k_split_val",
+  "question": "Does continuing P3-B microsoft/deberta-v3-large from fp32 step-2000 model weights on DEV H1 (2,000 queries x 2 epochs = 250 updates, fresh AdamW lr 7.5e-6, LLRD 0.90, warmup 10% + linear decay) preserve or improve fixed-stack H2 (2,000 queries) Recall@10 (pre-CSLS and H2-only fixed CSLS after affine score calibration) with zero nonfinite values?",
+  "model_id": "microsoft/deberta-v3-large",
+  "revision": "64a8c8eab3e352a784c658aef62be1662607476f",
+  "seed": 42,
+  "max_session_seconds": 15600,
+  "reserve_seconds": 900,
+  "deterministic_warn_only": true,
+  "input": {
+    "variant": "balanced256",
+    "metadata_format": "structured-pipe-v1",
+    "query_tokens": 256,
+    "product_tokens": 256,
+    "double_sep": false,
+    "layout": "[CLS] review group [SEP] structured product metadata [SEP]; pad_token_id=0, token_type_ids unused (type_vocab_size=0)",
+    "max_pair_tokens": 511
+  },
+  "candidates": {
+    "depth": 100,
+    "split_sha256": "a6c26b0028d4386f44e432959727dd4437eb04c6cdf06c3cceb3fc3b2c7d98fc",
+    "dev_test": "H2 2,000 queries x exact M3+CSLS(3, 0.35, median) top-100 mask columns (200,000 pairs); run with --dev-only",
+    "train_negatives": "Stage 1 BM25F top-100 of each DEV H1 query (candidates_top200_validation.npy) with gold product removed (first 99 kept); exact same mining as P3-B"
+  },
+  "trials": [
+    {
+      "id": "p3b_deberta_v3_large_2k_q256",
+      "tier": "core",
+      "learning_rate": 7.5e-06,
+      "layer_decay": 0.9,
+      "negatives": 7,
+      "queries_per_update": 16,
+      "warmup_fraction": 0.1,
+      "weight_decay": 0.01,
+      "dropout": 0.1,
+      "head": "CLS dropout + linear(H, H) + tanh + dropout + linear(H, 1)",
+      "epochs": 2,
+      "microbatch_queries": 4,
+      "sort_update_queries": true,
+      "gradient_checkpointing": true,
+      "deterministic": false,
+      "deterministic_warn_only": true,
+      "keep_checkpoints": 1,
+      "save_final_optimizer": false,
+      "weights_only_dtype": "bf16",
+      "checkpoint_seconds": 1800,
+      "continue_from": {
+        "glob": "**/p3b_deberta_v3_large_q256/checkpoint/state_00002000_*.pt",
+        "sha256": "2c1d6e9c0c78cc395060677204acf98b686afabbaf06ebf118c92fa7839d484b",
+        "step": 2000,
+        "fallback_glob": "**/p3b_deberta_v3_large_q256/checkpoint/weights_only.pt",
+        "fallback_sha256": "13dd9b45d66bdca11cc9013af935b256582fd1144d30f542f75eb120ade2ef42",
+        "split_sha256": "a6c26b0028d4386f44e432959727dd4437eb04c6cdf06c3cceb3fc3b2c7d98fc"
+      }
+    }
+  ],
+  "loss": "softmax cross-entropy over each query's group (gold first, then 7 seeded BM25F negatives)",
+  "scoring": {
+    "pairs_per_batch": 512,
+    "token_budget": 65536,
+    "shard_queries": 512,
+    "order": "Run with --dev-only on AWS L4 bf16: 250 updates on H1 (2,000 x 2 epochs), save full checkpoint at epoch 1 end (step 125) and weights_only.pt (bf16) at final step 250 (save_final_optimizer=false), then score H2 2,000 x top-100 mask (200,000 pairs)."
+  },
+  "evaluation": {
+    "dev_role": "H2 held-out half (2,000 queries = 400/fold, seed 20261206). Pre-registered 2026-12-06 (§25, §28, §30) before AWS execution.",
+    "test": "none (--dev-only)",
+    "adoption": "Frozen adopted stack (26-feat if ELECTRA passes R4, else 23-feat) inner5 seed 42 fold models without retraining. Replace ONLY the 3 B features on H2 (W unchanged) after label-free affine calibration s'=a*s+b matching old B mean/std on H2 x top-100 mask. Proceed to 4k only if calibrated Stage 1 (H2 pre-CSLS) delta >= 0 AND Stage 2 (H2-only bank fold-scaled fixed CSLS 10/0.35/median) delta >= 0 AND all losses/scores finite."
+  },
+  "hardware": "AWS SageMaker ml.g6.2xlarge (NVIDIA L4 24GB, native bf16, eager attention with gradient_checkpointing=True). max_session_seconds=15600 (4.33h), reserve_seconds=900 (15m; 4.08h active budget), checkpoint_seconds=1800, keep_checkpoints=1, save_final_optimizer=false.",
+  "model_card": "https://huggingface.co/microsoft/deberta-v3-large/blob/64a8c8eab3e352a784c658aef62be1662607476f/README.md and He et al., DeBERTaV3 (arXiv:2111.09543), Appendix A.2 & Table 8: pretrained on the same 160GB English corpora as RoBERTa (Wikipedia, BookCorpus, CC-News, Stories, OpenWebText) with general-LM Replaced Token Detection (RTD) only; no Amazon downstream QA or retrieval training."
+}

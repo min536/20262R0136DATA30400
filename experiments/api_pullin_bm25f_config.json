@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "status": "Pre-registered 2026-12-06 BEFORE any API call (docs/P4_DIRECTION_CLAUDE_20261204.md §29–§30). Exactly ONE BM25F setting is registered; no multi-config tuning on DEV.",
+  "purpose": "Measure how many of the 167 DEV gold products currently outside the 200-candidate pool enter the top-20 NEW candidates (absent from existing 200) retrieved by 5-field BM25F with API enrichment terms.",
+  "bm25f_setting": {
+    "base_reference": "runs/stage1_lexical_v3_20261104 selected field_t5_s3_f0.5_d0.25_k9_b1_binary",
+    "normalization": "field",
+    "k1": 9.0,
+    "b": 1.0,
+    "query_mode": "binary",
+    "enrichment_length_normalization": "mean over non-empty enriched items (catalog 4 fields keep exact Stage 1 v3 field_bm25.py mean over all 50,000 items)",
+    "field_weights": {
+      "title": 5.0,
+      "store": 3.0,
+      "features": 0.5,
+      "description": 0.25,
+      "enrichment": 2.0
+    },
+    "rationale": "Exact Stage 1 v3 winning BM25F (per-field length normalization, b=1.0, k1=9.0, binary query) plus one fixed enrichment field weight 2.0 (above noisy bullet features=0.5 and description=0.25, below high-precision title=5.0 and store=3.0, matching the concise ~12-16 token length of shopper search terms)."
+  },
+  "pullin_protocol": {
+    "new_candidates_per_query": 20,
+    "selection_rule": "Top 20 catalog items ranked by this 5-field BM25F that are NOT already in the existing 200-candidate pool.",
+    "dev_missing_gold_count_expected": 167,
+    "proceed_gate_min_new_gold_hits": 20,
+    "if_lt_20": "STOP immediately (0 GPU hours spent).",
+    "if_ge_20": {
+      "replacement_slots": "Bottom 20 columns by ref 59331000 pre-CSLS score (DEV: OOF ref, Test: fold-mean ref).",
+      "kaggle_scoring": "Score the 20 new candidates with P3-B and ELECTRA (DEV ~1h, then Test ~4.5h only if DEV gate passes).",
+      "feature_rules_for_new_20_candidates": {
+        "base8_finite": ["dense_score", "dense_rank", "rerank_score (when present in Stage 1 v3 top-200 pool)", "rerank_rank (when present in Stage 1 v3 top-200 pool)", "pool_position (when present in Stage 1 v3 top-200 pool)"],
+        "base8_nan": ["ce_score", "ce_rank", "ce_gap", "rerank_score/rerank_rank/pool_position (when absent from Stage 1 v3 top-200 pool, via pool_lookup)"],
+        "other_finite": ["p3c_dense_score/rank/gap", "enrich_bm25/novel_idf/novel_share", "p3b_score/rank/gap", "electra_score/rank/gap"],
+        "other_nan": ["large_s7 (L)", "p3a (A)", "p3b_w2 (W)"]
+      },
+      "dev_gate": "Paired comparison of new 200-candidate pool vs existing 200-candidate pool using the SAME feature set, inner5 seed 42, Stage 1 pre-CSLS + Stage 2 DEV-only fixed CSLS both 95% CI lower bound > 0."
+    }
+  }
+}

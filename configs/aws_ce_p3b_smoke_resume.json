@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "stage": "p3b_aws_ce_deberta_v3_large",
+  "question": "Does adding a heterogeneous microsoft/deberta-v3-large cross-encoder (RTD disentangled attention, structured field tags, 511 pair tokens, LLRD 0.90, gradient checkpointing, 2 epochs on Stage 1 BM25F top-99 negatives) further improve DEV Recall@10 over M3+P3-A+CSLS (or M3+CSLS if P3-A did not pass)?",
+  "model_id": "microsoft/deberta-v3-large",
+  "revision": "64a8c8eab3e352a784c658aef62be1662607476f",
+  "seed": 42,
+  "max_session_seconds": 500,
+  "reserve_seconds": 250,
+  "deterministic_warn_only": true,
+  "input": {
+    "variant": "balanced256",
+    "metadata_format": "structured-pipe-v1",
+    "query_tokens": 256,
+    "product_tokens": 256,
+    "double_sep": false,
+    "layout": "[CLS] review group [SEP] structured product metadata [SEP]; pad_token_id=0, token_type_ids unused (type_vocab_size=0)",
+    "max_pair_tokens": 511
+  },
+  "candidates": {
+    "depth": 150,
+    "dev_test": "exact unchanged U50/M3 150-candidate pool for DEV full-150; Test uses M3+CSLS top-60 if DEV masking loss <= 2 queries, otherwise Test full-150",
+    "train_negatives": "Stage 1 BM25F top-100 of each training-partition query with the gold product removed (first 99 kept); label-free lexical mining"
+  },
+  "trials": [
+    {
+      "id": "p3b_deberta_v3_large_q256",
+      "tier": "core",
+      "learning_rate": 1.5e-05,
+      "layer_decay": 0.9,
+      "negatives": 7,
+      "queries_per_update": 16,
+      "warmup_fraction": 0.1,
+      "weight_decay": 0.01,
+      "dropout": 0.1,
+      "head": "CLS dropout + linear(H, H) + tanh + dropout + linear(H, 1)",
+      "epochs": 2,
+      "microbatch_queries": 4,
+      "sort_update_queries": true,
+      "gradient_checkpointing": true,
+      "deterministic": false,
+      "deterministic_warn_only": true,
+      "keep_checkpoints": 1,
+      "weights_only_dtype": "bf16",
+      "checkpoint_seconds": 60
+    }
+  ],
+  "loss": "softmax cross-entropy over each query's group (gold first, then 7 seeded BM25F negatives)",
+  "scoring": {
+    "pairs_per_batch": 512,
+    "token_budget": 65536,
+    "shard_queries": 512,
+    "order": "5-minute CUDA smoke first (verify pairs/s, VRAM, warn_only), then DEV full-150 (--dev-only), then Test only if 2-stage gate passes; same bf16 precision on AWS L4 with dynamic token-budget length batching"
+  },
+  "evaluation": {
+    "dev_role": "reused selection DEV (4,000 queries, frozen 5 folds). Pre-registered 2026-12-01 before downloading weights or scoring.",
+    "test": "scores only; no labels",
+    "adoption": "Pre-registered 2-stage gate over the same 4,000 DEV queries and 5 folds (paired bootstrap 10,000 resamples, seed 42). Compare only 2 compact integrations: (A) adding P3-B (score, rank, gap) or (B) compressing all large CEs via query-wise z-score average (keeping 11 features). Stage 1: beat current pre-CSLS baseline with 95% lower bound > 0. Stage 2: after 5-fold nested CSLS refit, beat current post-CSLS baseline (M3+P3-A+CSLS or M3+CSLS) with 95% lower bound > 0. Before Test scoring, measure DEV masking loss of M3+CSLS top-60 vs full-150; use top-60 only if loss <= 2 queries, else score full-150."
+  },
+  "hardware": "AWS SageMaker ml.g6.2xlarge (NVIDIA L4 24GB, native bf16, eager attention with gradient_checkpointing=True, requires sentencepiece and protobuf). Keep 1 full checkpoint on disk (~7GB) and export bf16 weights_only.pt (~870MB) upon completion.",
+  "model_card": "https://huggingface.co/microsoft/deberta-v3-large/blob/64a8c8eab3e352a784c658aef62be1662607476f/README.md and He et al., DeBERTaV3 (arXiv:2111.09543), Appendix A.2 & Table 8: pretrained on the same 160GB English corpora as RoBERTa (Wikipedia, BookCorpus, CC-News, Stories, OpenWebText) with general-LM Replaced Token Detection (RTD) only; no Amazon downstream QA or retrieval training."
+}

@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "stage": "p3a_aws_ce_roberta_large",
+  "question": "Does adding a heterogeneous FacebookAI/roberta-large cross-encoder (structured field tags, 512 pair tokens with native double </s> separator, LLRD 0.90, 2 epochs on the same label-free Stage 1 BM25F top-99 negative pool) improve DEV Recall@10 over M3 (2,853) and after 5-fold nested CSLS over M3+CSLS (2,879)?",
+  "model_id": "FacebookAI/roberta-large",
+  "revision": "722cf37b1afa9454edce342e7895e588b6ff1d59",
+  "seed": 42,
+  "max_session_seconds": 36000,
+  "reserve_seconds": 1800,
+  "input": {
+    "variant": "balanced256",
+    "metadata_format": "structured-pipe-v1",
+    "query_tokens": 256,
+    "product_tokens": 256,
+    "double_sep": true,
+    "layout": "<s> review group </s></s> structured product metadata </s>; pad_token_id=1, token_type_ids unused (type_vocab_size=1)",
+    "max_pair_tokens": 512
+  },
+  "candidates": {
+    "depth": 150,
+    "dev_test": "exact unchanged U50/M3 150-candidate pool (S5-dense top-100 + bi-encoder extra 50), identical order for DEV and test",
+    "train_negatives": "Stage 1 BM25F top-100 of each training-partition query with the gold product removed (first 99 kept); label-free lexical mining"
+  },
+  "trials": [
+    {
+      "id": "p3a_roberta_large_q256",
+      "tier": "core",
+      "learning_rate": 1.5e-05,
+      "layer_decay": 0.9,
+      "negatives": 7,
+      "queries_per_update": 16,
+      "warmup_fraction": 0.1,
+      "weight_decay": 0.01,
+      "dropout": 0.1,
+      "head": "CLS dropout + linear(H, H) + tanh + dropout + linear(H, 1)",
+      "epochs": 2,
+      "microbatch_queries": 4,
+      "sort_update_queries": true,
+      "gradient_checkpointing": false,
+      "keep_checkpoints": 1,
+      "weights_only_dtype": "bf16",
+      "checkpoint_seconds": 900
+    }
+  ],
+  "loss": "softmax cross-entropy over each query's group (gold first, then 7 seeded BM25F negatives)",
+  "scoring": {
+    "pairs_per_batch": 768,
+    "token_budget": 131072,
+    "shard_queries": 512,
+    "order": "DEV full-150 first (--dev-only), then test full-150 only if the two-stage DEV gate passes; same bf16 precision on AWS L4 with dynamic token-budget length batching"
+  },
+  "evaluation": {
+    "dev_role": "reused selection DEV (4,000 queries, frozen 5 folds). Pre-registered 2026-12-01 before downloading weights or scoring.",
+    "test": "scores only; no labels",
+    "adoption": "Pre-registered 2-stage gate over the same 4,000 DEV queries and 5 folds (paired bootstrap 10,000 resamples, seed 42). Compare only 2 compact integrations: (A) M3(11) + P3-A (score, rank, gap) = 14 features, and (B) replacing large-CE triple with query-wise z-score average of BERT-large seed 7 and P3-A = 11 features. Stage 1: best pre-CSLS variant must beat M3 (2,853) with 95% lower bound > 0. Stage 2: after 5-fold nested CSLS refit (same P1 grid and rule), must beat M3+CSLS (2,879) with 95% lower bound > 0. Proceed to Test full-150 scoring only if both stages pass."
+  },
+  "hardware": "AWS SageMaker ml.g6.2xlarge (NVIDIA L4 24GB, native bf16, PyTorch SDPA, TF32). Keep 1 full checkpoint on disk (~5.5GB) and export bf16 weights_only.pt (~710MB) upon completion.",
+  "model_card": "https://huggingface.co/FacebookAI/roberta-large/blob/722cf37b1afa9454edce342e7895e588b6ff1d59/README.md : pretrained on 160GB English corpora (BookCorpus, English Wikipedia, CC-News, OpenWebText, Stories) with MLM only; no Amazon downstream QA or retrieval training; RoBERTa explicitly named in 2026-11-06 professor LMS Q&A."
+}

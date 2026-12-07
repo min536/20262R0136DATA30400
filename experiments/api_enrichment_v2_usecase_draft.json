@@ -1,0 +1,31 @@
+{
+  "status": "DRAFT ONLY (2026-12-06, 0 API calls). Conditional Stage 2 use-case enrichment (docs/P4_DIRECTION_CLAUDE_20261204.md §29–§30). Decided on 2026-12-09 ONLY IF Stage 1 passes DEV 2-stage gate OR Stage 1 candidate pull-in >= 20. Sending stays strictly disabled until user decision + approval.",
+  "model": "gpt-4o-mini-2024-07-18",
+  "endpoint": "https://api.openai.com/v1/chat/completions",
+  "parameters": {"temperature": 0, "seed": 42, "max_completion_tokens": 16000},
+  "timeout_seconds": 300,
+  "ledger": "llm_calls/calls.jsonl",
+  "course_limit": 1000,
+  "hard_cap": 980,
+  "sending": {"enabled": false},
+  "stages": {"pilot_v2": 6, "products_v2": 250, "recovery_v2": 14},
+  "budget_note": "Max 270 calls total (6 pilot + 244 remaining at batch_size=200 + <=20 recovery, or 250 + 14). Even if Stage 1 used batch_size=100 (~532 calls), 532 + 270 = 802 <= 980 hard cap. Compact max_terms=5 (~5,500 output tokens/call << 16,000) ensures batch_size=200 stays well below the completion-token limit.",
+  "product": {
+    "version": "product-usecase-v2",
+    "batch_size": 200,
+    "order_seed": 43,
+    "title_chars": 200,
+    "store_chars": 40,
+    "features_chars": 400,
+    "max_terms": 5,
+    "max_term_words": 3,
+    "instruction": "You receive a numbered list of products from an online store catalog. For each product, list up to {max_terms} short use-case search phrases (1 to {max_term_words} words each, lowercase English) describing WHO uses it, WHEN or WHERE it is used, or WHAT problem/task it solves, using words not already written in the product text (for example: gift for kids, camping trip, small apartment, dry skin, cable organizer). Do not repeat product-type synonyms already obvious from the title. Use only what the given text clearly supports. Do not invent a brand, size, color, material, compatibility, medical or performance claim. If nothing clearly fits, return an empty list for that product. Return every product number exactly once."
+  },
+  "features": {
+    "names": ["usecase_bm25", "usecase_novel_idf", "usecase_novel_share"],
+    "bm25": {"k1": 1.2, "b": 0.75},
+    "definition": "Exact same 3-feature formula as Stage 1 (operations/api_enrichment.py -> build_features), evaluated on the 200-candidate DEV and Test pools with distinct feature names so Stage 1 and Stage 2 can be compared or combined cleanly."
+  },
+  "pricing_usd_per_million_tokens": {"input": 0.15, "output": 0.60, "note": "Official page snapshot; recheck before sending."},
+  "evaluation": "Same inner5 seed 42 2-stage DEV gate (pre-CSLS + DEV-only fixed CSLS 10/0.35/median, both 95% CI low > 0) over the post-Stage-1 adopted stack, plus optional Stage 1+2 union pull-in check."
+}

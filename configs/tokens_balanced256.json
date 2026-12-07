@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "dense_variants": [
+    {
+      "id": "balanced256",
+      "max_length": 256,
+      "review_mode": "balanced5",
+      "tier": "core"
+    }
+  ]
+}

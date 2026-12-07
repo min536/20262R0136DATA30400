@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "stage": "p4b_aws_ce_xlm_roberta_large",
+  "question": "Does adding a heterogeneous FacebookAI/xlm-roberta-large cross-encoder (CC-100 2.5TB MLM, 250k SentencePiece, structured-pipe-v1, 512 pair tokens with double </s>, LLRD 0.90, 2 epochs on BM25F top-99 negatives) scored on fixed pre-CSLS top-50 improve DEV Recall@10 over the current best stack?",
+  "model_id": "FacebookAI/xlm-roberta-large",
+  "revision": "c23d21b0620b635a76227c604d44e43a9f0ee389",
+  "seed": 42,
+  "max_session_seconds": 19800,
+  "reserve_seconds": 1800,
+  "input": {
+    "variant": "balanced256",
+    "metadata_format": "structured-pipe-v1",
+    "query_tokens": 256,
+    "product_tokens": 256,
+    "double_sep": true,
+    "layout": "<s> review group </s></s> structured product metadata </s>; pad_token_id=1, token_type_ids unused (type_vocab_size=1)",
+    "max_pair_tokens": 512
+  },
+  "candidates": {
+    "depth": 50,
+    "dev_test": "Pre-registered §8.3 rule: fixed top-50 from pre-CSLS OOF (DEV) / pre-CSLS fold-mean (Test) of Gate ① stack if ① passes, else ref 59331000 stack",
+    "train_negatives": "Stage 1 BM25F top-100 of each training-partition query with the gold product removed (first 99 kept); label-free lexical mining"
+  },
+  "trials": [
+    {
+      "id": "p4b_xlm_roberta_large_q256",
+      "tier": "core",
+      "learning_rate": 1.5e-05,
+      "layer_decay": 0.9,
+      "negatives": 7,
+      "queries_per_update": 16,
+      "warmup_fraction": 0.1,
+      "weight_decay": 0.01,
+      "dropout": 0.1,
+      "head": "CLS dropout + linear(H, H) + tanh + dropout + linear(H, 1)",
+      "epochs": 2,
+      "microbatch_queries": 1,
+      "sort_update_queries": true,
+      "gradient_checkpointing": false,
+      "keep_checkpoints": 1,
+      "weights_only_dtype": "bf16",
+      "checkpoint_seconds": 900
+    }
+  ],
+  "loss": "softmax cross-entropy over each query's group (gold first, then 7 seeded BM25F negatives)",
+  "scoring": {
+    "pairs_per_batch": 512,
+    "token_budget": 131072,
+    "shard_queries": 512,
+    "order": "64-query GPU smoke first (measure pairs/s, VRAM with 250k vocab embeddings, learning signal), then full 2-epoch training + DEV top-50 (--dev-only); Test top-50 only after 2-stage DEV gate passes and user approves"
+  },
+  "evaluation": {
+    "dev_role": "reused selection DEV (4,000 queries, frozen 5 folds). Same 5 folds, 10,000 paired bootstrap (seed 42), Stage 1 (pre-CSLS) & Stage 2 (DEV-only nested) 95% lower bound > 0.",
+    "test": "scores only; no labels"
+  },
+  "hardware": "AWS SageMaker ml.g6.2xlarge (NVIDIA L4 24GB, native bf16, PyTorch SDPA supported, TF32; 558.8M params due to 250k vocab table -> verify VRAM in 64-query smoke). Export bf16 weights_only.pt (~1.12GB).",
+  "model_card": "https://huggingface.co/FacebookAI/xlm-roberta-large/blob/c23d21b0620b635a76227c604d44e43a9f0ee389/README.md and Conneau et al., ACL 2020 (arXiv:1911.02116) Section 3: pretrained on 2.5TB of filtered CommonCrawl (CC-100, 100 languages) with general-LM MLM only; no Amazon downstream QA or retrieval training."
+}

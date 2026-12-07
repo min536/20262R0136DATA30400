@@ -1,0 +1,97 @@
+{
+  "status": "v2 design of 2026-11-29 with 0 API calls. Sending stays disabled. The v1 design (api_synthetic_reviews.json) and its dry run are kept unchanged. Rules below were written before any v2 response exists.",
+  "user_decisions": {
+    "2026-11-29_budget": "User: \"1달러 제한은 상관없을듯 일단 호출이 제일 중요함\". The dollar amount is not a constraint; the only budget is the number of calls (course limit 1,000, ledger cap 980). This replaces the earlier 'separate $1 limit unconfirmed, not treated as allowed' wording.",
+    "2026-11-29_direction": "Synthetic gold pairs for the 34,000 products that are not the gold product of any training-split query (M5)."
+  },
+  "model": "gpt-4o-mini-2024-07-18",
+  "endpoint": "https://api.openai.com/v1/chat/completions",
+  "parameters": {
+    "temperature": 0.7,
+    "seed": 42,
+    "max_completion_tokens": 16384
+  },
+  "timeout_seconds": 300,
+  "ledger": "llm_calls/calls.jsonl",
+  "course_limit": 1000,
+  "hard_cap": 980,
+  "reserved_for_search_terms": 282,
+  "reservation_note": "The 282 calls of M4 stay reserved until the stage-1 verdict. Until then M5 uses at most 980 - 282 = 698 calls (send refuses beyond that). Releasing part of the reservation after a pass is a user decision recorded then.",
+  "sending": {
+    "enabled": false
+  },
+  "stages": {
+    "reviews_v2_pilot": 6,
+    "reviews_v2_stage1": 0,
+    "reviews_v2_stage2": 0,
+    "reviews_v2_recovery": 0
+  },
+  "stages_note": "Only the pilot has calls now. Stage 1, stage 2 and recovery caps are 0 (the ledger refuses them) until the batch rule below sets the main batch size from the pilot and the plan is amended with the resulting counts.",
+  "target": {
+    "rule": "Products that are not the gold product of any training-split query (split.json of the frozen baseline). DEV gold products fall inside this set by the same rule as every other product; no DEV or test label selects a product.",
+    "order_seed": 42,
+    "order": "Sorted by product ID, then one permutation with order_seed (the same order as v1).",
+    "products": 34000,
+    "stage1_products": 11333,
+    "stages": "pilot = seed positions [0, 6 x pilot_batch_size); stage1 = the rest of [0, 11,333); stage2 = [11,333, 34,000); recovery = missing products of any stage, packed into full requests in seed order."
+  },
+  "product": {
+    "version": "synthetic-review-v2",
+    "pilot_batch_size": 39,
+    "pilot_batch_reason": "At the 55-word cap the design formula gives 20 + 5 x (1.35 x 55 + 4) = 411.25 output tokens per product; 39 x 411.25 = 16,039 <= 16,384, 40 would be 16,450.",
+    "title_chars": 200,
+    "store_chars": 40,
+    "features_chars": 500,
+    "description_chars": 300,
+    "reviews": 5,
+    "min_words": 15,
+    "max_words": 55,
+    "mean_words": 38,
+    "length_reason": "Real training queries (runs/review_length_reference_20261129): visible WordPiece per review q10/q50/q90 = 20/50/65, mean 46.2, at about 1.227 WordPiece per word; 38 words x 1.227 = about 47 visible pieces. Raw real reviews are longer (median 49 words) but the balanced256 window cuts them; the target is what the model sees.",
+    "instruction": "You receive a numbered list of products from an online store catalog. For each product, write {reviews} customer reviews in English as {reviews} different buyers might write them after using it. Mix the lengths: every review has between {min_words} and {max_words} words, and the {reviews} reviews of a product average about {mean_words} words (for example one short review near {min_words} words, one long review near {max_words} words, the others in between). Write the way buyers write: what they used it for, what they liked or disliked, and how it worked out in an everyday situation that clearly fits this kind of product. Mostly use everyday words for the product type instead of repeating the catalog title, and mention the brand or model name in at most one review. Use only what the given text supports: do not invent a size, color, material, compatibility, price, measurement or performance figure that the text does not state. Vary the tone and the level of satisfaction across the reviews. Keep the same care for the last products of the list as for the first. Return every product number exactly once, in order."
+  },
+  "batch_rule": {
+    "rule": "Main batch size B = min(max_batch_size, floor(fraction_of_max_completion_tokens x 16,384 / H)), H = the highest output tokens per product among the pilot's finished responses (completion_tokens / products of that response). Computed by `api_synthetic_reviews_v2.py batch-rule` from the pilot's collect summary. Used for stage 1, stage 2 and recovery.",
+    "fraction_of_max_completion_tokens": 0.9,
+    "max_batch_size": 80,
+    "recovery_share_assumed": 0.03,
+    "why_0_9_instead_of_0_8": "v1 discarded a cut response as a whole, so a cut cost the full call and 80% left room for variance. v2 keeps every finished product of a cut response; a cut at 16,384 against an expected 0.9 x 16,384 loses about the last 10% of that request's products, which go into full recovery requests. Per-response totals sum 5 x B reviews, so their spread is much smaller than one product's. Going from 0.8 to 0.9 cuts main calls by about 11%; a cut costs roughly 0.1 of a call in recovery. If the pilot already shows a cut response, the rule is rechecked with the user before stage 1.",
+    "pilot_reuse": "If no generation setting (model, parameters, instruction, field limits, review count, word targets) changes after the pilot, the 234 pilot products count as stage-1 output and stage 1 starts at seed position 234. If a setting changes, the pilot is not reused and stage 1 starts at 0."
+  },
+  "pilot_checks": {
+    "scope": "6 pilot responses (234 products, the head of the seed order). They decide whether generation starts; they do not decide adoption.",
+    "format": "all 6 responses parse; a response cut at the output limit is reported (no_cut_response) and blocks stage 1 until the batch rule is rechecked",
+    "missing_products_share_at_most": 0.02,
+    "products_without_exactly_5_reviews_share_at_most": 0.02,
+    "duplicate_reviews_share_at_most": 0.05,
+    "unsupported_attribute_reviews_share_at_most": 0.05,
+    "unsupported_attribute_check": "60 sampled products read with the user: reviews stating a size, color, material, compatibility or figure absent from the catalog text",
+    "title_word_coverage_reference": "Real DEV reviews contain 42.3% of the gold product's title words on average (runs/u50_error_decomposition_20261110). A much higher share means the reviews copy the catalog.",
+    "stage1_gold_rank_1_reference": "Real training queries put their gold product first in Stage 1 BM25F for 22.9% (3,660 of 16,000). build_synthetic_ce_inputs.py reports the same count for synthetic queries.",
+    "length_distribution": "Synthetic reviews cleaned, tokenized and packed exactly like real ones (operations/synthetic_review_length_reference.py synthetic, balanced256). Compare per-review visible WordPiece q10/q50/q90/mean and per-query mean, q10 and window-fill share with the real 20/50/65/46.2, 231.1, 168, 70.9%. Reported, with words-per-review mean and the shares under 15 and over 55 words.",
+    "position_quality": "Products in the first and last third of each response: words per review and duplicate share side by side, to see whether the back of a long response degrades. Reported.",
+    "budget": "Stage 1 under the batch rule fits the M5 room (698 minus calls already used); full generation plus recovery is recounted from the ledger before stage 2."
+  },
+  "stage1_gate": {
+    "written": "2026-11-29, before any v2 call",
+    "comparison": "Experiment CE (16,000 real + stage-1 synthetic pairs) against control CE (same number of updates, real pairs only). Same start model and schedule, same DEV 4,000, same fixed 150 U50 candidates, CE alone hits@10.",
+    "judged_on": "Covered DEV queries: queries whose gold product is in the stage-1 output (count known from the dry run; products missing after collection are left out of the covered set).",
+    "go": "Paired bootstrap 95% lower bound of (experiment - control) on covered queries > 0: go to stage 2 and recovery.",
+    "user_decides": "Point estimate > 0 but lower bound <= 0: the user decides.",
+    "stop": "Point estimate <= 0: stop M5; the calls left go to M4.",
+    "secondary": "Change on uncovered DEV queries is reported alongside; it does not decide.",
+    "bootstrap": "10,000 resamples of DEV queries, seed 42, as the existing comparisons."
+  },
+  "training_use": {
+    "pair": "One synthetic query per target product: its 5 synthetic reviews packed like a real query (balanced256), gold = that product.",
+    "negatives": "Stage 1 BM25F top-100 for the synthetic reviews with the gold product removed (operations/build_synthetic_ce_inputs.py).",
+    "amount": "Added, not substituted: the existing 2,000 updates over the 16,000 real pairs plus the updates the synthetic pairs need. The control runs the same total number of updates on real pairs only. The GPU configuration is written in a separate task."
+  },
+  "final_adoption": "Unchanged: the final cross-encoder is adopted only if its DEV 4,000 paired bootstrap 95% lower bound against U50 is > 0 (a combination must also beat the best configuration at that time).",
+  "estimate_update": "After the pilot: H and B from batch-rule; replace the formula's 296.5 tokens per product with the pilot mean, the recovery share with the pilot's missing share (at least 0.02), rerun build for stage 1 with --batch-size B, and amend stages with the counts before any stage-1 send.",
+  "pricing_usd_per_million_tokens": {
+    "input": 0.15,
+    "output": 0.6,
+    "note": "Official page snapshot of 2026-11-08. Not a constraint since the 2026-11-29 user decision; kept for the report."
+  }
+}

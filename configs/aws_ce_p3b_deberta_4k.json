@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "stage": "p3b_aws_ce_deberta_4k_full_dev",
+  "question": "Continue P3-B microsoft/deberta-v3-large from fp32 step-2000 model weights on all 4,000 DEV queries (1 epoch = 250 updates, fresh AdamW lr 7.5e-6, LLRD 0.90, warmup 10% = 25 updates + linear decay, save_final_optimizer=false), export bf16 weights_only.pt for Kaggle Test scoring, and score a 64x100 (6,400-pair) H2[:64] DEV parity probe on AWS L4 bf16.",
+  "model_id": "microsoft/deberta-v3-large",
+  "revision": "64a8c8eab3e352a784c658aef62be1662607476f",
+  "seed": 42,
+  "max_session_seconds": 9000,
+  "reserve_seconds": 600,
+  "deterministic_warn_only": true,
+  "input": {
+    "variant": "balanced256",
+    "metadata_format": "structured-pipe-v1",
+    "query_tokens": 256,
+    "product_tokens": 256,
+    "double_sep": false,
+    "layout": "[CLS] review group [SEP] structured product metadata [SEP]; pad_token_id=0, token_type_ids unused (type_vocab_size=0)",
+    "max_pair_tokens": 511
+  },
+  "candidates": {
+    "depth": 100,
+    "dev_test": "H2[:64] 64 queries x exact M3+CSLS(3, 0.35, median) top-100 mask columns (6,400 pairs, ~3.7 min on L4 bf16) as AWS-vs-Kaggle parity probe; run with --dev-only",
+    "train_negatives": "Stage 1 BM25F top-100 of all 4,000 DEV queries (candidates_top200_validation.npy) with gold product removed (first 99 kept); exact same mining as P3-B and 2k H1"
+  },
+  "trials": [
+    {
+      "id": "p3b_deberta_v3_large_4k_q256",
+      "tier": "core",
+      "learning_rate": 7.5e-06,
+      "layer_decay": 0.9,
+      "negatives": 7,
+      "queries_per_update": 16,
+      "warmup_fraction": 0.1,
+      "weight_decay": 0.01,
+      "dropout": 0.1,
+      "head": "CLS dropout + linear(H, H) + tanh + dropout + linear(H, 1)",
+      "epochs": 1,
+      "microbatch_queries": 4,
+      "sort_update_queries": true,
+      "gradient_checkpointing": true,
+      "deterministic": false,
+      "deterministic_warn_only": true,
+      "keep_checkpoints": 1,
+      "save_final_optimizer": false,
+      "weights_only_dtype": "bf16",
+      "checkpoint_seconds": 1800,
+      "continue_from": {
+        "glob": "**/p3b_deberta_v3_large_q256/checkpoint/state_00002000_*.pt",
+        "sha256": "2c1d6e9c0c78cc395060677204acf98b686afabbaf06ebf118c92fa7839d484b",
+        "step": 2000,
+        "fallback_glob": "**/p3b_deberta_v3_large_q256/checkpoint/weights_only.pt",
+        "fallback_sha256": "13dd9b45d66bdca11cc9013af935b256582fd1144d30f542f75eb120ade2ef42"
+      }
+    }
+  ],
+  "loss": "softmax cross-entropy over each query's group (gold first, then 7 seeded BM25F negatives)",
+  "scoring": {
+    "pairs_per_batch": 512,
+    "token_budget": 65536,
+    "shard_queries": 512,
+    "order": "Run with --dev-only on AWS L4 bf16: 250 updates on all 4,000 DEV queries (1 epoch), save weights_only.pt (bf16, ~830 MiB) at step 250 with save_final_optimizer=false, then score 64x100 H2[:64] DEV probe (6,400 pairs, ~3.7 min)."
+  },
+  "evaluation": {
+    "dev_role": "64x100 H2[:64] parity probe ONLY (trained on all 4,000 DEV queries, so DEV cannot be used for accuracy gating; 2k H2 split-validation is the pre-registered GO/NO-GO gate).",
+    "test": "none on AWS (--dev-only); Test top-100 scoring runs on Kaggle T4x2 fp16 using exported weights_only.pt after passing AWS-vs-Kaggle 64x100 parity probe.",
+    "adoption": "Pre-registered GO/NO-GO comes strictly from 2k H2 (--stack 23) + post-2k cost <= ~91,690 KRW + explicit user approval. max_session_seconds (provisional 9000s / reserve 600s) will be re-pinned against actual post-2k dashboard balance before execution."
+  },
+  "hardware": "AWS SageMaker ml.g6.2xlarge (NVIDIA L4 24GB, native bf16, gradient_checkpointing=True). Provisional max_session_seconds=9000 (2.50h), reserve_seconds=600 (10m; 2.33h active vs ~1.60h train+probe). Re-pin max_session_seconds at approval time using actual post-2k balance.",
+  "model_card": "https://huggingface.co/microsoft/deberta-v3-large/blob/64a8c8eab3e352a784c658aef62be1662607476f/README.md and He et al., DeBERTaV3 (arXiv:2111.09543), Appendix A.2 & Table 8."
+}

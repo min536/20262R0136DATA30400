@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "stage": "6_cross_encoder_kaggle_bert_large_seed7",
+  "question": "A second ce_lg_q256 model with seed 7 (negative draws, data order, dropout and head initialisation differ; data, negative pool, encoder and every setting are the same). Seed 42 of this model, added to U50 as three features (score, rank, gap), gave 2,853 against 2,824, +0.725 points [0.000, +1.450], 124 wins and 95 losses, 24 of the 29 net hits in one of the five folds. Does the same addition with this model also beat U50?",
+  "model_id": "google-bert/bert-large-uncased",
+  "revision": "6da4b6a26a1877e173fca3225479512db81a5e5b",
+  "seed": 7,
+  "max_session_seconds": 40500,
+  "reserve_seconds": 1800,
+  "input": {
+    "variant": "balanced256",
+    "query_tokens": 256,
+    "product_tokens": 256,
+    "layout": "[CLS] review group [SEP] product metadata [SEP]; segment 0 for the review part, 1 for the product part; the product's own [CLS] is dropped",
+    "max_pair_tokens": 511
+  },
+  "candidates": {
+    "depth": 100,
+    "dev_test": "top 100 of the S5-dense z-score order (BERT weight 0.5), identical rule for DEV and test",
+    "train_negatives": "Stage 1 BM25F top-100 of each training-partition query with the gold product removed (first 99 kept); label-free lexical mining"
+  },
+  "trials": [
+    {
+      "id": "ce_lg_q256_seed7",
+      "tier": "core",
+      "learning_rate": 2e-05,
+      "negatives": 7,
+      "queries_per_update": 16,
+      "warmup_fraction": 0.1,
+      "weight_decay": 0.01,
+      "dropout": 0.1,
+      "head": "pretrained pooler (tanh) + dropout + linear",
+      "epochs": 2,
+      "microbatch_queries": 2,
+      "checkpoint_seconds": 900
+    }
+  ],
+  "loss": "softmax cross-entropy over each query's group (gold first, then its sampled negatives); negatives are drawn per (epoch, query) from a seeded generator so a resumed run sees the same groups",
+  "scoring": {
+    "pairs_per_batch": 512,
+    "shard_queries": 256,
+    "order": "DEV first, then test; pairs sorted by length (longest first) inside each shard, next batch built on a background thread"
+  },
+  "evaluation": {
+    "dev_role": "reused selection DEV. This plan trains only (--train-only); score-only trials of the same session score the unchanged candidate folders with the new checkpoint",
+    "test": "scores only; no labels",
+    "adoption": "fixed 2026-11-18 before any score of this model existed: the primary comparison is add_large_s7 in operations/ce_large_ensemble.py (U50's 8 features plus this model's score, rank and gap over the same 150 candidates) against the current U50 (2,824), paired bootstrap on the same 4,000 DEV queries and folds (10,000 resamples, seed 42). Pass only if its 95% lower bound is above 0. If it passes, the test candidate is U50 plus this seed-7 model's three features, scored on test after the 2026-11-21 GPU refresh; if it fails, U50 stays and the BERT-large line is closed. The seed-7 model alone in U50, the mean z-score variant and both seeds together are reported as diagnostics and are not eligible. Same reused DEV as seed 42: a pass is a second selection-set result, not an independent confirmation."
+  },
+  "hardware": "Kaggle Notebook GPU (T4 16GB, fp16 with a gradient scaler). Microbatch starts at 2 queries (16 pairs) and halves on out-of-memory; microbatching does not change the per-query listwise loss.",
+  "model_card": "https://huggingface.co/google-bert/bert-large-uncased/blob/6da4b6a26a1877e173fca3225479512db81a5e5b/README.md : pretrained on BookCorpus and English Wikipedia with MLM and NSP; no Amazon data and no retrieval or QA training named"
+}

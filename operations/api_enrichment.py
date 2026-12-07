@@ -70,9 +70,14 @@ def make_request(items, plan):
     settings = plan["product"]
     texts = [item_text(item, settings) for item in items]
     instruction = settings["instruction"].format(max_terms=settings["max_terms"], max_term_words=settings["max_term_words"])
+    user_content = "\n".join(f"{n}. {text}" for n, text in enumerate(texts, 1))
+    if settings.get("reminder"):
+        user_content += "\n\n" + settings["reminder"].format(
+            count=len(texts), max_terms=settings["max_terms"], max_term_words=settings["max_term_words"]
+        )
     body = {"model": plan["model"], **plan["parameters"],
             "messages": [{"role": "system", "content": instruction},
-                         {"role": "user", "content": "\n".join(f"{n}. {text}" for n, text in enumerate(texts, 1))}],
+                         {"role": "user", "content": user_content}],
             "response_format": {"type": "json_schema", "json_schema": {"name": "product_terms", "strict": True, "schema": SCHEMA}}}
     return {"request_id": sha256_text(canonical(body)), "version": settings["version"], "item_ids": [item["item_id"] for item in items],
             "item_sha256": [sha256_text(text) for text in texts], "body": body}
@@ -127,6 +132,15 @@ class Ledger:
     def request_ids(self):
         return {record["request_id"] for record in self.records() if record["event"] == "reserved"}
 
+    def completed_ok_request_ids(self):
+        records = self.records()
+        reserved = {record["call"]: record["request_id"] for record in records if record["event"] == "reserved"}
+        return {
+            reserved[record["call"]]
+            for record in records
+            if record["event"] == "completed" and record.get("outcome") == "ok" and record["call"] in reserved
+        }
+
     def _append(self, record):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8") as stream:
@@ -167,23 +181,65 @@ def http_transport(endpoint, payload, timeout):
         return "unknown", None, type(error).__name__  # the request may or may not have been processed
 
 
-def send(requests, catalog, plan, ledger, stage, approve, transport):
-    """Send at most `approve` requests that the ledger has never seen. Stops at the first request that does not succeed."""
+def plan_send(requests, plan, ledger, stage, approve=None, skip_completed_only=False):
+    """Inspect pending requests and cap headroom without network or ledger writes."""
+    if stage not in plan["stages"]:
+        raise ValueError(f"Unknown stage {stage}")
+    counts = ledger.counts()
+    seen = ledger.completed_ok_request_ids() if skip_completed_only else ledger.request_ids()
+    pending = [(idx, request) for idx, request in enumerate(requests, 1) if request["request_id"] not in seen]
+    selected = pending[:approve] if isinstance(approve, int) and approve > 0 else pending
+    ledger_total = counts["total"]
+    stage_used = counts["by_stage"].get(stage, 0)
+    hard_cap = plan["hard_cap"]
+    stage_budget = plan["stages"][stage]
+    return {
+        "skip_completed_only": bool(skip_completed_only),
+        "total_requests": len(requests),
+        "skipped_count": len(requests) - len(pending),
+        "pending_count": len(pending),
+        "would_send_count": len(selected),
+        "first_pending_batch_1based": pending[0][0] if pending else None,
+        "first_pending_request_id": pending[0][1]["request_id"] if pending else None,
+        "last_pending_batch_1based": pending[-1][0] if pending else None,
+        "pending_products": sum(len(request["item_ids"]) for _, request in pending),
+        "first_pending_size": len(pending[0][1]["item_ids"]) if pending else 0,
+        "last_pending_size": len(pending[-1][1]["item_ids"]) if pending else 0,
+        "ledger_total": ledger_total,
+        "projected_total_all_pending": ledger_total + len(pending),
+        "hard_cap": hard_cap,
+        "within_hard_cap": (ledger_total + len(pending)) <= hard_cap,
+        "stage": stage,
+        "stage_used": stage_used,
+        "stage_budget": stage_budget,
+        "projected_stage_all_pending": stage_used + len(pending),
+        "within_stage_budget": (stage_used + len(pending)) <= stage_budget,
+        "sending_enabled": plan["sending"].get("enabled") is True,
+        "pending_requests": [request for _, request in pending],
+        "selected_requests": [request for _, request in selected],
+    }
+
+
+def send(requests, catalog, plan, ledger, stage, approve, transport, skip_completed_only=False, progress=False):
+    """Send at most `approve` unsent requests (or not yet `completed ok` when skip_completed_only=True). Stops at first failure."""
     if plan["sending"].get("enabled") is not True:
         raise SystemExit("Sending is disabled in the plan (sending.enabled). Nothing was sent.")
     if not isinstance(approve, int) or approve < 1:
         raise SystemExit("--approve N (the number of calls the user approved for this run) is required. Nothing was sent.")
     if not plan["model"].startswith("gpt-4o-mini"):
         raise SystemExit("Only GPT-4o mini is allowed. Nothing was sent.")
-    seen = ledger.request_ids()
+    seen = ledger.completed_ok_request_ids() if skip_completed_only else ledger.request_ids()
     batch = [request for request in requests if request["request_id"] not in seen][:approve]
     verify_requests(batch, catalog, plan)
     outcomes = []
-    for request in batch:
+    for idx, request in enumerate(batch, 1):
+        started = time.perf_counter()
         call = ledger.reserve(stage, request)
         outcome, status, text = transport(plan["endpoint"], canonical(request["body"]).encode("utf-8"), plan["timeout_seconds"])
         ledger.complete(call, outcome, status, text)
         outcomes.append(outcome)
+        if progress:
+            print(f"[call {call}/{plan['hard_cap']}] {idx}/{len(batch)} outcome={outcome} http={status} elapsed={time.perf_counter() - started:.1f}s", flush=True)
         if outcome != "ok":
             break
     return outcomes
@@ -328,8 +384,26 @@ def run_send(args):
     plan = read_json(args.plan)
     catalog, _ = load_catalog(args.catalog, args.baseline)
     ledger = Ledger(PROJECT_ROOT / plan["ledger"], plan)
-    outcomes = send(read_jsonl(args.requests), catalog, plan, ledger, args.stage, args.approve, http_transport)
+    requests = read_jsonl(args.requests)
+    if args.dry_run:
+        info = plan_send(requests, plan, ledger, args.stage, args.approve, skip_completed_only=args.skip_completed_ok)
+        verify_requests(info["selected_requests"], catalog, plan)
+        summary = {k: v for k, v in info.items() if k not in ("pending_requests", "selected_requests")}
+        summary["dry_run"] = True
+        print(json.dumps(summary, indent=2), flush=True)
+        if not info["within_hard_cap"]:
+            raise SystemExit(
+                f"Dry-run cap check failed: ledger {info['ledger_total']} + pending {info['pending_count']} "
+                f"= {info['projected_total_all_pending']} > hard_cap {info['hard_cap']}."
+            )
+        return
+    outcomes = send(
+        requests, catalog, plan, ledger, args.stage, args.approve, http_transport,
+        skip_completed_only=args.skip_completed_ok, progress=True,
+    )
     print(f"sent {len(outcomes)} requests: {dict(Counter(outcomes))}. Ledger {ledger.counts()['total']}/{plan['hard_cap']}.", flush=True)
+    if outcomes and outcomes[-1] != "ok":
+        raise SystemExit(f"Stopped at first non-ok outcome: {outcomes[-1]}")
 
 
 def run_collect(args):
@@ -444,6 +518,49 @@ def self_test():
             done = {(item["item_id"], item["text_sha256"], item["version"]) for item in items}
             assert sorted(i for r in build_requests(catalog, plan, done) for i in r["item_ids"]) == missing
 
+            # Verify skip_completed_only resume: batches 1-3 ok, batch 4 fails -> resumes from batch 4
+            cat5 = [{"item_id": f"Q{i}", "title": f"Item {i}", "store": "Brand", "features": "steel", "description": None} for i in range(10)]
+            plan5 = {**enabled, "hard_cap": 10, "stages": {"products": 10}, "product": {**plan["product"], "batch_size": 2}}
+            reqs5 = build_requests(cat5, plan5)
+            assert len(reqs5) == 5
+            ledger5 = Ledger(Path(folder) / "resume_calls.jsonl", plan5)
+            r5_sent = []
+
+            def fail_on_4th(endpoint, payload, timeout):
+                r5_sent.append(sha256_text(payload.decode("utf-8")))
+                if len(r5_sent) == 4:
+                    return "http_error", 500, "server error"
+                return "ok", 200, reply(payload)
+
+            assert send(reqs5, cat5, plan5, ledger5, "products", 5, fail_on_4th, skip_completed_only=True) == ["ok", "ok", "ok", "http_error"]
+            assert len(ledger5.completed_ok_request_ids()) == 3 and len(ledger5.request_ids()) == 4
+            assert reqs5[3]["request_id"] not in ledger5.completed_ok_request_ids()
+            pinfo = plan_send(reqs5, plan5, ledger5, "products", 5, skip_completed_only=True)
+            assert pinfo["skipped_count"] == 3 and pinfo["pending_count"] == 2 and pinfo["first_pending_batch_1based"] == 4
+            assert pinfo["first_pending_request_id"] == reqs5[3]["request_id"] and pinfo["within_hard_cap"] is True
+            # Retry batch 4 hits timeout -> still does not mark batch 4 completed ok
+            r5_timeout = []
+
+            def timeout_once(endpoint, payload, timeout):
+                r5_timeout.append(sha256_text(payload.decode("utf-8")))
+                return "unknown", None, "TimeoutError"
+
+            assert send(reqs5, cat5, plan5, ledger5, "products", 5, timeout_once, skip_completed_only=True) == ["unknown"]
+            assert r5_timeout == [reqs5[3]["request_id"]]
+            # Next resume sends batch 4 then batch 5, both ok
+            r5_ok = []
+
+            def ok_all(endpoint, payload, timeout):
+                r5_ok.append(sha256_text(payload.decode("utf-8")))
+                return "ok", 200, reply(payload)
+
+            assert send(reqs5, cat5, plan5, ledger5, "products", 5, ok_all, skip_completed_only=True) == ["ok", "ok"]
+            assert r5_ok == [reqs5[3]["request_id"], reqs5[4]["request_id"]]
+            assert send(reqs5, cat5, plan5, ledger5, "products", 5, ok_all, skip_completed_only=True) == []
+            assert ledger5.counts() == {"total": 7, "by_stage": {"products": 7}}
+            items5, missing5, probs5, _ = collect(reqs5, ledger5.records(), plan5)
+            assert len(items5) == 5 and probs5 == {"http_error": 1, "unknown": 1}  # reply() intentionally omits n==2 per batch
+
         dev = [{"reviews": [{"text": "great gadget for the kitchen"}] + [{"text": ""}] * 4}, {"reviews": [{"text": "nothing related"}] * 5}]
         records = [{"item_id": "P0", "terms": ["gadget", "widget holder"]}, {"item_id": "P1", "terms": []}]
         features = build_features(dev, catalog, np.asarray([[0, 1, 2], [0, 1, 2]]), records, plan["features"])
@@ -474,6 +591,8 @@ def main():
     build.add_argument("--max-requests", type=int)
     sender.add_argument("--stage", required=True)
     sender.add_argument("--approve", type=int, help="Number of calls the user approved for this run")
+    sender.add_argument("--skip-completed-ok", action="store_true", help="Skip only request_ids recorded as completed ok (retry failed/incomplete batches)")
+    sender.add_argument("--dry-run", action="store_true", help="Inspect pending batches and cap headroom with 0 API calls and no ledger writes")
     collector.add_argument("--requests", nargs="+", required=True)
     for option in ("data-dir", "baseline", "u50", "items"):
         features.add_argument("--" + option, required=True)

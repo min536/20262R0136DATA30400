@@ -34,7 +34,10 @@ MODEL_SETS = {"masking": (("tm", "configs/kaggle_ce_q256_titlemask.json", "query
                            ("wi", "configs/kaggle_ce_q256_wordinsert.json", "query_variant", "query_alt_probability", "prepared/ce_20261117_wordinsert", "ce_inputs_wordinsert")),
               # One model with another reviewed encoder and no augmentation: it trains on the base folder, its weights travel in the overlay
               # (--model-dir), and its two score jobs run side by side on the two GPUs.
-              "large": (("lg", "configs/kaggle_ce_q256_large.json", None, "microbatch_queries", "prepared/ce_20261106_d100", "ce_inputs_base"),)}
+              "large": (("lg", "configs/kaggle_ce_q256_large.json", None, "microbatch_queries", "prepared/ce_20261106_d100", "ce_inputs_base"),),
+              # The same model again with seed 7 (the only other change from "large").
+              "large_s7": (("l7", "configs/kaggle_ce_q256_large_seed7.json", None, "microbatch_queries", "prepared/ce_20261106_d100", "ce_inputs_base"),)}
+SEED_SETS = {"large_s7"}  # sets whose training plan may use another seed than the q256 run
 MODEL_FILES = ("config.json", "tokenizer.json", "tokenizer_config.json", "vocab.txt", "model.safetensors", "provenance.json")
 
 
@@ -98,7 +101,7 @@ def main():
             if masked[key] != variant or masked["supplement_sha256"][variant] != sha256_file(args.tokens / variant / "supplement.json"):
                 raise ValueError("Training inputs were built for a different supplement")
         changed = {k for k in set(trial) | set(reference) if trial.get(k) != reference.get(k)}
-        if changed != {"id", probability} or plan["seed"] != base_plan["seed"] or {k for k in plan["input"] if plan["input"][k] != base_plan["input"].get(k)} != ({key} - {None}):
+        if changed != {"id", probability} or (plan["seed"] != base_plan["seed"] and args.set not in SEED_SETS) or {k for k in plan["input"] if plan["input"][k] != base_plan["input"].get(k)} != ({key} - {None}):
             raise ValueError("A training plan may differ from the q256 run only by its ID, its supplement and its masking probability (large: its ID and microbatch)")
         plans[f"train_{tag}.json"] = plan
         scorers = []

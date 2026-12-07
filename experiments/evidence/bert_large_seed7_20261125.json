@@ -1,0 +1,965 @@
+{
+  "bootstrap_override": {
+    "only_changed_field": "selection.resamples",
+    "path": "runs/ce_large_seed7_closeout_20261125/u50_feature_eval_seed7_fixed.json",
+    "reason": "seed-7 preregistration says 10000; generic feature evaluator defaults to 30000",
+    "sha256": "cba3f68d5ace864e574f3f7dd2c56af16593466b3f54c634d0a0994c9e38b29f"
+  },
+  "checkpoint_backup": {
+    "bytes": 4022285313,
+    "matches_completed_seed7_checkpoint": true,
+    "path": "runs/ce_large_seed7_closeout_20261125/checkpoint_backup/runs/kaggle_cm_l2_20261118_l7_train/results/ce_lg_q256_seed7/checkpoint/state_00002000_1794990161799102294.pt",
+    "sha256": "4067683b24e52057f8ba34df47407c52067a285ffe77033bbe6aee042c6f28e2"
+  },
+  "date_kst": "2026-11-25",
+  "decision": "primary_passes_proceed_to_test_scoring",
+  "dev_role": "Reused selection DEV; not independent confirmation. No new test or leaderboard result yet.",
+  "diagnostics": {
+    "add_both": {
+      "added_features": [
+        "large_score",
+        "large_rank",
+        "large_gap",
+        "large_s7_score",
+        "large_s7_rank",
+        "large_s7_gap"
+      ],
+      "approximate_half_width": 0.00726787451735375,
+      "best_iterations": [
+        37,
+        103,
+        24,
+        96,
+        26
+      ],
+      "by_fold": [
+        {
+          "hits_new": 563,
+          "hits_u50": 565,
+          "losses": 19,
+          "queries": 800,
+          "wins": 17
+        },
+        {
+          "hits_new": 566,
+          "hits_u50": 561,
+          "losses": 20,
+          "queries": 800,
+          "wins": 25
+        },
+        {
+          "hits_new": 577,
+          "hits_u50": 581,
+          "losses": 23,
+          "queries": 800,
+          "wins": 19
+        },
+        {
+          "hits_new": 587,
+          "hits_u50": 562,
+          "losses": 17,
+          "queries": 800,
+          "wins": 42
+        },
+        {
+          "hits_new": 555,
+          "hits_u50": 555,
+          "losses": 19,
+          "queries": 800,
+          "wins": 19
+        }
+      ],
+      "dev": {
+        "hits_at_1": 1567,
+        "hits_at_10": 2848,
+        "hits_at_100": 3623,
+        "hits_at_150": 3648,
+        "hits_at_20": 3189,
+        "hits_at_5": 2536,
+        "hits_at_50": 3503,
+        "mrr_at_10": 0.4952074404761904,
+        "n_queries": 4000,
+        "recall_at_1": 0.39175,
+        "recall_at_10": 0.712,
+        "recall_at_100": 0.90575,
+        "recall_at_150": 0.912,
+        "recall_at_20": 0.79725,
+        "recall_at_5": 0.634,
+        "recall_at_50": 0.87575
+      },
+      "dev_ranks_npz_sha256": "b96f78d45e8c2b199f991f158e8a69202e49bb86bc2c9cfca00ff1d352343e2e",
+      "elapsed_seconds": 17.0,
+      "id": "add_both",
+      "inputs": {
+        "data": {
+          "counts": {
+            "catalog": 50000,
+            "taxonomy": 500,
+            "test": 19858,
+            "train": 20000
+          },
+          "empty_metadata_fields": {
+            "description": 19837,
+            "features": 1229,
+            "store": 28,
+            "title": 0
+          },
+          "files": {
+            "catalog.json": {
+              "bytes": 71779612,
+              "sha256": "8862de3da0ad211eae04beff4dfeecabbc4ba68a346e014b63670bb9362f440d"
+            },
+            "category_taxonomy.txt": {
+              "bytes": 39858,
+              "sha256": "aeb6d7ed977ca6dc7525460e7ba9a5187d1c74f2b6ad0e201bfcbf5cc9db872f"
+            },
+            "test_queries.json": {
+              "bytes": 59264458,
+              "sha256": "3f175c4a9517df20b15547b04f5ac556ccee56c51862d0ebc0705477429d87a8"
+            },
+            "train_gold.json": {
+              "bytes": 60287769,
+              "sha256": "8802f520f524f430ab796fc15ab14bb6acc6f6d0c414573faf5258798df4c80c"
+            }
+          }
+        },
+        "dev_ce_scores_sha256": [
+          "d3e4271f305bcb092338d8e594793dc2e0b991df8a918380507f23b43332413f",
+          "a3f0615cbd520daeee502d872efa834fe941e3ef0c724bc5962bd8ebbff1edeb",
+          "4e865161af336c06fe0fe44b22f947c62266dbaca5b64399a7cef15952146579"
+        ],
+        "environment": {
+          "lightgbm": "4.6.0",
+          "machine": "arm64",
+          "packages": {
+            "huggingface-hub": null,
+            "numpy": "2.2.6",
+            "safetensors": null,
+            "scipy": "1.15.3",
+            "tokenizers": null,
+            "torch": null,
+            "transformers": null
+          },
+          "python": "3.11.15",
+          "system": "Darwin",
+          "utc_time": "2026-11-25T05:45:01.991684+00:00"
+        },
+        "feature_files_sha256": {
+          "runs/ce_large_ensemble_s7_20261125/add_both.npz": "f992ed9f6b7127af6c97ab7121c2893c01cbcb4f061c73c762110455fd643668"
+        },
+        "operation_sha256": "65ef1a9c7532f95020334bc5897deb047dddf964c9ccc2886f3252ea2d62d481",
+        "plan_sha256": "cba3f68d5ace864e574f3f7dd2c56af16593466b3f54c634d0a0994c9e38b29f",
+        "reference_dev_ranks_sha256": "0c24458d6b66e1774ccb2a9e18c257e6ac85ea99f29118e2390ed35bd9e80583",
+        "source": "3e8e327bd1fbe15cf0190ca667ece7002743e71d9e7327a1e3420ae2abdbe4ff"
+      },
+      "inspected": null,
+      "inspected_folds": [],
+      "missing_share": {
+        "large_gap": 0.0,
+        "large_rank": 0.0,
+        "large_s7_gap": 0.0,
+        "large_s7_rank": 0.0,
+        "large_s7_score": 0.0,
+        "large_score": 0.0
+      },
+      "not_inspected": null,
+      "paired_vs_u50": {
+        "ci95": [
+          -0.00125,
+          0.0135
+        ],
+        "losses": 98,
+        "recall_at_10_difference": 0.006,
+        "resamples": 10000,
+        "seed": 42,
+        "wins": 122
+      },
+      "passes": false,
+      "scope": "Reused DEV, same 150 candidates and folds as U50. A pass is a selection on reused DEV. No test output, no submission.",
+      "u50_hits_at_10": 2824
+    },
+    "meanz_bl_s7": {
+      "added_features": [
+        "meanz_bl_s7_score",
+        "meanz_bl_s7_rank",
+        "meanz_bl_s7_gap"
+      ],
+      "approximate_half_width": 0.006718541508393023,
+      "best_iterations": [
+        31,
+        67,
+        129,
+        39,
+        11
+      ],
+      "by_fold": [
+        {
+          "hits_new": 565,
+          "hits_u50": 565,
+          "losses": 15,
+          "queries": 800,
+          "wins": 15
+        },
+        {
+          "hits_new": 566,
+          "hits_u50": 561,
+          "losses": 14,
+          "queries": 800,
+          "wins": 19
+        },
+        {
+          "hits_new": 577,
+          "hits_u50": 581,
+          "losses": 25,
+          "queries": 800,
+          "wins": 21
+        },
+        {
+          "hits_new": 579,
+          "hits_u50": 562,
+          "losses": 16,
+          "queries": 800,
+          "wins": 33
+        },
+        {
+          "hits_new": 557,
+          "hits_u50": 555,
+          "losses": 14,
+          "queries": 800,
+          "wins": 16
+        }
+      ],
+      "dev": {
+        "hits_at_1": 1568,
+        "hits_at_10": 2844,
+        "hits_at_100": 3626,
+        "hits_at_150": 3648,
+        "hits_at_20": 3172,
+        "hits_at_5": 2527,
+        "hits_at_50": 3506,
+        "mrr_at_10": 0.4920775793650794,
+        "n_queries": 4000,
+        "recall_at_1": 0.392,
+        "recall_at_10": 0.711,
+        "recall_at_100": 0.9065,
+        "recall_at_150": 0.912,
+        "recall_at_20": 0.793,
+        "recall_at_5": 0.63175,
+        "recall_at_50": 0.8765
+      },
+      "dev_ranks_npz_sha256": "061f2ade1471f41bdabc325f176370c3540bbfc567a95e166e62840c95fef4ad",
+      "elapsed_seconds": 16.8,
+      "id": "meanz_bl_s7",
+      "inputs": {
+        "data": {
+          "counts": {
+            "catalog": 50000,
+            "taxonomy": 500,
+            "test": 19858,
+            "train": 20000
+          },
+          "empty_metadata_fields": {
+            "description": 19837,
+            "features": 1229,
+            "store": 28,
+            "title": 0
+          },
+          "files": {
+            "catalog.json": {
+              "bytes": 71779612,
+              "sha256": "8862de3da0ad211eae04beff4dfeecabbc4ba68a346e014b63670bb9362f440d"
+            },
+            "category_taxonomy.txt": {
+              "bytes": 39858,
+              "sha256": "aeb6d7ed977ca6dc7525460e7ba9a5187d1c74f2b6ad0e201bfcbf5cc9db872f"
+            },
+            "test_queries.json": {
+              "bytes": 59264458,
+              "sha256": "3f175c4a9517df20b15547b04f5ac556ccee56c51862d0ebc0705477429d87a8"
+            },
+            "train_gold.json": {
+              "bytes": 60287769,
+              "sha256": "8802f520f524f430ab796fc15ab14bb6acc6f6d0c414573faf5258798df4c80c"
+            }
+          }
+        },
+        "dev_ce_scores_sha256": [
+          "d3e4271f305bcb092338d8e594793dc2e0b991df8a918380507f23b43332413f",
+          "a3f0615cbd520daeee502d872efa834fe941e3ef0c724bc5962bd8ebbff1edeb",
+          "4e865161af336c06fe0fe44b22f947c62266dbaca5b64399a7cef15952146579"
+        ],
+        "environment": {
+          "lightgbm": "4.6.0",
+          "machine": "arm64",
+          "packages": {
+            "huggingface-hub": null,
+            "numpy": "2.2.6",
+            "safetensors": null,
+            "scipy": "1.15.3",
+            "tokenizers": null,
+            "torch": null,
+            "transformers": null
+          },
+          "python": "3.11.15",
+          "system": "Darwin",
+          "utc_time": "2026-11-25T05:44:44.359452+00:00"
+        },
+        "feature_files_sha256": {
+          "runs/ce_large_ensemble_s7_20261125/meanz_bl_s7.npz": "47134adff30775fc119c920d90e5bea765e546cfd83e0e824c557a86dcfeee7a"
+        },
+        "operation_sha256": "65ef1a9c7532f95020334bc5897deb047dddf964c9ccc2886f3252ea2d62d481",
+        "plan_sha256": "cba3f68d5ace864e574f3f7dd2c56af16593466b3f54c634d0a0994c9e38b29f",
+        "reference_dev_ranks_sha256": "0c24458d6b66e1774ccb2a9e18c257e6ac85ea99f29118e2390ed35bd9e80583",
+        "source": "3e8e327bd1fbe15cf0190ca667ece7002743e71d9e7327a1e3420ae2abdbe4ff"
+      },
+      "inspected": null,
+      "inspected_folds": [],
+      "missing_share": {
+        "meanz_bl_s7_gap": 0.0,
+        "meanz_bl_s7_rank": 0.0,
+        "meanz_bl_s7_score": 0.0
+      },
+      "not_inspected": null,
+      "paired_vs_u50": {
+        "ci95": [
+          -0.00175,
+          0.01175
+        ],
+        "losses": 84,
+        "recall_at_10_difference": 0.005,
+        "resamples": 10000,
+        "seed": 42,
+        "wins": 104
+      },
+      "passes": false,
+      "scope": "Reused DEV, same 150 candidates and folds as U50. A pass is a selection on reused DEV. No test output, no submission.",
+      "u50_hits_at_10": 2824
+    }
+  },
+  "direct_replacement": {
+    "adopt_rule_lower_bound_above_0": false,
+    "by_gold_position": {
+      "gold_in_base_top_100": {
+        "hits_new": 2772,
+        "hits_reference": 2765,
+        "losses": 123,
+        "queries": 3470,
+        "wins": 130
+      },
+      "gold_in_extras": {
+        "hits_new": 60,
+        "hits_reference": 59,
+        "losses": 18,
+        "queries": 178,
+        "wins": 19
+      },
+      "gold_outside_candidates": {
+        "hits_new": 0,
+        "hits_reference": 0,
+        "losses": 0,
+        "queries": 352,
+        "wins": 0
+      }
+    },
+    "by_slice": {
+      "1_or_2_distinctive_title_words": {
+        "hits_new": 1154,
+        "hits_reference": 1133,
+        "losses": 65,
+        "queries": 1767,
+        "wins": 86
+      },
+      "3_or_more_distinctive_title_words": {
+        "hits_new": 1548,
+        "hits_reference": 1561,
+        "losses": 56,
+        "queries": 1826,
+        "wins": 43
+      },
+      "no_distinctive_title_word_in_reviews": {
+        "hits_new": 130,
+        "hits_reference": 130,
+        "losses": 20,
+        "queries": 407,
+        "wins": 20
+      },
+      "window_full": {
+        "hits_new": 2126,
+        "hits_reference": 2116,
+        "losses": 91,
+        "queries": 2875,
+        "wins": 101
+      },
+      "window_not_full": {
+        "hits_new": 706,
+        "hits_reference": 708,
+        "losses": 50,
+        "queries": 1125,
+        "wins": 48
+      }
+    },
+    "new": {
+      "file": "runs/stage6_bert_large_seed7_20261125/dev_ranks.npz",
+      "hits_at_10": 2832,
+      "method": "U50_stack",
+      "sha256": "d65539bfbcd2e0181814586dd2e29dd7aa88e57d76a2b04dff5163d38b817fb2"
+    },
+    "paired_bootstrap": {
+      "ci95": [
+        -0.0065,
+        0.0105
+      ],
+      "losses": 141,
+      "recall_at_10_difference": 0.002,
+      "resamples": 10000,
+      "seed": 42,
+      "wins": 149
+    },
+    "queries": 4000,
+    "reference": {
+      "file": "runs/stage6_kaggle_ce_union_20261107/dev_ranks.npz",
+      "hits_at_10": 2824,
+      "method": "U50_stack",
+      "sha256": "0c24458d6b66e1774ccb2a9e18c257e6ac85ea99f29118e2390ed35bd9e80583"
+    }
+  },
+  "document_validation": {
+    "broken_links": 0,
+    "dates_sorted": true,
+    "local_links": 92,
+    "protected_claude_code_configs_unchanged": 4,
+    "results_summary_rows": 43,
+    "results_summary_table_columns": 10
+  },
+  "export_preflight": {
+    "large_seed7_all_dev_ranks_exact": true,
+    "large_seed7_best_iterations": [
+      21,
+      89,
+      72,
+      75,
+      79
+    ],
+    "large_seed7_dev_hits": 2853,
+    "passed": true,
+    "scope": "CPU replay from existing scores. This is the incumbent U50 CSV, not the new large test candidate.",
+    "seconds": 27.7,
+    "test_query_candidate_binding_exact": true,
+    "u50_all_dev_ranks_exact": true,
+    "u50_test_csv_sha256": "93c5b55db06262f7753716bbff4fa001b1c7b70f688c5d1cdd87895f5f4b1aad",
+    "u50_test_csv_validation": {
+      "columns": 11,
+      "n_queries": 19858,
+      "top_k": 10,
+      "valid": true
+    }
+  },
+  "m3_status_20261126": {
+    "candidate_csv_created": false,
+    "checked_at_kst": "2026-11-26T15:23:35.016336+09:00",
+    "completed_test_pairs": 0,
+    "dev_probe_started": false,
+    "exception": "ValueError: Expected one immutable seed-7 overlay",
+    "kernel_status": "ERROR",
+    "kernel_version": 1,
+    "local_fix_package": "dist/kaggle_large_seed7_test_mountfix_20261126",
+    "local_fix_verification": {
+      "checked_at_kst": "2026-11-26T15:21:19.987438+09:00",
+      "corrupt_file_rejected": true,
+      "fixed_package_sha256": "e95310b06d8beb848dab5c8fa51f627a37b652d6f196981add3f675871a43c0f",
+      "fixed_package_verified_from_packed_and_expanded_layouts": true,
+      "llm_generation_calls": 0,
+      "manifest_bound_files": 130,
+      "new_gpu_runs": 0,
+      "old_kernel_fails_on_exact_remote_layout": true,
+      "source_model_token_and_preparations_verified": true,
+      "test_matrix_dimensions": [
+        19858,
+        150
+      ],
+      "test_query_and_candidate_order_reproduced": true,
+      "v1_and_fixed_plan_bytes_identical": true,
+      "v1_and_fixed_scoring_plan_identical": true
+    },
+    "log_seconds_from_start": 6.006614733,
+    "log_sha256": "61ae07683aca2e4004794cf0fa4358a596cbd685359dcea32d5610a9a96e9ae5",
+    "planned_test_pairs": 2978700,
+    "published_result_files": 0,
+    "remote_dataset": {
+      "dataset": "min536/reviewmatch-cm-overlay-l2-20261118",
+      "expanded_file_names_match_local_archive": true,
+      "matches_frozen_plan": true,
+      "remote_files": 131,
+      "remote_manifest_sha256": "957679c3b3427fa6c7c800b2d1627252f4eb336ba307ff8deaed9a53c5ab1530",
+      "scope": "Read-only Kaggle dataset file listing and manifest download.",
+      "tar_in_remote_files": false
+    },
+    "watcher_observed_at_kst": "2026-11-25T15:18:46.592077+09:00"
+  },
+  "partition_preflight": {
+    "actual_test_candidates": 150,
+    "actual_test_queries": 19858,
+    "cached_scores_skip_forward": true,
+    "changed_identity_rejected": true,
+    "partition_exact": true,
+    "passed": true,
+    "scope": "CPU preflight with synthetic token IDs; no real model inference, GPU run or LLM API calls.",
+    "syntax": true,
+    "synthetic_pairs": 1050,
+    "synthetic_partition_scores_exact": true,
+    "test_pairs": 2978700
+  },
+  "preregistered_config_sha256": "fd080a3cc1c7aa92ba986d92b2d5ccaf7bc9dd818b2f81a13f36d024a9fb3267",
+  "primary": {
+    "added_features": [
+      "large_s7_score",
+      "large_s7_rank",
+      "large_s7_gap"
+    ],
+    "approximate_half_width": 0.0071176611327036345,
+    "best_iterations": [
+      21,
+      89,
+      72,
+      75,
+      79
+    ],
+    "by_fold": [
+      {
+        "hits_new": 564,
+        "hits_u50": 565,
+        "losses": 18,
+        "queries": 800,
+        "wins": 17
+      },
+      {
+        "hits_new": 567,
+        "hits_u50": 561,
+        "losses": 20,
+        "queries": 800,
+        "wins": 26
+      },
+      {
+        "hits_new": 583,
+        "hits_u50": 581,
+        "losses": 19,
+        "queries": 800,
+        "wins": 21
+      },
+      {
+        "hits_new": 579,
+        "hits_u50": 562,
+        "losses": 18,
+        "queries": 800,
+        "wins": 35
+      },
+      {
+        "hits_new": 560,
+        "hits_u50": 555,
+        "losses": 16,
+        "queries": 800,
+        "wins": 21
+      }
+    ],
+    "dev": {
+      "hits_at_1": 1552,
+      "hits_at_10": 2853,
+      "hits_at_100": 3626,
+      "hits_at_150": 3648,
+      "hits_at_20": 3181,
+      "hits_at_5": 2532,
+      "hits_at_50": 3511,
+      "mrr_at_10": 0.4919647817460318,
+      "n_queries": 4000,
+      "recall_at_1": 0.388,
+      "recall_at_10": 0.71325,
+      "recall_at_100": 0.9065,
+      "recall_at_150": 0.912,
+      "recall_at_20": 0.79525,
+      "recall_at_5": 0.633,
+      "recall_at_50": 0.87775
+    },
+    "dev_ranks_npz_sha256": "8f0eeaf6941390d8cdd0c0e300b1e9df2b211edb37c207219a85a209c357ed97",
+    "elapsed_seconds": 17.2,
+    "id": "add_large_s7",
+    "inputs": {
+      "data": {
+        "counts": {
+          "catalog": 50000,
+          "taxonomy": 500,
+          "test": 19858,
+          "train": 20000
+        },
+        "empty_metadata_fields": {
+          "description": 19837,
+          "features": 1229,
+          "store": 28,
+          "title": 0
+        },
+        "files": {
+          "catalog.json": {
+            "bytes": 71779612,
+            "sha256": "8862de3da0ad211eae04beff4dfeecabbc4ba68a346e014b63670bb9362f440d"
+          },
+          "category_taxonomy.txt": {
+            "bytes": 39858,
+            "sha256": "aeb6d7ed977ca6dc7525460e7ba9a5187d1c74f2b6ad0e201bfcbf5cc9db872f"
+          },
+          "test_queries.json": {
+            "bytes": 59264458,
+            "sha256": "3f175c4a9517df20b15547b04f5ac556ccee56c51862d0ebc0705477429d87a8"
+          },
+          "train_gold.json": {
+            "bytes": 60287769,
+            "sha256": "8802f520f524f430ab796fc15ab14bb6acc6f6d0c414573faf5258798df4c80c"
+          }
+        }
+      },
+      "dev_ce_scores_sha256": [
+        "d3e4271f305bcb092338d8e594793dc2e0b991df8a918380507f23b43332413f",
+        "a3f0615cbd520daeee502d872efa834fe941e3ef0c724bc5962bd8ebbff1edeb",
+        "4e865161af336c06fe0fe44b22f947c62266dbaca5b64399a7cef15952146579"
+      ],
+      "environment": {
+        "lightgbm": "4.6.0",
+        "machine": "arm64",
+        "packages": {
+          "huggingface-hub": null,
+          "numpy": "2.2.6",
+          "safetensors": null,
+          "scipy": "1.15.3",
+          "tokenizers": null,
+          "torch": null,
+          "transformers": null
+        },
+        "python": "3.11.15",
+        "system": "Darwin",
+        "utc_time": "2026-11-25T05:43:07.034216+00:00"
+      },
+      "feature_files_sha256": {
+        "runs/ce_large_ensemble_s7_20261125/add_large_s7.npz": "d7a3f26ce6e64552214a5d50aacb14b8141501acaae19c8681e25e0dd99f9947"
+      },
+      "operation_sha256": "65ef1a9c7532f95020334bc5897deb047dddf964c9ccc2886f3252ea2d62d481",
+      "plan_sha256": "cba3f68d5ace864e574f3f7dd2c56af16593466b3f54c634d0a0994c9e38b29f",
+      "reference_dev_ranks_sha256": "0c24458d6b66e1774ccb2a9e18c257e6ac85ea99f29118e2390ed35bd9e80583",
+      "source": "3e8e327bd1fbe15cf0190ca667ece7002743e71d9e7327a1e3420ae2abdbe4ff"
+    },
+    "inspected": null,
+    "inspected_folds": [],
+    "missing_share": {
+      "large_s7_gap": 0.0,
+      "large_s7_rank": 0.0,
+      "large_s7_score": 0.0
+    },
+    "not_inspected": null,
+    "paired_vs_u50": {
+      "ci95": [
+        0.00025,
+        0.0145
+      ],
+      "losses": 91,
+      "recall_at_10_difference": 0.00725,
+      "resamples": 10000,
+      "seed": 42,
+      "wins": 120
+    },
+    "passes": true,
+    "scope": "Reused DEV, same 150 candidates and folds as U50. A pass is a selection on reused DEV. No test output, no submission.",
+    "u50_hits_at_10": 2824
+  },
+  "primary_id": "add_large_s7",
+  "recovery": {
+    "archive": "runs/kaggle_cm_l2_20261118_raw/cm_results_small_l2-20261118.tar.gz",
+    "archive_bytes": 3043319,
+    "archive_sha256": "d95dea6d1405d794ea66a760844223ceb40d818fa5b4118c901e59017d8bf707",
+    "checked_at_kst": "2026-11-25T14:41:44.120005+09:00",
+    "diagnostic_only": [
+      "seed7_replace",
+      "meanz_bl_s7",
+      "add_both"
+    ],
+    "kaggle_cli": "2.2.5 (uvx Python 3.11, with six)",
+    "kernel": "min536/reviewmatch-cm-l2-20261118",
+    "members": 110,
+    "primary_comparison": "add_large_s7 vs U50: same 4000 DEV, 150 candidates, 5 folds; 10000 paired resamples seed 42; lower 95% bound > 0. Fixed before seed-7 scores on 2026-11-18.",
+    "protected_sha256": {
+      "configs/kaggle_ce_q256_large_seed7.json": "fd080a3cc1c7aa92ba986d92b2d5ccaf7bc9dd818b2f81a13f36d024a9fb3267",
+      "configs/stage6_kaggle_ce_large_seed7.json": "07d11621674960a21bd7bde2012f1b98ec0b4685e29c41b242cadef4b0e65c9b",
+      "docs/STATUS_AND_PLAN_20261117.md": "d63f459d7e6853891772ff07273224e491f1ebdc8b65dcc40b58f2e2b24f9829",
+      "experiments/results_log.md": "6a8be2ad1ea4a0a9c6c6f4f96a063b0687eb65f13d3f07804fb70ab04b95ff58",
+      "operations/ce_large_ensemble.py": "77d2ef655dfec8c482d78fcd207063f8c4d5b874f6274ad228655597cfc4aad2",
+      "operations/package_kaggle_ce_masking.py": "a5d4557ac87e384a8e3e0b8a91962826839fa7459e86d61f6270ba8a40e24e17"
+    },
+    "remote_status": "KernelWorkerStatus.COMPLETE",
+    "retrieved": "runs/kaggle_cm_l2_20261118_retrieved",
+    "scope": "Recover completed run and evaluate on CPU. No new GPU training, API generation, submission or push.",
+    "session_summary": {
+      "checkpoints": {
+        "ce_lg_q256_seed7": {
+          "glob": "runs/kaggle_cm_l2_20261118_l7_train/results/ce_lg_q256_seed7/checkpoint/state_*.pt",
+          "sha256": "4067683b24e52057f8ba34df47407c52067a285ffe77033bbe6aee042c6f28e2",
+          "source": "this session, ce_lg_q256_seed7 final checkpoint (training.json checkpoint_sha256)",
+          "step": 2000
+        }
+      },
+      "exit_codes": {
+        "kaggle_cm_l2_20261118_l7_base": 0,
+        "kaggle_cm_l2_20261118_l7_extra": 0,
+        "kaggle_cm_l2_20261118_l7_train": 0
+      },
+      "gpus": [
+        "Tesla T4, 15360 MiB",
+        "Tesla T4, 15360 MiB"
+      ],
+      "overlay_sha256": "8b46b331ce915fb7b368915b0a6653cee4c7324471ec66f03935923cba5f0329",
+      "pinned_install_exit": 0,
+      "pinned_install_skipped": false,
+      "seconds": 29018.9,
+      "session": "l2-20261118",
+      "source_fingerprint_sha256": "3e8e327bd1fbe15cf0190ca667ece7002743e71d9e7327a1e3420ae2abdbe4ff"
+    },
+    "unpacked_bytes": 6540095
+  },
+  "scope": {
+    "git_push": false,
+    "kaggle_submissions": 0,
+    "llm_api_calls": 0,
+    "new_training": false
+  },
+  "test_code_receipt": {
+    "code_sha256": "9b150ed3a02c183618a6fb313e0eecaf6b6cbbdd1ea4d6245c2b85c1b7bde0fd",
+    "kernel": "min536/reviewmatch-large-seed7-test-20261125",
+    "new_dataset_uploads": 0,
+    "plan_sha256": "7d4965ede0d4e34b0364a676ac3c3642e207b5c28f3427639674c11559df55f1",
+    "probe_pairs": 64,
+    "test_pairs": 2978700,
+    "training_updates": 0
+  },
+  "test_launch": {
+    "code_sha256": "9b150ed3a02c183618a6fb313e0eecaf6b6cbbdd1ea4d6245c2b85c1b7bde0fd",
+    "command": [
+      "uvx",
+      "--python",
+      "3.11",
+      "--from",
+      "kaggle==2.2.5",
+      "--with",
+      "six",
+      "kaggle",
+      "kernels",
+      "push",
+      "-p",
+      "dist/kaggle_large_seed7_test_20261125/kernel",
+      "--accelerator",
+      "NvidiaTeslaT4",
+      "--timeout",
+      "42000"
+    ],
+    "exit_code": 0,
+    "plan_sha256": "7d4965ede0d4e34b0364a676ac3c3642e207b5c28f3427639674c11559df55f1",
+    "requested_at_kst": "2026-11-25T15:01:14.672889+09:00",
+    "scope": "Test-only scoring, no training, LLM calls, or competition submission.",
+    "stderr": "",
+    "stdout": "Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/min536/reviewmatch-large-seed7-test-20261125\n"
+  },
+  "test_local_operation_sha256": "296b34c1250e98dc9e3f04ff1e6e76ae8740b868a873f27bbd0cbe95f4a3df27",
+  "test_plan": {
+    "budget": {
+      "estimated_seconds_by_gpu": [
+        30376,
+        30367
+      ],
+      "measured_base_pairs_per_second": 52.3,
+      "measured_extra_pairs_per_second": 43.6,
+      "scope": "8-10 hours estimated from seed-7 DEV throughput; verify initial test throughput. No retraining."
+    },
+    "checkpoint_sha256": "4067683b24e52057f8ba34df47407c52067a285ffe77033bbe6aee042c6f28e2",
+    "layout": {
+      "layout": "[CLS] review group [SEP] product metadata [SEP]; segment 0 for the review part, 1 for the product part; the product's own [CLS] is dropped",
+      "max_pair_tokens": 511,
+      "product_tokens": 256,
+      "query_tokens": 256,
+      "variant": "balanced256"
+    },
+    "max_seconds": 41400,
+    "name": "large-seed7-test-20261125",
+    "overlay_manifest_sha256": "957679c3b3427fa6c7c800b2d1627252f4eb336ba307ff8deaed9a53c5ab1530",
+    "overlay_sha256": "8b46b331ce915fb7b368915b0a6653cee4c7324471ec66f03935923cba5f0329",
+    "parts": [
+      [
+        0,
+        80
+      ],
+      [
+        80,
+        150
+      ]
+    ],
+    "primary": {
+      "hits": 2853,
+      "paired": {
+        "ci95": [
+          0.00025,
+          0.0145
+        ],
+        "losses": 91,
+        "recall_at_10_difference": 0.00725,
+        "resamples": 10000,
+        "seed": 42,
+        "wins": 120
+      },
+      "reference_hits": 2824
+    },
+    "reserve_seconds": 1800,
+    "selection_dev_ranks_sha256": "8f0eeaf6941390d8cdd0c0e300b1e9df2b211edb37c207219a85a209c357ed97",
+    "selection_summary_sha256": "0b352cd1388b49cd495383d664beb8cae170f3faef0d00460bb9ee724b646c00",
+    "source_fingerprint_sha256": "3e8e327bd1fbe15cf0190ca667ece7002743e71d9e7327a1e3420ae2abdbe4ff",
+    "test_binding": {
+      "candidate_rows_sha256": "b438f958622b9eab9032ad082ff15515d20c68038e610830d61caabb3166518d",
+      "queries": 19858,
+      "query_rows_sha256": "92bcd6f7fdfb5bd9420b7045dc49a74d3f561b34a26d94093eb4e95faa03cfff"
+    },
+    "token_cache_identity": "8fe6f4e149361a9e886339e8b1e0be313c48ac8c6c7c9df9b705b2692f4c77e7"
+  },
+  "test_remote_verification": {
+    "checked_at_kst": "2026-11-25T15:05:04.735642+09:00",
+    "code_sha256": "9b150ed3a02c183618a6fb313e0eecaf6b6cbbdd1ea4d6245c2b85c1b7bde0fd",
+    "dataset_sources": [
+      "min536/reviewmatch-ce-inputs-20261106",
+      "min536/reviewmatch-cm-overlay-l2-20261118"
+    ],
+    "gpu": true,
+    "kernel": "min536/reviewmatch-large-seed7-test-20261125",
+    "kernel_id": 147294068,
+    "kernel_sources": [
+      "min536/reviewmatch-cm-l2-20261118"
+    ],
+    "private": true,
+    "source_matches_uploaded_code": true
+  },
+  "watcher_scope": "Local process polls every 5 minutes and recovers/validates on completion, requires this Mac running. No notification, submission or automatic GPU restart.",
+  "m3_closeout_20261128": {
+    "status": "CSV 검증 완료 · 리더보드 미제출",
+    "kernel": "min536/reviewmatch-large-seed7-test-20261125",
+    "version": 2,
+    "pushed_at_kst": "2026-11-27T14:08:37.214444+09:00",
+    "csv_completed_at_kst": "2026-11-28T18:50:33.127322+09:00",
+    "csv_time_source": "test_predictions.csv mtime",
+    "push_to_csv_seconds": 103315.9,
+    "training_updates": 0,
+    "exit_codes": [
+      0,
+      0
+    ],
+    "kaggle_session_seconds": 36429.5,
+    "local_finish_seconds": 25.7,
+    "hash_verification_seconds": 67.348,
+    "pairs": 2978700,
+    "gpus": [
+      {
+        "gpu": 0,
+        "columns": [
+          0,
+          80
+        ],
+        "shape": [
+          19858,
+          80
+        ],
+        "pairs": 1588640,
+        "seconds": 36316.2,
+        "pairs_per_second": 43.74,
+        "scores_sha256": "f27e2c840c58118669a2c68f59e8b9d26aa58320a9ba7ca545f38c76b9ab3396",
+        "finite": true,
+        "probe_pairs": 32,
+        "probe_max_abs_error": 0.0,
+        "first_test_progress": {
+          "queries": 256,
+          "pairs": 20480,
+          "pairs_per_second": 44.82134679215779,
+          "log_elapsed_seconds": 610.038
+        }
+      },
+      {
+        "gpu": 1,
+        "columns": [
+          80,
+          150
+        ],
+        "shape": [
+          19858,
+          70
+        ],
+        "pairs": 1390060,
+        "seconds": 32109.3,
+        "pairs_per_second": 43.29,
+        "scores_sha256": "c33bcad50702bf77914d9b5a5a60288b96de3833b8b834eb6400746589a77d4e",
+        "finite": true,
+        "probe_pairs": 32,
+        "probe_max_abs_error": 0.0,
+        "first_test_progress": {
+          "queries": 256,
+          "pairs": 17920,
+          "pairs_per_second": 44.26151631850892,
+          "log_elapsed_seconds": 550.037
+        }
+      }
+    ],
+    "worker_sha256": "e95310b06d8beb848dab5c8fa51f627a37b652d6f196981add3f675871a43c0f",
+    "plan_sha256": "7d4965ede0d4e34b0364a676ac3c3642e207b5c28f3427639674c11559df55f1",
+    "checkpoint_sha256": "4067683b24e52057f8ba34df47407c52067a285ffe77033bbe6aee042c6f28e2",
+    "archive_sha256": "aa19577848f04bff23d3c32eff31f5531b2d6924c11949998bd5f569576d1fdf",
+    "base_test_cache": [
+      {
+        "score_path": "runs/kaggle_ce_s2_20261106_retrieved/runs/kaggle_ce_q256_20261106/results/ce_e2_q256/test/scores.npy",
+        "sha256": "8a0f9271ca3613069b7252fc51516dfcc0254762900ef13171c5d1dcb52222cd"
+      },
+      {
+        "score_path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xa_20261107/results/ce_xa_q256/test/scores.npy",
+        "sha256": "bfaf44ef5c40d50ef0d802da4a018758406f45836b77bd44ad2188bfd73aec5d"
+      },
+      {
+        "score_path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xb_20261107/results/ce_xb_q256/test/scores.npy",
+        "sha256": "42c1d14bcdc63a0f72ec3bbfe31865fffc5a9362c8ed316ecc9131139d748497"
+      }
+    ],
+    "all_dev_ranks_reproduced": true,
+    "dev_hits_at_10": 2853,
+    "dev_queries": 4000,
+    "best_iterations": [
+      21,
+      89,
+      72,
+      75,
+      79
+    ],
+    "csv_validation": {
+      "columns": 11,
+      "n_queries": 19858,
+      "top_k": 10,
+      "valid": true
+    },
+    "vs_u50": {
+      "top1_agreement": 0.696898,
+      "mean_top10_overlap": 8.0564,
+      "rows_identical_top10_order": 10,
+      "rows_same_top10_set": 1644
+    },
+    "csv_path": "/Users/handongmin/Desktop/KU 26-2R/# CLASS/BIG_DATA/final_project/runs/u50_large_seed7_test_20261125/test_predictions.csv",
+    "csv_sha256": "1a4c8f98462f8eda1ecad161b32e09ac630894533a11477ff100b06ca27a759d",
+    "candidate_copy": "/Users/handongmin/Desktop/KU 26-2R/# CLASS/BIG_DATA/final_project/submissions/candidates_20261127/u50_large_seed7/2024320196_final.csv",
+    "candidate_sha256": "1a4c8f98462f8eda1ecad161b32e09ac630894533a11477ff100b06ca27a759d",
+    "incumbent_sha256": "93c5b55db06262f7753716bbff4fa001b1c7b70f688c5d1cdd87895f5f4b1aad",
+    "independent_check": "runs/u50_large_seed7_test_20261125/independent_check.json",
+    "log_snapshot": "runs/kaggle_large_seed7_test_mountfix_monitor_20261127/kaggle_logs_20261128T185000.txt",
+    "watcher": {
+      "last_status": {
+        "attempts": 12,
+        "error": "Kaggle status request failed",
+        "status": "status_request_failed"
+      },
+      "recovery_mode": "로컬 감시 종료 후 완료된 v2를 수동 회수"
+    },
+    "leaderboard_submitted": false
+  }
+}
