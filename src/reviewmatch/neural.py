@@ -133,7 +133,9 @@ def retrieval_loss(queries, products, targets, temperature):
     return F.cross_entropy(queries.float() @ products.float().T / temperature, targets)
 
 
-def checkpoint_write(folder, payload):
+def checkpoint_write(folder, payload, keep=2):
+    if keep < 1:
+        raise ValueError("keep must be at least 1")
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     name = f"state_{payload['step']:08d}_{time.time_ns()}.pt"
@@ -143,9 +145,48 @@ def checkpoint_write(folder, payload):
     os.replace(temporary, target)
     write_json(folder / "current.json", {"file": name, "sha256": sha256_file(target), "step": payload["step"]})
     files = sorted(folder.glob("state_*.pt"), key=lambda p: p.stat().st_mtime_ns)
-    for old in files[:-2]:
+    for old in files[:-keep]:
         old.unlink()
     return target
+
+
+_WEIGHT_DTYPES = {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}
+
+
+def save_weights_only(path, model, step, binding, dtype_name="bf16", extra=None):
+    """Export compact inference-only weights (no AdamW optimizer states) for archiving and TA reproduction."""
+    if dtype_name not in _WEIGHT_DTYPES:
+        raise ValueError(f"Unsupported weights-only dtype: {dtype_name}")
+    target_dtype = _WEIGHT_DTYPES[dtype_name]
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    compact = {
+        key: (value.detach().cpu().to(target_dtype) if value.is_floating_point() else value.detach().cpu())
+        for key, value in model.state_dict().items()
+    }
+    payload = {"weights_only": True, "dtype": dtype_name, "step": int(step), "binding": binding, "model": compact}
+    if extra:
+        payload.update(extra)
+    temporary = path.parent / ("." + path.name)
+    torch.save(payload, temporary)
+    os.replace(temporary, path)
+    return {"file": path.name, "sha256": sha256_file(path), "bytes": path.stat().st_size, "dtype": dtype_name, "step": int(step)}
+
+
+def load_weights_only(path, model):
+    """Load a compact weights-only checkpoint into model, restoring floating tensors to each target parameter's dtype."""
+    state = torch.load(Path(path), map_location="cpu", weights_only=False)
+    if "model" not in state:
+        raise ValueError("Checkpoint is missing model weights")
+    current = model.state_dict()
+    loaded = {}
+    for key, tensor in state["model"].items():
+        if key in current and tensor.is_floating_point() and current[key].is_floating_point():
+            loaded[key] = tensor.to(current[key].dtype)
+        else:
+            loaded[key] = tensor
+    model.load_state_dict(loaded, strict=True)
+    return state
 
 
 def checkpoint_read(folder, binding):

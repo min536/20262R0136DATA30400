@@ -12,9 +12,10 @@ import torch
 from .artifacts import environment_snapshot, read_json, seed_everything, source_fingerprint, write_json
 from .aws_queue import commit_job, completed_job, exclusive_queue, preparation_binding
 from .data import sha256_file
-from .cross_encoder import CrossEncoder, score_candidates, train_cross_encoder
+from .cross_encoder import CrossEncoder, load_encoder, score_candidates, train_cross_encoder
+from .neural import load_weights_only
 from .preparation import digest_object
-from .token_cache import REVIEWED, TOKENIZER_FILES, validate_model, verify_tokens
+from .token_cache import REVIEWED, tokenizer_files_for, validate_model, verify_tokens
 
 
 ARRAYS = ("train_query_rows", "train_gold_rows", "train_negative_pool", "dev_query_rows", "dev_candidate_rows", "dev_gold_rows", "test_query_rows", "test_candidate_rows")
@@ -33,9 +34,24 @@ def validate_plan(plan, include_optional=False):
             raise ValueError("Invalid cross-encoder training configuration")
         if trial["microbatch_queries"] > trial["queries_per_update"] or trial.get("checkpoint_seconds", 1) <= 0:
             raise ValueError("Microbatch must fit in one update and checkpoint interval must be positive")
+        if not 0 < trial.get("layer_decay", 1.0) <= 1.0:
+            raise ValueError("layer_decay must be in (0, 1]")
+        if trial.get("keep_checkpoints", 2) < 1:
+            raise ValueError("keep_checkpoints must be at least 1")
+        if trial.get("save_final_optimizer") is False and not trial.get("weights_only_dtype"):
+            raise ValueError("save_final_optimizer=False requires weights_only_dtype")
+        if trial.get("continue_from"):
+            if trial.get("init_checkpoint"):
+                raise ValueError("Trial cannot specify both init_checkpoint and continue_from")
+            spec = trial["continue_from"]
+            if not all(k in spec for k in ("glob", "sha256", "step")):
+                raise ValueError("continue_from requires glob, sha256, and step")
+            if bool(spec.get("fallback_glob")) != bool(spec.get("fallback_sha256")):
+                raise ValueError("continue_from fallback requires both fallback_glob and fallback_sha256")
     layout = plan["input"]
-    if layout["query_tokens"] + layout["product_tokens"] - 1 != layout["max_pair_tokens"]:
-        raise ValueError("Pair length must equal query plus product tokens minus the dropped [CLS]")
+    extra_sep = 1 if layout.get("double_sep") else 0
+    if layout["query_tokens"] + layout["product_tokens"] - 1 + extra_sep != layout["max_pair_tokens"]:
+        raise ValueError("Pair length must equal query plus product tokens minus the dropped [CLS] (plus extra [SEP] when double_sep=True)")
     return [trial for trial in plan["trials"] if include_optional or trial["tier"] == "core"]
 
 
@@ -84,18 +100,41 @@ def query_supplement(tokens_dir, layout, token_manifest, key="query_variant"):
 
 
 def load_initial_model(model, spec, root):
-    """Weights of an earlier finished training run (score-only trial): the one checkpoint under root with the planned SHA-256."""
+    """Weights of an earlier finished training run (score-only trial): full checkpoint or weights-only file matching SHA-256."""
     if root is None:
         raise ValueError("A score-only trial needs --checkpoint-root")
     found = [path for path in sorted(Path(root).glob(spec["glob"])) if path.is_file() and sha256_file(path) == spec["sha256"]]
     if not found:
         raise FileNotFoundError(f"No checkpoint {spec['sha256'][:12]} under {root}")
-    state = torch.load(found[0], map_location="cpu", weights_only=False)
+    state = load_weights_only(found[0], model)
     if state["step"] != spec["step"]:
         raise ValueError("Initial checkpoint is not the planned training step")
-    model.load_state_dict(state["model"])
     return {"complete": True, "score_only": True, "init_checkpoint": {"file": found[0].name, "sha256": spec["sha256"], "step": state["step"]},
             "checkpoint_sha256": spec["sha256"], "completed_steps": 0, "pairs_per_second": None}
+
+
+def resolve_continue_checkpoint(spec, root):
+    """Locate and SHA-verify a parent checkpoint for weight-only continuation (fp32 full state preferred, bf16 weights_only fallback)."""
+    if root is None:
+        raise ValueError("A continue_from trial needs --checkpoint-root")
+    root_path = Path(root)
+    primary = [path for path in sorted(root_path.glob(spec["glob"])) if path.is_file() and sha256_file(path) == spec["sha256"]]
+    if primary:
+        return {"path": primary[0], "file": primary[0].name, "sha256": spec["sha256"], "step": int(spec["step"]), "weights_only_fallback": False}
+    if spec.get("fallback_glob") and spec.get("fallback_sha256"):
+        fallback = [path for path in sorted(root_path.glob(spec["fallback_glob"])) if path.is_file() and sha256_file(path) == spec["fallback_sha256"]]
+        if fallback:
+            return {"path": fallback[0], "file": fallback[0].name, "sha256": spec["fallback_sha256"], "step": int(spec["step"]), "weights_only_fallback": True}
+    raise FileNotFoundError(f"No continue_from checkpoint {spec['sha256'][:12]} under {root}")
+
+
+def load_continue_model(model, resolved):
+    """Load ONLY model weights from resolved parent checkpoint (never optimizer/scheduler/scaler/RNG state)."""
+    state = load_weights_only(resolved["path"], model)
+    if int(state.get("step", -1)) != resolved["step"]:
+        raise ValueError("Continue checkpoint step does not match plan")
+    return {"file": resolved["file"], "sha256": resolved["sha256"], "step": int(state["step"]),
+            "weights_only_fallback": bool(resolved["weights_only_fallback"])}
 
 
 def query_subset(folder, query_rows, query_lengths, empty_length):
@@ -132,7 +171,7 @@ def candidate_columns(arrays, columns, depth):
 
 
 def run(args):
-    from transformers import AutoModel, AutoTokenizer
+    from transformers import AutoTokenizer
 
     if not torch.cuda.is_available() and not args.smoke:
         raise RuntimeError("The cross-encoder queue requires CUDA; use --smoke N for a small CPU check")
@@ -146,11 +185,15 @@ def run(args):
         raise ValueError("Cross-encoder inputs were prepared for a different token cache")
     if (provenance["model_id"], provenance["revision"]) != (plan["model_id"], plan["revision"]):
         raise ValueError("The staged model is not the plan's model")
-    if any(provenance["files"][name] != token_manifest["model"]["files"][name] for name in TOKENIZER_FILES):
+    req_tok_files = tokenizer_files_for(provenance["model_id"])
+    if any(provenance["files"].get(name) != token_manifest["model"]["files"].get(name) for name in req_tok_files):
         raise ValueError("The model's tokenizer differs from the token cache's")
     if prepped["candidate_depth"] != plan["candidates"]["depth"] or prepped["negative_pool"] < max(t["negatives"] for t in plan["trials"]):
         raise ValueError("Prepared candidates do not match the plan")
-    sep_id = AutoTokenizer.from_pretrained(str(args.model_dir), local_files_only=True).sep_token_id
+    tokenizer = AutoTokenizer.from_pretrained(str(args.model_dir), local_files_only=True, trust_remote_code=False)
+    sep_id = tokenizer.sep_token_id if tokenizer.sep_token_id is not None else tokenizer.eos_token_id
+    pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
+    double_sep = bool(plan["input"].get("double_sep", False))
     variant = plan["input"]["variant"]
     supplement = query_supplement(tokens_dir, plan["input"], token_manifest)
     product_supplement = query_supplement(tokens_dir, plan["input"], token_manifest, "product_variant")
@@ -167,6 +210,30 @@ def run(args):
         binding["query_supplement"] = supplement["files"]
     if product_supplement is not None:
         binding["product_supplement"] = product_supplement["files"]
+    prep_split_sha = prepped.get("sources", {}).get("split_sha256")
+    plan_split_sha = plan["candidates"].get("split_sha256")
+    if plan_split_sha and prep_split_sha != plan_split_sha:
+        raise ValueError("Prepared split_sha256 does not match plan")
+    if prep_split_sha:
+        binding["split_sha256"] = prep_split_sha
+    continue_resolved = {}
+    for trial in trials:
+        if trial.get("continue_from"):
+            spec = trial["continue_from"]
+            if spec.get("split_sha256") and prep_split_sha != spec["split_sha256"]:
+                raise ValueError(f"Trial {trial['id']} continue_from split_sha256 does not match prepared split")
+            continue_resolved[trial["id"]] = resolve_continue_checkpoint(spec, args.checkpoint_root)
+    if continue_resolved:
+        binding["continue_from"] = {
+            tid: {
+                "parent_file": r["file"],
+                "parent_sha256": r["sha256"],
+                "parent_step": r["step"],
+                "weights_only_fallback": r["weights_only_fallback"],
+                **({"split_sha256": prep_split_sha} if prep_split_sha else {}),
+            }
+            for tid, r in continue_resolved.items()
+        }
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     if device.type == "cuda":
         torch.backends.cuda.matmul.allow_tf32 = True
@@ -194,9 +261,10 @@ def run(args):
             folder = output / "results" / trial["id"]
             if completed_job(folder, trial):
                 continue
-            seed_everything(plan["seed"])
-            encoder = AutoModel.from_pretrained(str(args.model_dir), local_files_only=True, trust_remote_code=False, add_pooling_layer=True, attn_implementation="sdpa")
-            model = CrossEncoder(encoder, trial["dropout"])
+            det = bool(trial.get("deterministic", plan.get("deterministic", True)))
+            seed_everything(plan["seed"], warn_only=bool(trial.get("deterministic_warn_only", plan.get("deterministic_warn_only", False))), deterministic=det)
+            encoder = load_encoder(args.model_dir)
+            model = CrossEncoder(encoder, trial["dropout"], gradient_checkpointing=bool(trial.get("gradient_checkpointing", False)))
             groups = {"query_rows": arrays["train_query_rows"], "gold_rows": arrays["train_gold_rows"], "negative_pool": arrays["train_negative_pool"],
                       "alt_query_rows": arrays.get("train_alt_query_rows"), "product_alt_offset": prepped.get("product_alt_offset") if product_supplement is not None else None}
             started = time.time()
@@ -213,9 +281,31 @@ def run(args):
                 model.to(device)
                 print(f"{trial['id']}: score-only, weights from {receipt['init_checkpoint']['file']} (step {receipt['init_checkpoint']['step']})", flush=True)
             else:
+                continue_meta = None
+                if trial.get("continue_from"):
+                    resolved = continue_resolved[trial["id"]]
+                    ckpt_dir = folder / "checkpoint"
+                    resuming_self = (ckpt_dir / "current.json").exists() or (
+                        not bool(trial.get("save_final_optimizer", True)) and (ckpt_dir / "weights_only.pt").exists()
+                    )
+                    if not resuming_self:
+                        continue_meta = load_continue_model(model, resolved)
+                        print(f"{trial['id']}: continue_from {continue_meta['file']} (sha {continue_meta['sha256'][:12]}, step {continue_meta['step']}, fallback={continue_meta['weights_only_fallback']})", flush=True)
+                    else:
+                        continue_meta = {k: resolved[k] for k in ("file", "sha256", "step", "weights_only_fallback")}
+                        continue_meta["resumed_from_self_checkpoint"] = True
+                    if prep_split_sha:
+                        continue_meta["split_sha256"] = prep_split_sha
                 model, receipt = train_cross_encoder(model, tokens, groups, trial, layout, sep_id, folder / "checkpoint", device, digest_object(binding), plan["seed"],
-                                                     stop_at=stop_at, progress=on_update)
-            write_json(folder / "training.json", receipt)
+                                                     stop_at=stop_at, progress=on_update, pad_id=pad_id, double_sep=double_sep, deterministic=det)
+                if continue_meta is not None:
+                    receipt["continue_from"] = continue_meta
+            training_path = folder / "training.json"
+            if receipt.get("resumed_from_weights_only") and training_path.exists():
+                prev_receipt = read_json(training_path)
+                if prev_receipt.get("complete") is True and prev_receipt.get("checkpoint_sha256") == receipt["checkpoint_sha256"]:
+                    receipt = {**prev_receipt, "resumed_from_weights_only": True}
+            write_json(training_path, receipt)
             if not receipt["complete"]:
                 raise TimeoutError("Cross-encoder training paused with checkpoint at session reserve")
             if not receipt.get("score_only"):
@@ -226,6 +316,10 @@ def run(args):
                 if device.type == "cuda":
                     torch.cuda.empty_cache()
                 continue
+            if receipt.get("final_checkpoint_weights_only"):
+                w_path = folder / "checkpoint" / receipt["weights_only"]["file"]
+                if not w_path.exists() or sha256_file(w_path) != receipt["checkpoint_sha256"]:
+                    raise ValueError("Final weights_only checkpoint missing or checksum mismatch before scoring")
             identity = digest_object({"checkpoint": receipt["checkpoint_sha256"], "tokens": token_manifest["cache_identity"], "layout": layout,
                                       **({"query_supplement": supplement["files"]} if supplement is not None else {})})
             if trial.get("skip_empty_queries") and supplement is None:
@@ -243,7 +337,8 @@ def run(args):
 
             dev_rows = rows_for("dev")
             dev_scores, dev_manifest = score_candidates(model, tokens, arrays["dev_query_rows"][dev_rows], arrays["dev_candidate_rows"][dev_rows], layout, sep_id, folder / "dev",
-                                                        identity + ":dev", device, scoring["pairs_per_batch"], scoring["shard_queries"], stop_at, on_shard("dev"))
+                                                        identity + ":dev", device, scoring["pairs_per_batch"], scoring["shard_queries"], stop_at, on_shard("dev"),
+                                                        pad_id=pad_id, double_sep=double_sep, token_budget=scoring.get("token_budget"))
             metrics, _ = candidate_metrics(dev_scores, arrays["dev_candidate_rows"][dev_rows], arrays["dev_gold_rows"][dev_rows])
             metrics["role"] = plan["evaluation"]["dev_role"]
             metrics["scoring_pairs_per_second"] = dev_manifest["pairs_per_second"]
@@ -257,7 +352,8 @@ def run(args):
                 continue
             test_rows = rows_for("test")
             _, test_manifest = score_candidates(model, tokens, arrays["test_query_rows"][test_rows], arrays["test_candidate_rows"][test_rows], layout, sep_id, folder / "test",
-                                                identity + ":test", device, scoring["pairs_per_batch"], scoring["shard_queries"], stop_at, on_shard("test"))
+                                                identity + ":test", device, scoring["pairs_per_batch"], scoring["shard_queries"], stop_at, on_shard("test"),
+                                                pad_id=pad_id, double_sep=double_sep, token_budget=scoring.get("token_budget"))
             commit_job(folder, trial, {"dev": metrics, "test_pairs_per_second": test_manifest["pairs_per_second"]})
             del model, encoder
             if device.type == "cuda":

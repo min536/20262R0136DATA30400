@@ -41,6 +41,23 @@ def combine_metadata(item: dict) -> str:
     return "\n".join(fields)
 
 
+def combine_metadata_structured(item: dict) -> str:
+    """Join non-empty catalog metadata fields with explicit labels so WordPiece/BPE/SentencePiece keep field boundaries."""
+    if not isinstance(item, Mapping):
+        raise TypeError("Product metadata must be an object")
+    parts = []
+    for label, key in (("Title", "title"), ("Store", "store"), ("Features", "features"), ("Description", "description")):
+        value = item.get(key, "")
+        if value is None:
+            continue
+        if not isinstance(value, str):
+            raise TypeError(f"Metadata field {key} must be a string or null")
+        stripped = value.strip()
+        if stripped:
+            parts.append(f"{label}: {stripped}")
+    return " | ".join(parts)
+
+
 def combine_reviews(instance: dict) -> str:
     if not isinstance(instance, Mapping):
         raise TypeError("Query instance must be an object")

@@ -59,16 +59,26 @@ def environment_snapshot():
     }
 
 
-def seed_everything(seed):
+def seed_everything(seed, warn_only=False, deterministic=True):
     random.seed(seed)
     np.random.seed(seed)
     torch_seeded = False
+    det = bool(deterministic)
     if importlib.util.find_spec("torch") is not None:
         import torch
         torch.manual_seed(seed)
         torch.cuda.manual_seed_all(seed)
         torch.backends.cudnn.benchmark = False
-        torch.backends.cudnn.deterministic = True
-        torch.use_deterministic_algorithms(True)
+        torch.backends.cudnn.deterministic = det
+        if det:
+            torch.use_deterministic_algorithms(True, warn_only=bool(warn_only))
+        else:
+            torch.use_deterministic_algorithms(False)
         torch_seeded = True
-    return {"python_seed": seed, "numpy_seed": seed, "torch_seeded": torch_seeded}
+    return {
+        "python_seed": seed,
+        "numpy_seed": seed,
+        "torch_seeded": torch_seeded,
+        "deterministic": det,
+        "deterministic_warn_only": bool(warn_only) if det else False,
+    }
