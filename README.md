@@ -12,7 +12,7 @@ Prepare the four official release files, the verified source snapshot, and the u
 PYTHON_BIN=/path/to/python3.11 bash scripts/replay_u50.sh /path/to/project_release /path/to/unpacked_assets /path/to/new_output
 ```
 
-The script verifies the inputs and generates `test_predictions.csv` for all 19,858 queries. It checks the CSV and DEV artifacts against the original U50 digests and writes `replay_receipt.json`. The replay starts from saved embeddings and cross-encoder scores. Asset integrity, source snapshot, and remaining training reproduction steps are recorded separately. [U50 audit and replay](docs/CLAUDE_REVIEW_20261107.md)
+The script verifies the inputs and generates `test_predictions.csv` for all 19,858 queries. It checks the CSV and DEV artifacts against the original U50 digests and writes `replay_receipt.json`. The replay starts from saved embeddings and cross-encoder scores. Asset integrity, source snapshot, and remaining training reproduction steps are recorded separately. U50 audit and replay(2026-12-11 정리로 지운 문서 `CLAUDE_REVIEW_20261107.md`)
 
 ## Installation
 
@@ -122,9 +122,9 @@ The final English report, at most eight pages in the course template, must inclu
 
 See [the frozen evaluation protocol](docs/PROTOCOL.md) and [the AWS handoff](docs/AWS_HANDOFF.md).
 
-Document map with every dated record: [docs/README.md](docs/README.md). Analysis of the records and the next candidate experiments: [docs/NEXT_DIRECTIONS_20261110.md](docs/NEXT_DIRECTIONS_20261110.md). Work plan, requirements checklist and status: [docs/plan/](docs/plan/README.md). Experiment numbers go in `experiments/results_log.md`, Kaggle submission records in `submissions/README.md`, and the report draft in `report/`.
+Document map with every dated record: [docs/README.md](docs/README.md). Analysis of the records and the next candidate experiments: docs/NEXT_DIRECTIONS_20261110.md(2026-12-11 정리로 지운 문서 `NEXT_DIRECTIONS_20261110.md`). Work plan, requirements checklist and status: docs/plan/(2026-12-11 정리로 지운 문서 `README.md`). Experiment numbers go in `experiments/results_log.md`, Kaggle submission records in `submissions/README.md`, and the report draft in `report/`.
 
-Start a handoff with [the agreed decisions and transfer inventory](docs/plan/08_decisions_and_handoff.md). The November 2 agreement prioritizes validation performance without imposing a Kaggle grading-time model inference deadline or VRAM cap, because the provided assignment submits predictions as CSV. Deeper models and broader fine-tuning may be compared; a possible RTX PRO 6000 is unverified. Actual compute costs, device capacity and reproducibility still need measurement. The two-hour queue cap is a default session budget.
+Start a handoff with the agreed decisions and transfer inventory(2026-12-11 정리로 지운 문서 `08_decisions_and_handoff.md`). The November 2 agreement prioritizes validation performance without imposing a Kaggle grading-time model inference deadline or VRAM cap, because the provided assignment submits predictions as CSV. Deeper models and broader fine-tuning may be compared; a possible RTX PRO 6000 is unverified. Actual compute costs, device capacity and reproducibility still need measurement. The two-hour queue cap is a default session budget.
 
 The historical CPU evidence records the original 18.20% BM25 DEV Recall@10 and four reused-DEV trials, whose highest value is 19.825%. Private artifact access for course reproduction remains to be arranged. [CPU evidence](experiments/evidence/preaws_20261102.json)
 
@@ -142,7 +142,7 @@ To package source for transfer without any reviews or generated data:
 
 ## Pre-AWS preparation and experiment queue
 
-See [the November 2 preparation and InThon evidence review](docs/INTHON_TRANSFER_AND_PREAWS_20261102.md) for the actual audit, CPU trials, batching choices and remaining checks. The initial October baseline, source snapshot and CSVs remain intact.
+See the November 2 preparation and InThon evidence review(2026-12-11 정리로 지운 문서 `INTHON_TRANSFER_AND_PREAWS_20261102.md`) for the actual audit, CPU trials, batching choices and remaining checks. The initial October baseline, source snapshot and CSVs remain intact.
 
 Use a separate neural-check environment and the pinned reference dependencies. The supplied Mac CPU reference lock is not a CUDA wheel bundle; select a compatible CUDA build in the course environment and record its actual package versions.
 
