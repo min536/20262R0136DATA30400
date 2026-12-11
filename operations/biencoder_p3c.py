@@ -26,14 +26,17 @@ from reviewmatch.token_cache import REVIEWED, tokenizer_files_for, validate_mode
 class BiEncoderWrapper(torch.nn.Module):
     """Thin wrapper so build_optimizer_groups applies LLRD cleanly to the underlying encoder."""
 
-    def __init__(self, encoder, gradient_checkpointing=False):
+    def __init__(self, encoder, gradient_checkpointing=False, pooling="mean"):
         super().__init__()
         self.encoder = encoder
+        if pooling not in ("mean", "cls"):
+            raise ValueError("Unsupported bi-encoder pooling")
+        self.pooling = pooling
         if gradient_checkpointing:
             self.encoder.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 
     def forward(self, **inputs):
-        return pooled(self.encoder, inputs)["mean"]
+        return pooled(self.encoder, inputs)[self.pooling]
 
 
 def train_biencoder(wrapper, tokens, groups, config, output, device, binding, seed=42, stop_after=None, stop_at=None):
@@ -119,7 +122,7 @@ def train_biencoder(wrapper, tokens, groups, config, output, device, binding, se
                         total += float(loss.detach())
                     return total
                 except torch.cuda.OutOfMemoryError:
-                    if micro <= 4:
+                    if micro <= 4 or config.get("fixed_microbatch", False):
                         raise
                     micro = max(4, micro // 2)
                     optimizer.zero_grad(set_to_none=True)
