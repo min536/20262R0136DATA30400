@@ -15,3 +15,5 @@ dist/
 *.pth
 .env
 .env.*
+# stage outputs written next to the ceiling search scripts when they are rerun in place
+operations/ceiling/*/

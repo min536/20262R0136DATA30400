@@ -2,7 +2,38 @@
 
 This project matches five reviews to one product in a 50,000-product catalog. The U50 system scores 100 candidates from the BM25F and dense stack plus 50 additional candidates from a full-catalog bi-encoder search. It reached 70.600% Recall@10 on the reused DEV split and has a recorded Kaggle public score of 0.72273. The full dense/LTR and cross-encoder runs used AWS L4 and Kaggle T4 GPUs. [Experiment log](experiments/results_log.md)
 
-The original release files are read-only inputs. The evaluated retrieval and ranking paths run from course data and local model assets, with zero runtime LLM API calls. Development used Claude and Codex assistance. The course policy question concerning development assistance remains open. [Policy record](docs/plan/07_policy_compliance.md)
+The original release files are read-only inputs. The evaluated retrieval and ranking paths run from course data and local model assets, with zero runtime LLM API calls. Development used Claude and Codex assistance, which the instructor's November 15 answer permits separately from the API limit. A separate experiment made 274 GPT-4o mini calls (limit 1,000) to generate search keywords from catalog fields; it was not adopted and no API output enters the prediction path. [Policy record](docs/plan/07_policy_compliance.md), [API call record](docs/plan/06_llm_api.md)
+
+## Best submission and how to rebuild it
+
+The best Kaggle submission scores **0.87994** public Recall@10 (submitted 2026-12-18, file SHA-256 `1aef91f463d24dbb775050b0e78927073bc07c5364f2a8a86132dab2908e5040`). It is rebuilt on CPU with:
+
+```bash
+bash scripts/reproduce_final.sh runs/NEW_OUTPUT_DIR
+```
+
+The script refits the 23-feature ranker from archived model scores (about 3 minutes), then mixes it with the ELECTRA ranker, adds neighbor-review evidence, post-processes and writes `runs/NEW_OUTPUT_DIR/final_run/final/2024320196_final.csv` (about 7 minutes). It checks the DEV hit counts and stops if the CSV differs from the recorded SHA-256. It never submits. On 2026-12-18 both stages were rerun into a new folder and reproduced the submitted file byte for byte. The environment is `requirements-rerank.txt` (NumPy 2.2.6, SciPy 1.15.3, scikit-learn 1.9.1, LightGBM 4.6.0).
+
+**Pipeline.** Candidates and rankers are the ones described under "Later stack" below. The final stage is in [operations/ceiling/](operations/ceiling/README.md):
+
+1. Equal-weight mix of ranker C (23 features; the DeBERTa-v3-large first-window score also covers the 50 added candidates) and ranker E (26 features; adds an ELECTRA-large cross-encoder).
+2. Neighbor-review evidence: reviews of the 3, 8 and 24 most similar other training products are compared with the query reviews (text, review dates, rating), combined by a conditional logit fitted on the labeled DEV queries.
+3. CSLS hub penalty and a soft competition penalty computed from the score matrix of the query set, without labels.
+4. Document-slot reorder: candidates that have training reviews are reordered among the positions they already hold, using their own reviews.
+
+**Archived inputs (not in Git).** The script reads the release files in `../project_release` and these artifacts, about 330 MB. They are computed from course reviews and must stay private; the private download link is to be added here before the deadline.
+
+| Artifact | Size | Produced by |
+|---|---:|---|
+| `runs/eval_p4a_electra_r4_20261206_final/cand26_electra_inner5_r4_seed42.npz` (ranker E scores) | 189M | `operations/eval_p4a_electra_r4.py` |
+| `runs/c60_eight_col_p3bx50_20261218_yfTdu5/ranker_scores.npz` (ranker C scores; rebuilt by stage 1) | 82M | `operations/build_ranker_c_p3bx50.py` |
+| `runs/u50_eval_validation_20261110/baseline/u50_dev.npz` (DEV candidates, gold, folds) | 25M | U50 replay |
+| `runs/simcse_nli_kaggle_20261218_utXmOS/rows/{dev,test}_c200.npy` (catalog rows of the 200 candidates) | 18M | `operations/build_ranker_c_p3bx50.py` writes the same arrays |
+| `runs/p3c_extra_diag_20261202/{dev,test}_extra50_rows.npy`, `prepared/ce_20261205_electra_top50/*` (row bindings) | 14M | `operations/p3c_extra_recall_diag.py`, `scripts/build_ce_top50_from_ref.py` |
+| `runs/bm25_baseline_20261028/split.json` | 296K | BM25 baseline run |
+| Stage 1 only: DeBERTa scores of the 50 added candidates, `runs/p3b_x50_test_kaggle_20261218_LSryd0/test_extra50_scores_19858x50.npy` and `runs/kaggle_p4_dev_gates_20261204_retrieved/p1_dev_extra50_scores_4000x50.npy`, plus the model score files listed in section 3.2 of [docs/plan/04_pipeline.md](docs/plan/04_pipeline.md) | | Kaggle T4 scoring sessions |
+
+**What is not automated.** The model scores above come from six fine-tuned encoders trained on AWS L4 and Kaggle T4 GPUs (section 3.3 of the pipeline document lists weights and training scripts). There is no single script that retrains them; GPU results are not bit-reproducible. The settings of the final stage were selected by a DEV search on 2026-12-18 that ranked 2,972 settings by the upper end of a paired-bootstrap interval, so the DEV gain it reports (+93 hits over 3,240) is optimistic; see [docs/plan/14_ceiling_20261218.md](docs/plan/14_ceiling_20261218.md) (Korean).
 
 ## Replay the U50 submission
 
@@ -13,6 +44,47 @@ PYTHON_BIN=/path/to/python3.11 bash scripts/replay_u50.sh /path/to/project_relea
 ```
 
 The script verifies the inputs and generates `test_predictions.csv` for all 19,858 queries. It checks the CSV and DEV artifacts against the original U50 digests and writes `replay_receipt.json`. The replay starts from saved embeddings and cross-encoder scores. Asset integrity, source snapshot, and remaining training reproduction steps are recorded separately. U50 audit and replay(2026-12-11 정리로 지운 문서 `CLAUDE_REVIEW_20261107.md`)
+
+## Later stack and the final candidate
+
+The sections below describe the system up to U50. The later stack is documented in [docs/plan/04_pipeline.md](docs/plan/04_pipeline.md) (Korean) and summarized here.
+
+1. **Candidates (200 per query).** The 150 U50 candidates plus the first 50 products of a full-catalog RoBERTa-base bi-encoder order that are not already among them. The rule uses no labels and is the same for DEV and test.
+2. **23-feature LambdaMART (`base23`).** The eight U50 stack features plus score, rank and gap-to-top triples from four fine-tuned models: BERT-large, RoBERTa-large and DeBERTa-v3-large cross-encoders, the RoBERTa-base bi-encoder, and DeBERTa-v3-large reading the second review window. The ranker is fitted on four of the five DEV folds and applied to the fifth, with five-way inner bagging; test scores average all fold models.
+3. **Known-review evidence (nine columns).** For candidates that have reviews in `train_gold.json`, a conditional logit adds review-to-review TF-IDF similarity, review-time and rating agreement to the `base23` score. The TF-IDF vocabulary and IDF are fitted on the 20,000 labeled review sets only.
+4. **CSLS hub penalty** with fixed settings (k=10, 0.35, median), computed from the test score matrix without labels.
+
+`base23` with CSLS scored 3,216 of 4,000 on the reused DEV and 0.82374 on the Kaggle public leaderboard. The nine-column known-review candidate described in step 3 was not submitted; the submitted best file replaces steps 3 and 4 with the final stage described in the section above. Its DEV figure (3,378) comes from a simulated known-review condition and is not comparable with the earlier numbers. Pretrained checkpoints and revisions are listed in [docs/plan/05_models.md](docs/plan/05_models.md).
+
+### Results recorded through December 18
+
+The full experiment table, including every attempt that was not adopted, is in section 4 of [docs/plan/02_state.md](docs/plan/02_state.md) (Korean). All DEV figures use the same reused 4,000-query split.
+
+| System | DEV hits@10 (of 4,000) | Kaggle public Recall@10 |
+|---|---:|---:|
+| BM25 over all 50,000 products | 728 | 0.19045 |
+| Dense retrieval alone (fine-tuned RoBERTa-base bi-encoder, full catalog) | 2,220 | 0.57165 |
+| LambdaMART on lexical, category, TF-IDF and LSA features (Stage 5) | 2,383 | 0.61345 |
+| U50 | 2,824 | 0.72273 |
+| `base23` + CSLS | 3,216 | 0.82374 |
+| `base23` with DeBERTa-v3-large scores extended to the 50 added candidates + CSLS | 3,240 | 0.82727 |
+| **Final stage on the mix of rankers C and E (best submission)** | 3,333 | **0.87994** |
+
+The 3,240 figure uses the fixed CSLS settings on a DEV-only bank; the matching figure for `base23` is 3,217.
+
+On December 18, eight further changes were tested against a pre-registered gate (paired bootstrap 95% lower bound above zero both before and after CSLS). One passed: extending the DeBERTa-v3-large first-window scores to the 50 added candidates. The others did not pass: an ELECTRA-large feature triple, DeBERTa scores for base candidates 101 to 150, a RetroMAE bi-encoder (as a candidate source and as ranker features), frozen Sup-SimCSE and NLI DeBERTa features, a neighbor-review column, and a slot-preserving insertion rule. The known-review variants that use a simulated share of known answers have not been submitted. The same afternoon the gate was lifted for one search that ranked settings by the upper end of the interval; its result is the best submission above.
+
+Both CSVs can be rebuilt on CPU from archived scores, in about one minute each:
+
+```bash
+.venv-rerank/bin/python operations/build_base23_inner5_csv.py --output runs/NEW_BASE23
+mkdir runs/NEW_FINAL
+.venv-rerank/bin/python operations/known_review/c52_no_prior_9col_csv.py --out runs/NEW_FINAL
+```
+
+Each script checks its input digests, DEV hit counts and the CSV format against recorded values and stops on any difference. Neither submits. On December 11 the second command reproduced the December 8 file byte for byte (SHA-256 `287ba879…`).
+
+These commands read archived model scores and candidate files under `runs/` and `prepared/`, which are excluded from Git; the list is in section 3.1 of the pipeline document. Rebuilding those scores requires the fine-tuned weights and GPU runs (section 3.3). A single script that runs every stage, and a way for course staff to obtain the private artifacts, remain to be arranged.
 
 ## Installation
 
