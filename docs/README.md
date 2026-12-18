@@ -31,6 +31,10 @@
 | [plan/13_model_research_20261218.md](plan/13_model_research_20261218.md) | 새 체크포인트·방법 조사(규정 판단 표, T4 실행 가능성, RetroMAE bi-encoder 선정 근거) | 12-18 새로 씀 |
 | [plan/14_ceiling_20261218.md](plan/14_ceiling_20261218.md) | 하한 기준을 풀고 순증 구간 상단으로 고른 탐색(Codex, 12-18 오후). DEV 3,240 → 3,333, 로컬 CSV 세 개 미제출. 3절은 Claude가 확인한 기록 상태와 빠진 것 | 12-18 Codex가 씀, 3절은 Claude |
 | [plan/12_aws_upload_solution_20261218.md](plan/12_aws_upload_solution_20261218.md) | AWS 업로드·실행 실패 원인 진단, Chrome DevTools MCP(`upload_file`) 해결 절차 및 연결 점검 기록 | 12-18 새로 씀 |
+| [plan/15_claude_handoff_20261218.md](plan/15_claude_handoff_20261218.md) | 하한 해제 뒤 다시 연 실험 614개 설정과 GPU 대기 목록(Codex), 8절은 CSV 검토·G1·G3 결과, 9절은 제출 정리 단계(Claude) | 12-18 Codex가 씀, 8~9절은 Claude |
+| [plan/16_antigravity_aws_g1_20261218.md](plan/16_antigravity_aws_g1_20261218.md) | 수업 AWS에서 G1을 돌리는 절차(Antigravity용) | 12-18 Codex가 씀 |
+| [plan/17_report_numbers_20261218.md](plan/17_report_numbers_20261218.md) | 보고서에 쓸 수치: 필수 세 방법의 Kaggle 점수, 점수 궤적, 마지막 단계의 ablation, 채택하지 않은 시도, 오류 구간, 사례 후보 | 12-18 새로 씀 |
+| [plan/18_submission_checklist_20261218.md](plan/18_submission_checklist_20261218.md) | 제출물 세 가지와 정책 항목의 상태, 새 clone 재현 결과, 마감 전에 남은 일 | 12-18 새로 씀 |
 | [PROTOCOL.md](PROTOCOL.md) | 고정 검증 분할과 평가 규칙 | 코드가 소스 묶음에 넣는다 |
 | [AWS_HANDOFF.md](AWS_HANDOFF.md) | 초기 AWS 인계 안내(11월 초 기준) | 코드가 소스 묶음에 넣는다 |
 
