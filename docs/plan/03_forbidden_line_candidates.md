@@ -94,3 +94,49 @@
 | `runs/final_no_prior_9col_20261208_RLz2v5/RESULTS.md` | 1 | 1 |
 | `runs/final_no_prior_9col_20261208_RLz2v5/protocol.md` | 2 | 3 |
 | `runs/known_pull_dev_20261208_f5l4pl/protocol.md` | 1 | 1 |
+
+## 5. 산출물 경로 후보 (2026-12-12, 이름과 날짜만)
+
+> Claude가 폴더·파일의 **이름, 수정 날짜, 어느 스크립트가 그 경로를 가리키는지**만 보고 뽑았다. 폴더 안 파일의 내용과 결과 수치는 열지 않았다. 스크립트는 본문을 읽지 않고 문자열 개수만 셌다(test 관련 낱말, 제출 CSV 관련 낱말, Kaggle 제출 명령, 리더보드 관련 낱말).
+>
+> - **이 목록은 후보다.** 금지 실험의 산출물인지는 사용자가 정한다. "판정" 칸은 비어 있다.
+> - 판정이 적히기 전에는 5.1의 경로가 금지 대상인지 알 수 없다. 출처가 불명확한 자료는 `CLAUDE.md` 작업 전 점검 3번에 따라 보류 대상이다.
+> - **한계:** 이름이나 날짜에 신호가 없는 파생 폴더(예: 5.3의 스크립트 출력을 입력으로 받은 실행)는 잡히지 않는다. ZIP 안은 보지 않았다. `runs/` 203개 폴더 가운데 이름에 `1201`, `probe`, `prior`가 들어가거나 수정 날짜가 12-01인 것만 대상이다.
+
+### 5.1 12-01에 만든 실험 폴더와 그 스크립트
+
+최종 후보(`287ba879`)의 스크립트가 직접 읽지 않는 경로다.
+
+| 경로 | 신호 | 내용을 열지 않고 본 사실 | 판정 |
+|---|---|---|---|
+| `runs/stack_ceiling_20261201/` | 이름, 수정 날짜 12-01 | 항목 3개(`cache/`, `fit.json`, `summary.json`). `operations/known_review/c40_overlap_diag.py`와 `c49_known_logit.py`가 이 경로를 가리킨다. 최종 후보 스크립트 `c52_no_prior_9col_csv.py`는 머리말에 이 폴더를 입력으로 쓰지 않는다고 적었다 | |
+| `operations/stack_ceiling_probe.py` | 이름 | Git 추적. 위 폴더를 가리킨다. test 낱말 26, 제출 CSV 낱말 2, 제출 명령 0, 리더보드 낱말 0 | |
+| `runs/noapi_aug_probe_20261201/` | 이름, 수정 날짜 12-01 | 항목 9개. `operations/noapi_aug_probe.py`만 가리킨다 | |
+| `operations/noapi_aug_probe.py` | 이름 | Git 추적. test 낱말 10, 제출 CSV 낱말 1, 제출 명령 0, 리더보드 낱말 0 | |
+| `runs/eval_p3_gate_baseline_check_20261201/` | 이름, 수정 날짜 12-01 | 항목 1개. 가리키는 스크립트가 없다 | |
+| `submissions/candidates_20261201/` | 이름 | 비어 있다(수정 날짜 12-07) | |
+
+### 5.2 이름에 12-01이 들어가고 최종 후보의 특징을 만든 단계가 가리키는 경로
+
+판정이 "금지"로 나오면 최종 후보에 영향이 있는 경로다.
+
+**2026-12-18 사용자 판정:** 아래 다섯 줄은 정상 학습 결과다. 12-01의 GPU 트랙 학습(RoBERTa-large, DeBERTa-v3-large, RoBERTa-base bi-encoder)은 같은 날의 금지된 실험과 별개로 진행됐다. Claude가 본 준비물 명세와 학습 설정에도 입력이 U50 후보 150개, BM25F 오답 풀, train16 정답, 토큰 캐시로 적혀 있다. 5.1절과 5.3절의 판정 칸은 그대로 비어 있다.
+
+| 경로 | 신호 | 내용을 열지 않고 본 사실 | 판정 |
+|---|---|---|---|
+| `runs/aws_p3a_roberta_20261201_retrieved/` | 이름(수정 날짜 12-02) | RoBERTa-large cross-encoder의 AWS 학습 결과를 회수한 폴더다. `operations/build_p3_final_submission.py`가 DEV 점수를 여기서 읽는다. `scripts/run_aws_p3_ce.sh` 등 5개 파일이 가리킨다. 23특징 중 RoBERTa-large 3개의 출처이고 가중치 위치다([04](04_pipeline.md) 3.2, 3.3) | 정상 학습 결과. 12-01의 GPU 학습은 탐침·S 실험과 별개로 진행됐다(사용자 확인, 2026-12-18) |
+| `runs/aws_p3c_biencoder_20261202_retrieved/` 안쪽의 `…/runs/aws_p3c_biencoder_20261201/` | 안쪽 실행 ID | RoBERTa-base bi-encoder의 AWS 학습 실행 ID다. `operations/p3c_extra_recall_diag.py`가 가중치와 DEV 코사인을 여기서 읽어 `runs/p3c_extra_diag_20261202/`를 만든다. 최종 후보가 그 폴더의 추가 후보 50개를 읽는다 | 정상 학습 결과. 12-01의 GPU 학습은 탐침·S 실험과 별개로 진행됐다(사용자 확인, 2026-12-18) |
+| `prepared/ce_deberta_20261201_d150/`, `prepared/tokens_deberta_v3_large_20261201/` | 이름 | DeBERTa 입력 준비물. `operations/build_p3b_test_topk.py` 등 5개 스크립트가 가리킨다 | 정상 학습 결과. 12-01의 GPU 학습은 탐침·S 실험과 별개로 진행됐다(사용자 확인, 2026-12-18) |
+| `prepared/ce_roberta_20261201_d150/`, `prepared/tokens_roberta_large_20261201/` | 이름 | RoBERTa 입력 준비물. `operations/p3c_extra_recall_diag.py`, `operations/retro_dev_only.py`가 가리킨다 | 정상 학습 결과. 12-01의 GPU 학습은 탐침·S 실험과 별개로 진행됐다(사용자 확인, 2026-12-18) |
+| `prepared/deploy_aws_p3a_roberta_20261201.zip`, `deploy_aws_p3b_deberta_20261201.zip`, `deploy_aws_p3c_overlay_20261201.zip`과 `.receipt.json` 2개 | 이름 | AWS 전송 묶음과 영수증. 안은 보지 않았다 | 정상 학습 결과. 12-01의 GPU 학습은 탐침·S 실험과 별개로 진행됐다(사용자 확인, 2026-12-18) |
+
+### 5.3 이름에 `probe`나 `prior`가 들어가고 날짜는 12-01이 아닌 경로
+
+| 경로 | 신호 | 내용을 열지 않고 본 사실 | 판정 |
+|---|---|---|---|
+| `operations/hubness_rerank_probe.py` | 이름 | Git 추적. CSLS 구현이며 최종 후보가 `Bank`를 가져다 쓴다. 제출 명령 0, 리더보드 낱말 0 | |
+| `runs/kaggle_p3b_probe_20261203_retrieved/`, `dist/kaggle_p3b_probe_20261203/` | 이름 | `operations/prepare_p4_w2_test_method_b.py`가 가리킨다 | |
+| `runs/kaggle_p4a_electra_probe_20261205/` | 이름 | `operations/eval_p4a_electra_r4.py`가 가리킨다(ELECTRA는 미채택) | |
+| `runs/sub_known_prior_csls_20261207/` | 이름 | [02](02_state.md)의 "제출 최고"(보정 계열, TA 확답 전 최종 후보에서 제외). 최종 후보 스크립트는 이 CSV를 예측끼리 비교하는 데만 읽는다(295행 이하, 정답 정보 없음) | |
+| `operations/known_review/c40_overlap_diag.py`, `c49_known_logit.py`, `c50_checks_and_candidates.py`, `c51_prior_mechanism.py` | 이름, 참조 | Git 추적. 이전 B 후보(보정 계열)의 재현용이다(`operations/known_review/README.md`). c40과 c49는 `runs/stack_ceiling_20261201`을 가리키고 c50은 c49를 불러온다 | |
+| `operations/train_test_overlap_probe.py` | 이름 | 미추적. 머리말에 따르면 test 정답 중 train 상품의 비율을 리뷰 유사도로 로컬에서 추정한다. 제출 명령 0, 리더보드 낱말 0. 결과는 읽지 않았다 | |

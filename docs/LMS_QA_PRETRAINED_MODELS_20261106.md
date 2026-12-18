@@ -50,3 +50,43 @@
 이 댓글은 공개 사전학습 체크포인트의 사용 범위를 설명하며 위 두 질문에는 답하지 않는다. 학습 정답 상품을 테스트 후보에서 제외하는 방식은 사용하지 않으며, 현재 문의에서도 제외한다.
 
 **2026-11-17 보완:** 다른 학생의 [train 정답 상품 제외 질문에 대한 11-15 답변](LMS_QA_BOARD_20261117.md#train-gold)을 확인했다. 교수님은 선택을 학생에게 맡기되 train 정답 상품도 test 정답이 될 수 있다고 명시했다. 위 미발송 문의 절은 당시 이력이며, 이 주제를 현재 미답변으로 분류하지 않는다.
+
+## 추가 답변: 문서 없는 체크포인트와 로컬 생성 LLM (2026-12-11)
+
+다른 학생의 게시글 "Eligibility for using certain pre-trained models"(2026-12-11 11:05)에 달린 답변이다. 사용자가 2026-12-18에 LMS 화면의 글을 붙여 넣었다.
+
+질문 요지:
+
+1. `BAAI/bge-reranker-base`: 모델 카드가 학습 자료를 "multilingual pair data"라고만 적고 데이터셋 이름을 밝히지 않는다.
+2. `Qwen/Qwen3-Embedding-0.6B`: 보고서에 합성 쌍과 지도 학습 자료가 언급되지만 전체 데이터셋 목록을 찾을 수 없다.
+3. `Qwen/Qwen3-30B-A3B`: 생성 LLM을 본인 GPU에서 로컬로 돌려 상위 20개 후보를 재정렬하는 것. 리뷰 텍스트가 입력에 들어간다. API 호출은 없다.
+
+### 답변 원문 (강성구, 2026-12-11 11:31)
+
+> 1 and 2. As previously announced, our policy is clear: use only models with publicly available training-data documentation sufficient to verify compliance with the project rules. If you cannot find sufficient evidence for a model, you must not use it.
+>
+> 3. Good question. Under our project rules, GPT-4o mini is the only permitted LLM. This restriction ensures that all students work under the same conditions. You may not use a local generative LLM, even if you run it entirely on your own GPU.
+>
+> Thanks.
+
+### 확정 사항
+
+- 학습 자료 문서로 규정 준수를 확인할 수 없는 체크포인트는 쓸 수 없다(기존 기준의 재확인).
+- **로컬에서 돌리는 생성 LLM은 쓸 수 없다.** 허용된 LLM은 GPT-4o mini뿐이고, 본인 GPU에서만 돌려도 마찬가지다.
+
+## 추가 답변: all-mpnet-base-v2 (2026-12-14)
+
+다른 학생의 게시글 "Pretrained model compliance check — sentence-transformers/all-mpnet-base-v2"(2026-12-14 13:15)에 달린 답변이다. 사용자가 2026-12-18에 붙여 넣었다.
+
+질문 요지: 모델 카드에 따르면 기반 모델 `microsoft/mpnet-base`는 BookCorpus와 Wikipedia로 사전학습됐고, sentence-transformers가 이름이 공개된 약 30개 데이터셋(Reddit, S2ORC, WikiAnswers, PAQ, Stack Exchange, MS MARCO, SQuAD, Natural Questions, TriviaQA, NLI, SPECTER 등)으로 미세조정했다. 질문자는 목록에 Amazon 상품·리뷰 자료가 없다고 적었다.
+
+### 답변 원문 (강성구, 2026-12-14 14:47)
+
+> It looks like you've already checked the datasets used for fine-tuning.
+>
+> According to our policy, you may use the model if the fine-tuning datasets (listed in its official model card, accompanying paper, etc) do not include Amazon data.
+
+### 확정 사항
+
+- 미세조정 자료가 공식 모델 카드나 논문에 나열돼 있고 그 안에 Amazon 자료가 없으면 쓸 수 있다.
+- 이 답변은 조건을 말한 것이다. `all-mpnet-base-v2`의 목록에 Amazon 자료가 없다는 것은 질문자의 서술이고, 이 프로젝트의 대조 결과는 [05](plan/05_models.md) 끝 절에 있다. 카드의 표에는 Amazon 자료가 없지만 저장소의 학습 설정 파일에는 Amazon QA 2,448,839쌍이 있어 쓰지 않는다(2026-12-18).

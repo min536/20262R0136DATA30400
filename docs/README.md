@@ -6,7 +6,8 @@
 
 1. 프로젝트 루트의 `CLAUDE.md`: 금지 사항과 작업 전 점검. `AGENTS.md`는 같은 내용이다.
 2. [현재 상태와 유효한 결정](plan/02_state.md): 후보 파일, 결정, 마감까지 할 일, 한 일.
-3. 작업에 해당하는 규정 문서(아래 표).
+3. [최종 후보의 파이프라인](plan/04_pipeline.md): 무엇으로 만들어졌고 어디까지 다시 만들 수 있는지.
+4. 작업에 해당하는 규정 문서(아래 표).
 
 ## 남은 문서
 
@@ -17,8 +18,19 @@
 | [LMS_QA_PRETRAINED_MODELS_20261106.md](LMS_QA_PRETRAINED_MODELS_20261106.md) | 사전학습 모델에 대한 교수님 답변 원문 | 답변 원문 |
 | [LMS_QA_API_AUGMENTATION_20261115.md](LMS_QA_API_AUGMENTATION_20261115.md) | API 증강·코딩 도움에 대한 교수님 답변 원문 | 답변 원문 |
 | [LMS_QA_BOARD_20261117.md](LMS_QA_BOARD_20261117.md) | LMS Q&A 게시글과 댓글 전체 확인 기록 | 답변 원문 |
-| [plan/02_state.md](plan/02_state.md) | 현재 상태와 유효한 결정 | 12-11 새로 씀 |
-| [plan/03_forbidden_line_candidates.md](plan/03_forbidden_line_candidates.md) | 금지 주제어가 걸린 줄의 위치(줄 번호만) | 12-11 새로 씀 |
+| [plan/02_state.md](plan/02_state.md) | 현재 상태와 유효한 결정, 실험 결과 전체 표(4절: 점수 궤적, 12-18 실험, 채택하지 않은 시도) | 12-11 새로 씀, 12-18 4절 다시 씀 |
+| [plan/03_forbidden_line_candidates.md](plan/03_forbidden_line_candidates.md) | 금지 주제어가 걸린 줄의 위치(줄 번호만)와 금지 실험 산출물일 수 있는 경로 후보(5절, 판정 칸은 비어 있음) | 12-11 새로 씀, 12-12 5절 추가 |
+| [plan/04_pipeline.md](plan/04_pipeline.md) | 최종 후보의 구성(후보 200개, 23특징 랭커, 아는 리뷰 9열, CSLS)과 재현 상태 | 12-11 새로 씀 |
+| [plan/05_models.md](plan/05_models.md) | 사전학습 체크포인트 8개의 리비전과 학습 자료 기록, 12-18에 대조한 모델(쓰지 않는 MiniLM-L12, 동결 특징으로 시험한 Sup-SimCSE와 NLI DeBERTa) | 12-11 새로 씀, 12-18 추가 |
+| [plan/06_llm_api.md](plan/06_llm_api.md) | GPT-4o mini 호출 274회의 집계와 쓰인 곳 | 12-11 새로 씀 |
+| [plan/08_blind_resources.md](plan/08_blind_resources.md) | 가림 모드 세션이 읽는 일정·계산 자원·API 잔여 횟수. 과거 작업은 적지 않았다 | 12-17 새로 씀 |
+| [plan/09_blind_proposals.md](plan/09_blind_proposals.md) | 과거 작업을 가린 세션이 낸 새 작업 제안 22개(1~3절)와, 그것을 기존 실험 기록과 대조한 표(4절) | 12-17 가림 모드 세션이 씀, 12-18 4절 추가 |
+| [plan/10_score_opportunities_20261218.md](plan/10_score_opportunities_20261218.md) | 기존 200개 내 추가 50개 채점·자리 고정 등 Recall@10 개선 제안 | 12-18 새로 씀 |
+| [plan/11_gpu_options_20261218.md](plan/11_gpu_options_20261218.md) | 마감 전 GPU 실험 후보(DeBERTa 선별 채점, MiniLM-L12, Contriever, RetroMAE 보류) | 12-18 새로 씀 |
+| [plan/12_new_models_20261218.md](plan/12_new_models_20261218.md) | Codex가 고른 새 모델 7개와 먼저 검증할 3개. MS MARCO로 학습된 것은 [13](plan/13_model_research_20261218.md)에서 쓰지 않는 것으로 정리했다 | 12-18 Codex가 씀 |
+| [plan/13_model_research_20261218.md](plan/13_model_research_20261218.md) | 새 체크포인트·방법 조사(규정 판단 표, T4 실행 가능성, RetroMAE bi-encoder 선정 근거) | 12-18 새로 씀 |
+| [plan/14_ceiling_20261218.md](plan/14_ceiling_20261218.md) | 하한 기준을 풀고 순증 구간 상단으로 고른 탐색(Codex, 12-18 오후). DEV 3,240 → 3,333, 로컬 CSV 세 개 미제출. 3절은 Claude가 확인한 기록 상태와 빠진 것 | 12-18 Codex가 씀, 3절은 Claude |
+| [plan/12_aws_upload_solution_20261218.md](plan/12_aws_upload_solution_20261218.md) | AWS 업로드·실행 실패 원인 진단, Chrome DevTools MCP(`upload_file`) 해결 절차 및 연결 점검 기록 | 12-18 새로 씀 |
 | [PROTOCOL.md](PROTOCOL.md) | 고정 검증 분할과 평가 규칙 | 코드가 소스 묶음에 넣는다 |
 | [AWS_HANDOFF.md](AWS_HANDOFF.md) | 초기 AWS 인계 안내(11월 초 기준) | 코드가 소스 묶음에 넣는다 |
 
