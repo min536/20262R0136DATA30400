@@ -21,7 +21,9 @@ The script refits the 23-feature ranker from archived model scores (about 3 minu
 3. CSLS hub penalty and a soft competition penalty computed from the score matrix of the query set, without labels.
 4. Document-slot reorder: candidates that have training reviews are reordered among the positions they already hold, using their own reviews.
 
-**Archived inputs (not in Git).** The script reads the release files in `../project_release` and these artifacts, about 330 MB. They are computed from course reviews and must stay private; the private download link is to be added here before the deadline.
+**Archived inputs (not in Git).** The script reads the release files in `../project_release` and archived artifacts that are computed from course reviews and must stay private; the private download link is to be added here before the deadline. The default command reads 81 archived files (1,085 MiB). With `SKIP_RANKER_C=1` it reads 12 of them (329 MiB). Every path, size and SHA-256 is listed in [operations/ceiling/archive_manifest.json](operations/ceiling/archive_manifest.json). Unpack the archive at the repository root so that the files land at the listed paths.
+
+On 2026-12-18 the list was traced from a clean clone of the committed code. A second clean clone, given only those 81 files and a new virtual environment built from `requirements-rerank.txt` (Python 3.11.15), reproduced the submitted file byte for byte in about six minutes. The table below shows the main files.
 
 | Artifact | Size | Produced by |
 |---|---:|---|
@@ -190,7 +192,7 @@ All runtime output is aggregate information; prediction artifacts contain IDs on
 
 The generated test CSV has the official columns `query_id,item_id_1,...,item_id_10`. Before actual submission, copy it to the filename containing your own student ID, as required by `studentID_final.csv`, and confirm the assigned Kaggle team/User ID. The baseline output has no actual student ID and has not been uploaded. Local validation results are not Kaggle scores.
 
-The final English report, at most eight pages in the course template, must include Kaggle comparisons for BM25, dense retrieval, and learning-to-rank fine-tuning, plus the framework figure, training details, and success/failure analysis. All three comparison CSVs have been checked locally. Their Kaggle scores are pending. [Report draft](report/draft.md)
+The final English report, at most eight pages in the course template, must include Kaggle comparisons for BM25, dense retrieval, and learning-to-rank fine-tuning, plus the framework figure, training details, and success/failure analysis. The three comparison files were submitted on 2026-12-18; their public scores are in the results table above. [Report draft](report/draft.md)
 
 See [the frozen evaluation protocol](docs/PROTOCOL.md) and [the AWS handoff](docs/AWS_HANDOFF.md).
 

@@ -1,0 +1,517 @@
+{
+  "purpose": "Archived, non-Git inputs read by `bash scripts/reproduce_final.sh` (best submission, SHA-256 1aef91f4...). Traced from a clean clone on 2026-12-18. These files are computed from course reviews and must stay private.",
+  "files": 81,
+  "bytes": 1137881195,
+  "files_with_SKIP_RANKER_C": 12,
+  "bytes_with_SKIP_RANKER_C": 344810571,
+  "release_files_in_project_release": [
+    {
+      "path": "catalog.json",
+      "bytes": 71779612,
+      "sha256": "8862de3da0ad211eae04beff4dfeecabbc4ba68a346e014b63670bb9362f440d"
+    },
+    {
+      "path": "category_taxonomy.txt",
+      "bytes": 39858,
+      "sha256": "aeb6d7ed977ca6dc7525460e7ba9a5187d1c74f2b6ad0e201bfcbf5cc9db872f"
+    },
+    {
+      "path": "test_queries.json",
+      "bytes": 59264458,
+      "sha256": "3f175c4a9517df20b15547b04f5ac556ccee56c51862d0ebc0705477429d87a8"
+    },
+    {
+      "path": "train_gold.json",
+      "bytes": 60287769,
+      "sha256": "8802f520f524f430ab796fc15ab14bb6acc6f6d0c414573faf5258798df4c80c"
+    }
+  ],
+  "archived": [
+    {
+      "path": "dist/kaggle_large_seed7_test_20261125/plan.json",
+      "bytes": 1915,
+      "sha256": "7d4965ede0d4e34b0364a676ac3c3642e207b5c28f3427639674c11559df55f1",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "dist/kaggle_p4_dev_gates_20261204/dataset/dev_w2_top30_cols.npy",
+      "bytes": 480128,
+      "sha256": "13a02044a1dd2ea06567cba2b1635305fede94fabe272920640a39c53a1fdabf",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "dist/kaggle_p4_w2_test_cols0_15_20261204/dataset/test_w2_top30_cols.npy",
+      "bytes": 2383088,
+      "sha256": "f4deaa9e238e16394399638b09d2b9a03aba8b9c2effb47620abf8d09a67f9d9",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261106_d100/dev_candidate_rows.npy",
+      "bytes": 1600128,
+      "sha256": "9d84c5ba9256b2667e704a59c295770f8b9d3c35a7bcc30fb048d0310b5ed820",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261106_d100/dev_gold_rows.npy",
+      "bytes": 16128,
+      "sha256": "cd497331ffa4b5f8214056198c1a7fbdd7b450a6e9c9333f4454022b73813091",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261106_d100/dev_query_rows.npy",
+      "bytes": 16128,
+      "sha256": "2e4db73464a1fceec4123a3b9f8446f3ea5fcbfc13f3f34f92817b63e4e900a2",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261106_d100/preparation_manifest.json",
+      "bytes": 3163,
+      "sha256": "bc5e375b4de23ab4f5115d58ddd891a94f29b44ee599b2b6ec3ab3380f293702",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261106_d100/test_candidate_rows.npy",
+      "bytes": 7943328,
+      "sha256": "4f527a0788aba73506589401c99842cf45e726740e61b7afe6eb1306aa31848b",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261106_d100/test_query_rows.npy",
+      "bytes": 79560,
+      "sha256": "96a36d89cc329e51aecbe502b140f03476eb3f1882751b1a36c7cde08f072f3c",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261106_d100/train_gold_rows.npy",
+      "bytes": 64128,
+      "sha256": "3d262fdb3c943160a4d8491eca2f137a7ae1f08ed3da3309a6f2afb224fa561e",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261106_d100/train_negative_pool.npy",
+      "bytes": 6336128,
+      "sha256": "389ea18e7a18fd506216301c2f22cf4df64f4fd8e48afdcabcba62a686f0ff9d",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261106_d100/train_query_rows.npy",
+      "bytes": 64128,
+      "sha256": "f74e691f3b143174888000246e37ebd5381bc7b3999e9966b781aa2a82e9c80c",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261107_bert_extra100/dev_candidate_rows.npy",
+      "bytes": 1600128,
+      "sha256": "996b937f262eb628ed7bf6baa7d4a05a3298945550ef50257e857c915405a2de",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261107_bert_extra100/dev_gold_rows.npy",
+      "bytes": 16128,
+      "sha256": "cd497331ffa4b5f8214056198c1a7fbdd7b450a6e9c9333f4454022b73813091",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261107_bert_extra100/dev_query_rows.npy",
+      "bytes": 16128,
+      "sha256": "2e4db73464a1fceec4123a3b9f8446f3ea5fcbfc13f3f34f92817b63e4e900a2",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261107_bert_extra100/preparation_manifest.json",
+      "bytes": 3667,
+      "sha256": "f7af0367b7b3bc2617ccdaf632cdb98b4a2917fcafd0e0bff2f214664884ff23",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261107_bert_extra100/test_candidate_rows.npy",
+      "bytes": 7943328,
+      "sha256": "3bb0598f1f99e36eea2b3b79411d7dba79befefd7f74c5acfbcc954c978cb222",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261107_bert_extra100/test_query_rows.npy",
+      "bytes": 79560,
+      "sha256": "96a36d89cc329e51aecbe502b140f03476eb3f1882751b1a36c7cde08f072f3c",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261107_bert_extra100/train_gold_rows.npy",
+      "bytes": 64128,
+      "sha256": "3d262fdb3c943160a4d8491eca2f137a7ae1f08ed3da3309a6f2afb224fa561e",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261107_bert_extra100/train_negative_pool.npy",
+      "bytes": 6336128,
+      "sha256": "389ea18e7a18fd506216301c2f22cf4df64f4fd8e48afdcabcba62a686f0ff9d",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261107_bert_extra100/train_query_rows.npy",
+      "bytes": 64128,
+      "sha256": "f74e691f3b143174888000246e37ebd5381bc7b3999e9966b781aa2a82e9c80c",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/ce_20261205_electra_top50/dev_candidate_rows.npy",
+      "bytes": 800128,
+      "sha256": "1f9b28280467d99bc799e0370a102abb3b6e65a6a6a833ec13ba4b9812974be7",
+      "needed_with_SKIP_RANKER_C": true
+    },
+    {
+      "path": "prepared/ce_20261205_electra_top50/dev_top50_cols.npy",
+      "bytes": 800128,
+      "sha256": "7ac18e7d7d648214fc1fff6ccfd9a42b1d9dc1f22d0c4620f4b025688114d101",
+      "needed_with_SKIP_RANKER_C": true
+    },
+    {
+      "path": "prepared/ce_20261205_electra_top50/test_candidate_rows.npy",
+      "bytes": 3971728,
+      "sha256": "5446c67772a2d529d9876b7ada5be5fe1d1c6d7fb65223e68f042f9b44602b26",
+      "needed_with_SKIP_RANKER_C": true
+    },
+    {
+      "path": "prepared/ce_20261205_electra_top50/test_top50_cols.npy",
+      "bytes": 3971728,
+      "sha256": "81311e2315b442062d978f9d544ffa02727779b1b18befb4fe2c4106ab746d3a",
+      "needed_with_SKIP_RANKER_C": true
+    },
+    {
+      "path": "prepared/stage2_s1_20261105/catalog_ids.json",
+      "bytes": 600003,
+      "sha256": "9720eb79672887863e5503b419ff0b4611a44f167cef6911f92f22abc52c3285",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "prepared/tokens_20261102_clean/manifest.json",
+      "bytes": 1302130,
+      "sha256": "b540a6cb8176e3a95ef2c0b760369e912cf818d9913db5c04fbf3ab646eadf8e",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/aws_core_20261105_retrieved/final_project/runs/aws_core_20261105/results/bert_top2/complete.json",
+      "bytes": 10692,
+      "sha256": "14a8b51866b739c76d93da83e161749057d758ba3a42dd8e906ee4f7a5551c09",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/aws_core_20261105_retrieved/final_project/runs/aws_core_20261105/results/bert_top2/features/catalog/mean.npy",
+      "bytes": 153600128,
+      "sha256": "8df81ecc421b4c01ed91aaae0e8a7c7e0c3c93efb52dccac935a9036a6006058",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/aws_core_20261105_retrieved/final_project/runs/aws_core_20261105/results/bert_top2/features/queries/mean.npy",
+      "bytes": 73291904,
+      "sha256": "f4c27b41619ffa0cfbdef9b78091741074a6acc6fd5d6918bfb450fac9d983ca",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/aws_core_20261105_retrieved/final_project/runs/aws_core_20261105/results/bert_top2/features/queries/query_ids.json",
+      "bytes": 310157,
+      "sha256": "2d1b2174450045e0d9bd460c068ed4a368dfc5b4ede5e872f5b4d21ab9aa1d6b",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/aws_p3a_roberta_20261201_retrieved/final_project/runs/aws_p3a_roberta_20261201/results/p3a_roberta_large_q256/dev/scores.npy",
+      "bytes": 2400128,
+      "sha256": "1bf9093de7cb4f22498ac9de26544b1ad90594b80e309822c4f147d23b6297ec",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/aws_p3b_deberta_20261202_retrieved/final_project/runs/aws_p3b_deberta_20261202/results/p3b_deberta_v3_large_q256/dev/scores.npy",
+      "bytes": 2400128,
+      "sha256": "d5a9d599b5b648d86b0fdebb2873424f6cfaa00f6fa89c120bed6ccaa3de5164",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/bm25_baseline_20261028/manifest.json",
+      "bytes": 4186,
+      "sha256": "b91c24a76e75738df46046ce91fdf7924841d3d2cc37267e43f0bdf6a6d99bf5",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/bm25_baseline_20261028/split.json",
+      "bytes": 300311,
+      "sha256": "a0f697c75b9e2f2a709895aa5559f31d26728cabff29fbb24bde50e7705acd66",
+      "needed_with_SKIP_RANKER_C": true
+    },
+    {
+      "path": "runs/c60_eight_col_p3bx50_20261218_yfTdu5/ranker_scores.npz",
+      "bytes": 85832528,
+      "sha256": "68e3707d573670b84b0cec1239631ff8bae7cdf42b19b3464ee0ed0769130178",
+      "needed_with_SKIP_RANKER_C": true
+    },
+    {
+      "path": "runs/ce_large_ensemble_s7_20261125/add_large_s7.npz",
+      "bytes": 9713182,
+      "sha256": "d7a3f26ce6e64552214a5d50aacb14b8141501acaae19c8681e25e0dd99f9947",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/eval_p4a_electra_r4_20261206_final/cand26_electra_inner5_r4_seed42.npz",
+      "bytes": 198681090,
+      "sha256": "9f08b1ebd2d46ed2c4e9ab492de3c945837d26a472740dfa8b932600aa11c72a",
+      "needed_with_SKIP_RANKER_C": true
+    },
+    {
+      "path": "runs/hubness_rerank_20261129/scores.npz",
+      "bytes": 152675648,
+      "sha256": "c60f236077f21956356a8fc9f9c1cd223d9d25bf136b0bb2635e46cc0f18949c",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s2_20261106_retrieved/runs/kaggle_ce_q256_20261106/results/ce_e2_q256/dev/manifest.json",
+      "bytes": 464,
+      "sha256": "497ed195271be5e49761a7ec331f061dfc9392ab7c5d35624c731e5a4e5a00d8",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s2_20261106_retrieved/runs/kaggle_ce_q256_20261106/results/ce_e2_q256/dev/scores.npy",
+      "bytes": 1600128,
+      "sha256": "d3e4271f305bcb092338d8e594793dc2e0b991df8a918380507f23b43332413f",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s2_20261106_retrieved/runs/kaggle_ce_q256_20261106/results/ce_e2_q256/test/manifest.json",
+      "bytes": 468,
+      "sha256": "60984d570424423514fbe5afbe00008ac59076db303b9aa165e3df39c6f2561e",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s2_20261106_retrieved/runs/kaggle_ce_q256_20261106/results/ce_e2_q256/test/scores.npy",
+      "bytes": 7943328,
+      "sha256": "8a0f9271ca3613069b7252fc51516dfcc0254762900ef13171c5d1dcb52222cd",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s2_20261106_retrieved/runs/kaggle_ce_q256_20261106/results/ce_e2_q256/training.json",
+      "bytes": 48147,
+      "sha256": "f42dc21469904fa307d27eb59b1ca303e1c82b833e48f9ecc88833fcf4ff24ec",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s2_20261106_retrieved/runs/kaggle_ce_q256_20261106/session.json",
+      "bytes": 12491,
+      "sha256": "c14326855056709bd3e5bab77e54a87bf675829f03b9de06eeee7dcbbed37e35",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xa_20261107/results/ce_xa_q256/dev/manifest.json",
+      "bytes": 463,
+      "sha256": "b2ec87a9bf9889ea14bb46b636334e2ce32c0e528e6f0bf1f9cfaa4d9aba295a",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xa_20261107/results/ce_xa_q256/dev/scores.npy",
+      "bytes": 800128,
+      "sha256": "a3f0615cbd520daeee502d872efa834fe941e3ef0c724bc5962bd8ebbff1edeb",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xa_20261107/results/ce_xa_q256/test/manifest.json",
+      "bytes": 465,
+      "sha256": "44ac54ea4444e67e870ade228624d555f226dd7d166ff62f7823f862a8c391cf",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xa_20261107/results/ce_xa_q256/test/scores.npy",
+      "bytes": 3971728,
+      "sha256": "bfaf44ef5c40d50ef0d802da4a018758406f45836b77bd44ad2188bfd73aec5d",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xa_20261107/results/ce_xa_q256/training.json",
+      "bytes": 368,
+      "sha256": "031d9b452493862d29979a71d19ce2dda843b92a41c49482c20b2f10afb0b514",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xa_20261107/session.json",
+      "bytes": 14483,
+      "sha256": "82895d2347f8d015a0a45a61282e7d4b6da922de39ac900e768769f78b811f79",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xb_20261107/results/ce_xb_q256/dev/manifest.json",
+      "bytes": 463,
+      "sha256": "60f4d3ede359a338dfc3a6327a69687e150c7f2659f63269ccde4c0f9a9632f6",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xb_20261107/results/ce_xb_q256/dev/scores.npy",
+      "bytes": 800128,
+      "sha256": "4e865161af336c06fe0fe44b22f947c62266dbaca5b64399a7cef15952146579",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xb_20261107/results/ce_xb_q256/test/manifest.json",
+      "bytes": 465,
+      "sha256": "4bcbbb1d6fc7370e74ff98a9afd476709585bfdfd53c43c1b5157b6a92cdbc83",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xb_20261107/results/ce_xb_q256/test/scores.npy",
+      "bytes": 3971728,
+      "sha256": "42c1d14bcdc63a0f72ec3bbfe31865fffc5a9362c8ed316ecc9131139d748497",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xb_20261107/results/ce_xb_q256/training.json",
+      "bytes": 368,
+      "sha256": "031d9b452493862d29979a71d19ce2dda843b92a41c49482c20b2f10afb0b514",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_ce_s4_20261107_retrieved/runs/kaggle_ce_q256xb_20261107/session.json",
+      "bytes": 14487,
+      "sha256": "068810a74102b5a0110289c1db5f114dbf43339c7f412e6d5d558d5642038097",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_large_seed7_test_20261125_retrieved/scores/g0/test/scores.npy",
+      "bytes": 6354688,
+      "sha256": "f27e2c840c58118669a2c68f59e8b9d26aa58320a9ba7ca545f38c76b9ab3396",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_large_seed7_test_20261125_retrieved/scores/g1/test/scores.npy",
+      "bytes": 5560368,
+      "sha256": "c33bcad50702bf77914d9b5a5a60288b96de3833b8b834eb6400746589a77d4e",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_p3a_extra50_20261202_retrieved/dev_extra50_scores_4000x50.npy",
+      "bytes": 800128,
+      "sha256": "e399d3ed803df7d69fae2846427fa82ecff51cc6606f5c7baa44e17a8659d58e",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_p3a_extra50_20261202_retrieved/test_extra50_scores_19858x50.npy",
+      "bytes": 3971728,
+      "sha256": "a00da266e8710881e32cc84a7b3eaeab5cece29659112a0d32bad6057e8ce3a3",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_p3a_roberta_test_20261202_retrieved/test_scores_19858x150.npy",
+      "bytes": 11914928,
+      "sha256": "0bc1e54b60a3b75546e220a19d24f94885edd2fb8809ced257e93c1d293af0c9",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_p4_dev_gates_20261204_retrieved/p1_dev_extra50_scores_4000x50.npy",
+      "bytes": 800128,
+      "sha256": "48fd2e70a588f516948040713b8d148a75140d76c9ce5266ed79f0d78bde4992",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/kaggle_p4_dev_gates_20261204_retrieved/p2_dev_w2_top30_scores_4000x30.npy",
+      "bytes": 480128,
+      "sha256": "dddcee9bd2698efd8434bcdfbd4c9d02f2e5b268e82c3eccfb54c970a50c987d",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/p3b_test_k100_20261204/test_scores_cols_0_100.npy",
+      "bytes": 7943328,
+      "sha256": "b15ed2cbcd65bb783fa8ae8b9e89c9c9584a93c428cc206c5bb261222f2e89b7",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/p3b_test_topk_order_20261202/col_order_19858x150.npy",
+      "bytes": 11914928,
+      "sha256": "8bbbeeb2e26267add4cd038711a1b3bd99098b43f8834f3f5afa4adea41d5990",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/p3b_x50_test_kaggle_20261218_LSryd0/test_extra50_scores_19858x50.npy",
+      "bytes": 3971728,
+      "sha256": "ea7f8215c846299b50164b0cc76ed28de21a0b49d2527505cb76119ff3aa6fb0",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/p3c_extra_diag_20261202/catalog_mean.npy",
+      "bytes": 153600128,
+      "sha256": "aec531ed31c8f32b5e6004c2b0e57470ec73adb89068f0c78ce30e6514287c02",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/p3c_extra_diag_20261202/dev_extra50_rows.npy",
+      "bytes": 800128,
+      "sha256": "4a20d31d4a5fc8937ad74afa09af1d89a29a8265f48b0e13f1a405e013547093",
+      "needed_with_SKIP_RANKER_C": true
+    },
+    {
+      "path": "runs/p3c_extra_diag_20261202/dev_mean.npy",
+      "bytes": 12288128,
+      "sha256": "056afcc381d609e617c9aad601e817db136288898d4ab761bbb06561b5b5dd9d",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/p3c_extra_diag_20261202/test_extra50_rows.npy",
+      "bytes": 3971728,
+      "sha256": "beff09f93ef7a6fe8ac9c8650ad11afd1ddd80ed0a6d179a6a903611afa0e52c",
+      "needed_with_SKIP_RANKER_C": true
+    },
+    {
+      "path": "runs/p3c_extra_diag_20261202/test_mean.npy",
+      "bytes": 61003904,
+      "sha256": "31143c9df915d7e3d2ebafdd93ff15c8545b2451d5bd5aa918ad0c74b09d6aaf",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/p4_w2_test_merged_20261204/p2_test_w2_top30_scores_19858x30.npy",
+      "bytes": 2383088,
+      "sha256": "22f82dc45e8f3f7753a505b4777cb510b03b82e54afdc8d2546ddfd0105cf446",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/simcse_nli_kaggle_20261218_utXmOS/rows/dev_c200.npy",
+      "bytes": 3200128,
+      "sha256": "929f31929bf9eb722e9bfcade7741c750b91a7d759fb4fcb8acbf457061f0ef7",
+      "needed_with_SKIP_RANKER_C": true
+    },
+    {
+      "path": "runs/simcse_nli_kaggle_20261218_utXmOS/rows/test_c200.npy",
+      "bytes": 15886528,
+      "sha256": "6aee652f5ea7d65c54ceda8f7e71ce867f653ec8b5d7321deaf3a5b6e178c19b",
+      "needed_with_SKIP_RANKER_C": true
+    },
+    {
+      "path": "runs/stage5_dense_fusion_20261105/inputs.json",
+      "bytes": 12348,
+      "sha256": "a2041807303a354fb8431559fecc49eb272ca74ecdb2307988320d36f2ebd674",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/stage5_dense_fusion_20261105/summary.json",
+      "bytes": 2035,
+      "sha256": "7df8786cc1797dd28a55e76f54f3a2b47909c18cf890cf3dbc2af970199fbd6d",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/stage5_rerank_v2s_20261105/candidate_scores.npz",
+      "bytes": 59129082,
+      "sha256": "92ed62a1759a6b57b1c23d88f4d6c05ce73d1c17dd9b8d3eac241686ed301ef2",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/stage6_kaggle_ce_union_20261107/dev_ranks.npz",
+      "bytes": 338024,
+      "sha256": "0c24458d6b66e1774ccb2a9e18c257e6ac85ea99f29118e2390ed35bd9e80583",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/stage6_kaggle_ce_union_20261107/summary.json",
+      "bytes": 1948,
+      "sha256": "d59d3fdbf81014f835d10df653caa2b062ed16d9e9caef9a0c594e49dd2070a0",
+      "needed_with_SKIP_RANKER_C": false
+    },
+    {
+      "path": "runs/u50_eval_validation_20261110/baseline/u50_dev.npz",
+      "bytes": 26594418,
+      "sha256": "86f718c575f66547abf61e367406d2d006294d88a83d0ca497e2be451f7ab6f7",
+      "needed_with_SKIP_RANKER_C": true
+    }
+  ]
+}

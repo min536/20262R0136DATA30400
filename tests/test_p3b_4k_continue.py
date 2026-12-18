@@ -1,9 +1,13 @@
 """CPU unit tests for P3-B 4k (1 epoch = 250 updates, save_final_optimizer=false, 64x100 probe, overlay zip)."""
 
+import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
 import zipfile
+
+if importlib.util.find_spec("torch") is None or importlib.util.find_spec("transformers") is None:
+    raise unittest.SkipTest("torch/transformers are installed only in the neural environment")
 
 import numpy as np
 import torch
