@@ -14,4 +14,4 @@ All external LLM API calls of this project: 274 calls to `gpt-4o-mini-2024-07-18
 | `products` | 241 | second prompt |
 | `recovery` | 9 | second prompt |
 
-Each request has one system message (the prompt) and one user message with a numbered list of catalog lines (title, brand, features). The requests are built from `catalog.json` only by `operations/api_enrichment.py`. Both prompts are printed in the appendix of the report (`report/latex/prompt_v1.txt`, `prompt_v2.txt`). The API output is not used in the submitted prediction path; see `docs/plan/06_llm_api.md`.
+Each request has one system message (the prompt) and one user message with a numbered list of catalog lines (title, brand, features). The requests are built from `catalog.json` only by `operations/api_enrichment.py`. The two system prompts are in `prompt_v1.txt` (12 calls) and `prompt_v2.txt` (262 calls). The API output is not used in the submitted prediction path; see `docs/plan/06_llm_api.md`.
