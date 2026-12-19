@@ -112,3 +112,4 @@ cd "$FULLDEV_WORK" && mkdir task && python3 -m zipfile -e FULLDEV_AWS.zip task &
 - 뒤 단계(`operations/ceiling/reproduce_final.py`, `operations/slot_evidence/reproduce_logit_all.py`)를 새 랭커 점수로 돌려 후보 CSV를 만들었다: `runs/fulldev_apply_20261219_Fd7Ap2/logit_all/final/2024320196_final.csv`, SHA-256 `86495e85200309bc16a9d5ed26d4210c8dea3b91c0569cae89913280af600a8a`. DEV 3,333건, 시뮬레이션 3,639건은 기존과 같다(DEV 입력이 바뀌지 않으므로 당연하다).
 - 현재 제출본(`d9fac9e7…`, Public 0.89132)과 비교: 19,858개 질의 중 상위 10개 집합이 같은 질의 6,571개, 1위가 같은 질의 18,225개, 평균 겹침 9.11개.
 - 이 변경의 효과는 로컬에서 잴 수 없다(DEV가 이 모델의 학습 자료다). 제출하지 않았다. 제출 여부는 사용자가 정한다.
+- 제출(사용자 지시, 2026-12-19 22:20 KST): ref 60114892, Public **0.89082**. 현재 최고 제출(0.89132, ref 60071348)보다 낮다. 최종 제출, 보고서, 재현 스크립트는 바꾸지 않는다.
