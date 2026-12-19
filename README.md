@@ -21,7 +21,7 @@ The script refits the 23-feature ranker from archived model scores (about 3 minu
 3. CSLS hub penalty and a soft competition penalty computed from the score matrix of the query set, without labels.
 4. Document-slot reorder: candidates that have training reviews are reordered among the positions they already hold, using their own reviews. Candidates without training reviews keep their positions. In the 0.87994 file this step uses three fixed weights (text, date, rating). In the best submission ([operations/slot_evidence/](operations/slot_evidence/reproduce_logit_all.py)) it is a conditional logit over 16 kinds of evidence (text, review dates, rating, verified purchase, helpful votes), fitted on a simulation built from the labeled DEV queries.
 
-**Archived inputs (not in Git).** The script reads the release files in `../project_release` and archived artifacts that are computed from course reviews and must stay private; the private download link is to be added here before the deadline. The default command reads 81 archived files (1,085 MiB). With `SKIP_RANKER_C=1` it reads 12 of them (329 MiB). Every path, size and SHA-256 is listed in [operations/ceiling/archive_manifest.json](operations/ceiling/archive_manifest.json). Unpack the archive at the repository root so that the files land at the listed paths.
+**Archived inputs (not in Git).** The script reads the release files in `../project_release` and archived artifacts that are computed from course reviews and must stay out of Git. Download them from the release [archive-20261218](https://github.com/min536/20262R0136DATA30400/releases/tag/archive-20261218) (`final_archive_bundle_20261218.tar`, 1,138,112,000 bytes, SHA-256 `d6ec2df2788cc0878ddbf257f9ffd5b598ed38d14dbe682c402cbaaf94c0d6cd`) and unpack at the repository root: `tar -xf final_archive_bundle_20261218.tar`. The default command reads 81 archived files (1,085 MiB). With `SKIP_RANKER_C=1` it reads 12 of them (329 MiB). Every path, size and SHA-256 is listed in [operations/ceiling/archive_manifest.json](operations/ceiling/archive_manifest.json). Unpack the archive at the repository root so that the files land at the listed paths.
 
 On 2026-12-18 the list was traced from a clean clone of the committed code. A second clean clone, given only those 81 files and a new virtual environment built from `requirements-rerank.txt` (Python 3.11.15), reproduced the submitted file byte for byte in about six minutes. The table below shows the main files.
 
@@ -87,7 +87,7 @@ mkdir runs/NEW_FINAL
 
 Each script checks its input digests, DEV hit counts and the CSV format against recorded values and stops on any difference. Neither submits. On December 11 the second command reproduced the December 8 file byte for byte (SHA-256 `287ba879…`).
 
-These commands read archived model scores and candidate files under `runs/` and `prepared/`, which are excluded from Git; the list is in section 3.1 of the pipeline document. Rebuilding those scores requires the fine-tuned weights and GPU runs (section 3.3). A single script that runs every stage, and a way for course staff to obtain the private artifacts, remain to be arranged.
+These commands read archived model scores and candidate files under `runs/` and `prepared/`, which are excluded from Git; the list is in section 3.1 of the pipeline document. Rebuilding those scores requires the fine-tuned weights and GPU runs (section 3.3). `scripts/reproduce_final.sh` runs the stages of the best submission, and the archived inputs it reads are in the release linked above.
 
 ## Installation
 
