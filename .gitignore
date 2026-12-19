@@ -17,3 +17,12 @@ dist/
 .env.*
 # stage outputs written next to the ceiling search scripts when they are rerun in place
 operations/ceiling/*/
+
+# Local instructions, working notes and earlier report drafts
+/AGENTS.md
+/CLAUDE.md
+/docs/
+/report/README.md
+/report/draft.md
+/report/figures/
+/final_archive_bundle_20261218.tar
