@@ -330,5 +330,31 @@ done
 ### 10.3 하지 않은 것, 남은 결정
 
 - 제출하지 않았다. 제출 여부와 대상은 사용자가 정한다.
-- `logit_all`이 최고 점수가 되면 `operations/ceiling/`과 `scripts/reproduce_final.sh`, README, 보관 파일 목록에 이 단계를 옮겨야 한다(아직 안 했다).
+- `logit_all`이 최고 점수가 되면 `operations/ceiling/`과 `scripts/reproduce_final.sh`, README, 보관 파일 목록에 이 단계를 옮겨야 한다(12-19에 했다, 10.5절).
 - 제안 3(긴 입력 교차 인코더)은 사용자가 원하면 사용률 보고와 승인 절차부터 다시 밟는다.
+
+### 10.4 사용자 결정(18:15~18:20)과 GPU 실행 두 건
+
+- 새 후보 `logit_all`은 제출하지 않고 후보로 둔다. 사용자가 자리 고정이 규정에 맞는지 더 생각한 뒤 제출 여부를 알려 주기로 했다.
+- 검증용으로 남겨 둔 정답(DEV 4,000개)도 GPU 학습에 쓰기로 했다. AWS에 올릴 묶음은 Claude가 만들어 사용자에게 주고 사용자가 Antigravity에 넘긴다. Kaggle 실행은 Claude가 직접 한다.
+- 사용률 보고(Kaggle 8.81/30시간 18:16, AWS 10.2% 16:22 기록) 뒤 사용자가 "A + B 모두"를 골랐다. 제안 3의 원안(긴 입력 모델을 새로 학습)은 학습과 채점이 15시간을 넘어 하지 않는다.
+- 18:23에 커밋 두 개를 만들어 푸시했다(`2f6453f`, `5f169af`). 최고 점수 재현 코드가 든 커밋까지 `origin/main`에 올라갔다.
+
+**A. DEV 포함 이어 학습 + test 재채점(AWS, 준비 완료, 실행 전).** DeBERTa(P3-B)를 DEV 4,000개로 250업데이트 이어 학습하고, 제출본 최종 순위 상위 20개(397,160쌍)를 다시 채점한다. 12-06에 만든 설정과 입력을 그대로 쓰고 test 후보 열만 바꿨다. ZIP `runs/fulldev_ce_aws_20261218_Hn3Qw8/FULLDEV_AWS.zip`(928 MiB, `bea15d6f…`), 절차는 [19](19_antigravity_aws_fulldev_20261218.md). 예상 5.6~6.2시간, 약 8,000~8,500원, 감시기 상한 7.5시간. DEV로 검증할 수 없고, 12-06의 절반 DEV 관문은 −4 [−14, +6]이었다. 회수 뒤 Claude가 test 특징을 바꿔 후보 CSV를 만든다.
+
+**B. 상품 글 두 번째 창 채점(Kaggle, 끝남, 닫음).** 기존 RoBERTa-large 교차 인코더로 상품 글의 254토큰 이후를 읽은 점수를 DEV 115,834쌍에 대해 구했다. 제출본 설정에 더하면 3,322건, −11 [−22, 0]이라 관문(+10건, 하한 ≥ 0)을 통과하지 못했다. test는 돌리지 않았다. 세션 0.33시간, 쿼터 9.14/30시간(19:00). `runs/catalog_tail_kaggle_20261218_Pt6Lx2/RESULTS.md`.
+
+### 10.5 12-19 새벽: `logit_all` 제출과 재현 코드
+
+- 사용자가 제출을 지시했다("logit_all 제출해봐"). 12-19 01:51 KST에 `logit_all`(`d9fac9e7…`)을 제출했고 Public **0.89132**다(ref 60071348). 이전 최고 0.87994보다 0.01138 높다. 제출 뒤 남은 횟수는 94회였다. 점수 조회는 이 제출 한 줄만 걸러서 읽었다.
+- 이 단계를 `operations/slot_evidence/`(`evidence.py`, `models.py`, `reproduce_logit_all.py`, `recorded_logit_all.json`)로 옮겼다. `operations/ceiling/reproduce_final.py`는 자리 고정 전 점수를 `pre_slot_scores.npz`로 남기도록 두 줄을 더했고, `scripts/reproduce_final.sh`에 3단계를 붙였다.
+- 검증: `SKIP_RANKER_C=1 bash scripts/reproduce_final.sh runs/reproduce_logit_all_20261219_Vb3Kq9`. 2단계 `1aef91f4…`, 3단계 `d9fac9e7…` 모두 제출 파일과 일치. DEV 3,240 / 3,333, 모의 3,560 / 3,639, 기록된 계수와 차이 0.
+- 안 한 것: 새 clone에서의 검증, 1단계(랭커 C 재학습)부터의 전체 실행, 커밋·푸시. `gbm_all_x`, `logit_tds`는 제출하지 않았다.
+- AWS 실행 A는 `champion_slots` 순위의 상위 20개를 다시 채점하는 것이라, 결과를 쓰려면 그 위에 이 3단계를 다시 돌려야 한다.
+
+### 10.6 12-19 02:40~03:05: 자리 고정에 신경망 리뷰 유사도 추가 (미통과, 닫음)
+
+- 사용자가 02:3x에 로컬 검증을 지시했고, 자는 동안 의미 있다고 판단되는 Kaggle 제출은 진행하라고 했다. Claude는 실행 전에 적은 DEV 모의 관문을 통과한 후보만 제출하는 것으로 해석했다.
+- RetroMAE bi-encoder(DEV 제외 학습)로 학습 리뷰 100,000개를 하나씩 인코딩해 유사도 근거 3종을 더했다. 모의 A에서 3,637건으로 `logit_all` 3,639건보다 −2 [−11, +7]이다. 관문(+10건, 하한 ≥ 0)을 통과하지 못해 test 인코딩과 제출을 하지 않았다. `runs/slot_neural_20261219_Xq7Lm2/RESULTS.md`.
+- 리뷰 기록의 항목(글, 시각, 별점, 구매 인증, 도움 표)은 이미 모두 쓰고 있어 이 단계에 더 넣을 새 입력이 없다. 현재 제출본은 `logit_all`(0.89132) 그대로다.
+

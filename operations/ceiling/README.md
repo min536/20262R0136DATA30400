@@ -1,6 +1,8 @@
 # Final-stage code: neighbor-review evidence, post-processing and document-slot reorder
 
-This folder holds the code behind the best Kaggle submission (public Recall@10 0.87994, file SHA-256 `1aef91f4…`).
+This folder holds the code behind the 2026-12-18 Kaggle submission (public Recall@10 0.87994, file SHA-256 `1aef91f4…`).
+The best submission (0.89132, `d9fac9e7…`) keeps steps 1 to 4 below and replaces step 5 with the fitted version in
+`operations/slot_evidence/`, which reads `pre_slot_scores.npz` written here. `scripts/reproduce_final.sh` runs both.
 
 ## Rebuild the submission
 

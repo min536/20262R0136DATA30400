@@ -161,6 +161,8 @@ def main(out: Path, sources: dict, use_recorded: bool = False) -> None:
     final_sha = emit(out / "final", qids_test, catalog_ids, np.take_along_axis(c_test, order[:, :10], axis=1))
     say("FINAL_CSV", {"path": str(out / "final" / io.NAME), "sha256": final_sha,
                       "matches_recorded": final_sha == EXPECTED["final_sha256"]})
+    # Scores before the slot step, read by operations/slot_evidence/reproduce_logit_all.py.
+    np.savez_compressed(out / "pre_slot_scores.npz", dev=dev_values, test=values)
     io.save(out / "reproduce_summary.json", {
         "dev_hits": dev_hits, "dev_baseline_hits": EXPECTED["dev_baseline_hits"],
         "parent_sha256": parent_sha, "final_sha256": final_sha, "expected": EXPECTED,

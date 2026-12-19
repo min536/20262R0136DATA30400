@@ -6,20 +6,20 @@ The original release files are read-only inputs. The evaluated retrieval and ran
 
 ## Best submission and how to rebuild it
 
-The best Kaggle submission scores **0.87994** public Recall@10 (submitted 2026-12-18, file SHA-256 `1aef91f463d24dbb775050b0e78927073bc07c5364f2a8a86132dab2908e5040`). It is rebuilt on CPU with:
+The best Kaggle submission scores **0.89132** public Recall@10 (submitted 2026-12-19, file SHA-256 `d9fac9e7538bd6796593da1492cf40c7f44e255848cdaeeb75b2f11c76baf877`). The previous best, 0.87994 (2026-12-18, SHA-256 `1aef91f463d24dbb775050b0e78927073bc07c5364f2a8a86132dab2908e5040`), is the same pipeline with a simpler last step and is written along the way. Both are rebuilt on CPU with:
 
 ```bash
 bash scripts/reproduce_final.sh runs/NEW_OUTPUT_DIR
 ```
 
-The script refits the 23-feature ranker from archived model scores (about 3 minutes), then mixes it with the ELECTRA ranker, adds neighbor-review evidence, post-processes and writes `runs/NEW_OUTPUT_DIR/final_run/final/2024320196_final.csv` (about 7 minutes). It checks the DEV hit counts and stops if the CSV differs from the recorded SHA-256. It never submits. On 2026-12-18 both stages were rerun into a new folder and reproduced the submitted file byte for byte. The environment is `requirements-rerank.txt` (NumPy 2.2.6, SciPy 1.15.3, scikit-learn 1.9.1, LightGBM 4.6.0).
+The script refits the 23-feature ranker from archived model scores (about 3 minutes), then mixes it with the ELECTRA ranker, adds neighbor-review evidence, post-processes and writes the 0.87994 file to `runs/NEW_OUTPUT_DIR/final_run/final/` (about 7 minutes). A third stage refits the last step and writes the best submission to `runs/NEW_OUTPUT_DIR/logit_all/final/2024320196_final.csv` (about 12 minutes). Each stage checks the DEV hit counts and stops if its CSV differs from the recorded SHA-256. Nothing submits. On 2026-12-18 the first two stages were rerun into a new folder and reproduced the 0.87994 file byte for byte. On 2026-12-19 stages 2 and 3 were rerun from the code in this repository (`SKIP_RANKER_C=1`) and reproduced both files byte for byte; the third stage reads only the release files and the second stage's output, so it needs no additional archived file. The environment is `requirements-rerank.txt` (NumPy 2.2.6, SciPy 1.15.3, scikit-learn 1.9.1, LightGBM 4.6.0).
 
 **Pipeline.** Candidates and rankers are the ones described under "Later stack" below. The final stage is in [operations/ceiling/](operations/ceiling/README.md):
 
 1. Equal-weight mix of ranker C (23 features; the DeBERTa-v3-large first-window score also covers the 50 added candidates) and ranker E (26 features; adds an ELECTRA-large cross-encoder).
 2. Neighbor-review evidence: reviews of the 3, 8 and 24 most similar other training products are compared with the query reviews (text, review dates, rating), combined by a conditional logit fitted on the labeled DEV queries.
 3. CSLS hub penalty and a soft competition penalty computed from the score matrix of the query set, without labels.
-4. Document-slot reorder: candidates that have training reviews are reordered among the positions they already hold, using their own reviews.
+4. Document-slot reorder: candidates that have training reviews are reordered among the positions they already hold, using their own reviews. Candidates without training reviews keep their positions. In the 0.87994 file this step uses three fixed weights (text, date, rating). In the best submission ([operations/slot_evidence/](operations/slot_evidence/reproduce_logit_all.py)) it is a conditional logit over 16 kinds of evidence (text, review dates, rating, verified purchase, helpful votes), fitted on a simulation built from the labeled DEV queries.
 
 **Archived inputs (not in Git).** The script reads the release files in `../project_release` and archived artifacts that are computed from course reviews and must stay private; the private download link is to be added here before the deadline. The default command reads 81 archived files (1,085 MiB). With `SKIP_RANKER_C=1` it reads 12 of them (329 MiB). Every path, size and SHA-256 is listed in [operations/ceiling/archive_manifest.json](operations/ceiling/archive_manifest.json). Unpack the archive at the repository root so that the files land at the listed paths.
 
@@ -70,9 +70,10 @@ The full experiment table, including every attempt that was not adopted, is in s
 | U50 | 2,824 | 0.72273 |
 | `base23` + CSLS | 3,216 | 0.82374 |
 | `base23` with DeBERTa-v3-large scores extended to the 50 added candidates + CSLS | 3,240 | 0.82727 |
-| **Final stage on the mix of rankers C and E (best submission)** | 3,333 | **0.87994** |
+| Final stage on the mix of rankers C and E | 3,333 | 0.87994 |
+| **Same, with the fitted document-slot step (best submission)** | 3,333 | **0.89132** |
 
-The 3,240 figure uses the fixed CSLS settings on a DEV-only bank; the matching figure for `base23` is 3,217.
+The 3,240 figure uses the fixed CSLS settings on a DEV-only bank; the matching figure for `base23` is 3,217. The document-slot step cannot change the DEV count, because DEV products are disjoint from training products. It was chosen on a simulation in which three reviews of a DEV bundle form the query and the other two stand in as the gold product's training reviews: 3,560 hits with the fixed weights, 3,639 with the fitted step (cross-fitted over five folds).
 
 On December 18, eight further changes were tested against a pre-registered gate (paired bootstrap 95% lower bound above zero both before and after CSLS). One passed: extending the DeBERTa-v3-large first-window scores to the 50 added candidates. The others did not pass: an ELECTRA-large feature triple, DeBERTa scores for base candidates 101 to 150, a RetroMAE bi-encoder (as a candidate source and as ranker features), frozen Sup-SimCSE and NLI DeBERTa features, a neighbor-review column, and a slot-preserving insertion rule. The known-review variants that use a simulated share of known answers have not been submitted. The same afternoon the gate was lifted for one search that ranked settings by the upper end of the interval; its result is the best submission above.
 
