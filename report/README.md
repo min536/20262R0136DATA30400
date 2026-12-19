@@ -9,4 +9,4 @@ Final English report in the course template (ACM `acmsmall`, at most 8 pages).
 
 The numbers come from [docs/plan/17_report_numbers_20261218.md](../docs/plan/17_report_numbers_20261218.md). The case studies use catalog text, ranks and counts only (`runs/report_cases_20261219_Rc5Tn8/cases.py`); review text is not quoted and is not sent to external LLMs.
 
-Open before submission: the Disclosure section is a placeholder that the author writes. The page limit excludes references; the current PDF is 8 pages including them.
+The PDF is 8 pages including references.

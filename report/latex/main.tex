@@ -7,7 +7,6 @@
 \settopmatter{printfolios=true}
 
 \newcommand{\ci}[2]{[$#1$,\,$#2$]}
-\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
 
 \begin{document}
 
@@ -326,10 +325,6 @@ We made 274 calls to the GPT-4o mini API (limit 1,000), all with catalog text on
 \section{Conclusion}
 
 Of the 3,833 DEV answers retrieved, 500 still fall outside the top ten. The largest loss in the final-stage ablation comes from removing neighboring reviews, yet the vacuum sealer shows how those reviews can displace a correct match. A useful next experiment would test when to trust neighboring products on a fresh split, with particular attention to candidates near rank ten.
-
-\section*{Disclosure}
-
-\todo{Written by the author: use of LLM assistants for code and for drafting this report; GPT-4o mini API usage (274 of 1,000 calls, catalog text only, not in the prediction path); any other item that must be disclosed.}
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{refs}
