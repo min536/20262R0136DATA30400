@@ -1,12 +1,12 @@
 # Report
 
-Final English report (course template, max 8 pages). Outline: [docs/plan/06_report_outline.md](../docs/plan/06_report_outline.md).
+Final English report in the course template (ACM `acmsmall`, at most 8 pages).
 
 | Path | Purpose |
 |---|---|
-| `figures/u50_framework.svg` | Vector diagram of the selected U50 pipeline |
-| `draft.md` | English working draft with method, training, comparison table, and verified case ranks |
+| `latex/main.tex`, `latex/refs.bib` | Report source for the best submission (public 0.89132). Compiles to 8 pages with `tectonic main.tex` or on Overleaf (pdfLaTeX, upload both files) |
+| `draft.md`, `figures/u50_framework.svg` | November draft and figure for the earlier U50 system (0.72273). Kept for reference; not part of the final report |
 
-Inspect and write review-specific success/failure cases locally. Review text, short quotes, summaries, translations and rewrites must not be sent to external LLMs. Report assistance may use aggregate metrics and general method descriptions. Any local case materials containing reviews remain outside the public Git source; handle the final course report under the assignment's submission policy.
+The numbers come from [docs/plan/17_report_numbers_20261218.md](../docs/plan/17_report_numbers_20261218.md). The case studies use catalog text, ranks and counts only (`runs/report_cases_20261219_Rc5Tn8/cases.py`); review text is not quoted and is not sent to external LLMs.
 
-U50 is the current candidate. The BM25, frozen dense, and fine-tuned LTR Kaggle scores are pending. Complete the case observations with the local worksheet and apply the official template before rendering and counting pages. [U50 audit and evidence](../docs/CLAUDE_REVIEW_20261107.md)
+Open before submission: the Disclosure section is a placeholder that the author writes. The page limit excludes references; the current PDF is 8 pages including them.
