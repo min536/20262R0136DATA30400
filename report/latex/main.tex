@@ -3,6 +3,8 @@
 \usepackage{booktabs}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{listings}
+\lstset{basicstyle=\scriptsize\ttfamily, breaklines=true, breakatwhitespace=true, columns=fullflexible, keepspaces=true, frame=single, xleftmargin=2pt, xrightmargin=2pt}
 \citestyle{acmnumeric}
 \settopmatter{printfolios=true}
 
@@ -331,5 +333,43 @@ Of the 3,833 DEV answers retrieved, 500 still fall outside the top ten. The larg
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{refs}
+
+\appendix
+\section{LLM API record}
+\label{app:api}
+
+All calls to an external LLM API went to \texttt{gpt-4o-mini-2024-07-18} (chat completions, temperature 0, seed 42, JSON-schema output). Table~\ref{tab:api} counts them and Figure~\ref{fig:api} shows the account's usage page. Each request holds one system message (one of the two prompts below) and one user message with a numbered list of catalog lines (title, brand, features). The complete request and response of every call are in \texttt{llm\_calls/calls.jsonl} in the repository.
+
+\begin{table}[H]
+\caption{External LLM API calls (limit 1,000).}
+\label{tab:api}\centering
+\footnotesize
+\begin{tabular}{llrl}
+\toprule
+Stage & Dates (UTC) & Calls & System prompt \\
+\midrule
+\texttt{pilot} & Dec.\ 6 & 12 & Prompt 1 \\
+\texttt{pilot\_v2} & Dec.\ 6 & 12 & Prompt 2 \\
+\texttt{products} & Dec.\ 6--7 & 241 & Prompt 2 \\
+\texttt{recovery} & Dec.\ 7 & 9 & Prompt 2 \\
+\midrule
+Total & & 274 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{figures/api_usage.png}
+\caption{Usage page of the API account from November 1 to December 19, 2026: 274 requests.}
+\Description{A screenshot of the API usage page showing 274 requests, 6,121,671 input tokens and 1,404,545 output tokens, all in early December.}
+\label{fig:api}
+\end{figure}
+
+\noindent\textbf{Prompt 1} (system message, 12 calls).
+\lstinputlisting{prompt_v1.txt}
+
+\noindent\textbf{Prompt 2} (system message, 262 calls).
+\lstinputlisting{prompt_v2.txt}
 
 \end{document}
