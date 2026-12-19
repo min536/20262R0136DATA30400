@@ -19,18 +19,18 @@
   \country{Republic of Korea}}
 
 \begin{abstract}
-Given five reviews, we retrieve ten products from a catalog of 50,000. BM25F and two bi-encoders produce 200 candidates. Two LambdaMART rankers combine retrieval features with scores from five cross-encoders. We then use reviews of similar products to distinguish listings with overlapping titles. Removing this evidence costs 77 hits on a product-disjoint development split, where the full pipeline finds 3,333 of 4,000 answers (83.33\% Recall@10). A final step compares the query with a candidate's own labeled reviews when available. The split precludes measuring that step directly, so we evaluate it separately by splitting review bundles. The best submission scores 0.89132 on the public leaderboard. Code is available at \url{https://github.com/min536/20262R0136DATA30400}.
+We match five reviews to one product in a catalog of 50,000. Lexical and dense search retrieve 200 candidates, which we rerank using cross-encoders and reviews of similar products. The system finds 3,333 of 4,000 development answers in the top ten (83.33\%). Removing neighboring reviews costs 77 hits. When a product has labeled reviews of its own, we also compare them directly with the query. The best submission scores 0.89132 public Recall@10. Code is available at \url{https://github.com/min536/20262R0136DATA30400}.
 \end{abstract}
 
 \maketitle
 
 \section{Task and evaluation protocol}
 
-Each of the 20,000 labeled and 19,858 test queries contains five reviews of one product. Each review includes text, a rating, a timestamp, a verified-purchase flag and a helpful-vote count. Catalog entries have a title, store, feature list and description. Recall@10 is the fraction of queries whose correct product appears among the ten returned IDs.
+Each of the 20,000 labeled and 19,858 test queries contains five reviews of one product, with text, ratings, dates, verified-purchase flags and helpful votes. Catalog entries include title, store, features and description. Recall@10 is the fraction of queries whose answer appears among the ten distinct product IDs returned.
 
-We split labeled queries by product into 16,000 training queries (\textsc{train16}) and 4,000 development queries (DEV), stratified by category with seed 42. No DEV product occurs in \textsc{train16}. Retrieval searches the full catalog. We train the encoders on \textsc{train16} and use cross-fitting for downstream models trained on DEV. We report paired changes in hits with 95\% bootstrap intervals from 10,000 query resamples (seed 42).
+We split labeled queries by product into 16,000 training queries (\textsc{train16}) and 4,000 development queries (DEV), stratified by category with seed 42. No DEV product occurs in \textsc{train16}. We train encoders on \textsc{train16} and cross-fit downstream models on DEV. Retrieval searches the full catalog.
 
-Repeated selection on DEV can inflate the reported gains. The intervals condition on the fitted predictions. They omit uncertainty from retraining, selecting settings and recomputing scores across queries. Public scores cover only a subset of test queries.
+We report paired changes in hits with 95\% bootstrap intervals (10,000 query resamples, seed 42). These intervals hold predictions fixed, so they omit uncertainty from retraining and model selection. Repeated use of DEV can inflate gains. Public scores cover only a subset of test queries.
 
 \section{Framework}
 
@@ -67,118 +67,129 @@ Repeated selection on DEV can inflate the reported gains. The intervals conditio
 \draw[arr] (rev.west) -| (slot.south);
 \draw[arr] (rev.east) -| (nb.south);
 \end{tikzpicture}
-\caption{The pipeline runs left to right across the top row and returns along the bottom. Blue stages retrieve candidates, orange stages score them against the catalog, and green stages use labeled reviews and scores across queries.}
+\caption{The top row retrieves and scores 200 candidates. The bottom row runs from right to left, incorporating reviews of neighboring products, scores across queries and the candidate's own labeled reviews.}
 \Description{A pipeline diagram from the five query reviews through BM25F, a first ranker, two bi-encoders, five cross-encoders, two LambdaMART rankers, neighbor-review evidence, a hub correction and a document-slot reorder to ten product IDs.}
 \label{fig:framework}
 \end{figure}
 
-Three observations motivate Figure~\ref{fig:framework}.
+Three decisions shape the pipeline in Figure~\ref{fig:framework}.
 
-\textbf{Lexical matching misses relevant products.} BM25 over concatenated fields finds only 18.20\% of DEV answers in the top ten. We combine field-aware retrieval with dense search, then let cross-encoders read reviews and metadata jointly.
+\textbf{Retrieval.} Scoring 50,000 pairs per query with a cross-encoder is costly. BM25 alone finds only 18.20\% of DEV answers in the top ten. We combine field weights and dense search to form a smaller pool for joint scoring.
 
-\textbf{Similar listings can match the same words.} Section~\ref{sec:cases} shows examples in which several products match more title words than the correct one. We test whether review dates and ratings help distinguish them.
+\textbf{Similar listings.} Competing titles can match the same words. We test whether the dates and ratings of reviews for related products help distinguish these listings.
 
-\textbf{Some products score highly for many queries.} To reduce the influence of broadly matching products, we compare each candidate's score with its scores for other queries in the batch.
+\textbf{Broad matches.} A product may score highly for many queries. We compare its score across queries to check how specific the match is.
 
 \section{Retrieval and ranking models}
 
 \subsection{Preprocessing and lexical retrieval}
 
-For lexical retrieval we unescape HTML, strip tags and video markers, apply NFKC normalization and case folding, and split into alphanumeric tokens without stemming or stopword removal. We concatenate the five reviews. BM25~\cite{robertson2009bm25} concatenates the four product fields ($k_1{=}1.2$, $b{=}0.75$). BM25F normalizes fields separately and weights title, store, features and description by 5, 3, 0.5 and 0.25, respectively. A grid search on \textsc{train16} selected binary query term frequency, $k_1{=}9$ and $b{=}1$ along with these weights. DEV hits rise from 728 to 2,056.
+We concatenate all five reviews, unescape HTML, strip tags and video markers, normalize with NFKC, fold case and split on non-alphanumeric characters. BM25~\cite{robertson2009bm25} concatenates the four product fields ($k_1{=}1.2$, $b{=}0.75$). BM25F normalizes fields separately. A grid search on \textsc{train16} selected weights of 5, 3, 0.5 and 0.25 for title, store, features and description, binary query term frequencies, $k_1{=}9$ and $b{=}1$.
 
-A first LambdaMART ranker~\cite{burges2010lambdamart,ke2017lightgbm} reorders the BM25F top 200 with 20 lexical features plus category-classifier agreement, TF-IDF cosine, LSA cosine and a ridge map from review to product LSA space. We compute supervised features out of fold and hold out 2,000 \textsc{train16} queries for early stopping.
+LambdaMART~\cite{burges2010lambdamart,ke2017lightgbm} reorders the BM25F top 200 using 20 lexical features, category agreement, TF-IDF and latent semantic analysis (LSA) cosines, and ridge regression from review to product LSA space. We compute supervised features out of fold and reserve 2,000 \textsc{train16} queries for early stopping.
 
 \subsection{Bi-encoders and the candidate pool}
 
-Two bi-encoders are fine-tuned with the contrastive loss~\cite{karpukhin2020dpr}
+A bi-encoder embeds reviews and products separately, so we can reuse the catalog vectors. For query $q$ and its correct product $p^+$, we minimize a contrastive loss~\cite{karpukhin2020dpr}
 \[\mathcal{L}=-\log\frac{\exp(\cos(q,p^+)/\tau)}{\sum_{p\in B}\exp(\cos(q,p)/\tau)},\]
-where $B$ contains the positive products in a batch and one BM25F hard negative per query. We update the last two layers of BERT-base~\cite{devlin2019bert} and all twelve layers of RoBERTa-base~\cite{liu2019roberta}. For RoBERTa we use three epochs, batches of 128, $\tau=0.05$, a learning rate of $3{\times}10^{-5}$, layer decay of 0.9 and weight decay of 0.01.
+where $B$ contains the batch positives and one BM25F hard negative per query. We update the last two layers of BERT-base~\cite{devlin2019bert} and all twelve layers of RoBERTa-base~\cite{liu2019roberta}. RoBERTa uses three epochs, batches of 128, $\tau=0.05$, a learning rate of $3{\times}10^{-5}$ and layer decay of 0.9.
 
-\textbf{Representing five reviews.} Round-robin allocation of cross-encoder tokens keeps a prefix of each review, with separators, so a long review cannot exhaust the budget. We concatenate labeled product fields in order of title, store, features and description. Truncation affects later fields first.
 
-Within the BM25F top 200, we standardize first-ranker scores and BERT cosines per query and add them with weights 1 and 0.5. We keep the top 100, then append 50 unseen products each from the full BERT and RoBERTa rankings in that order. The pool contains 3,833 DEV answers, setting a 95.83\% ceiling on Recall@10.
+
+For each query, we standardize the ranker scores and BERT cosines over the BM25F top 200 and add them with weights 1 and 0.5. We keep the top 100 and append 50 unseen products each from the full BERT and RoBERTa rankings, in that order. The pool contains 3,833 DEV answers, setting a 95.83\% ceiling on Recall@10.
 
 \subsection{Cross-encoders}
 \label{sec:ce}
+\textbf{Representing five reviews.} We allocate tokens in turn to each review, keeping prefixes separated by special tokens. This prevents one long review from exhausting the budget. We concatenate product fields in order of title, store, features and description. Truncation affects later fields first.
 
-A cross-encoder~\cite{nogueira2019passage} scores a query and product jointly (up to 256 tokens per side). We fine-tune BERT-base and BERT-large~\cite{devlin2019bert}, RoBERTa-large~\cite{liu2019roberta}, ELECTRA-large~\cite{clark2020electra} and DeBERTa-v3-large~\cite{he2023debertav3} from general pretrained checkpoints on \textsc{train16}. The listwise loss is
+A cross-encoder~\cite{nogueira2019passage} jointly scores a query and a product (up to 256 tokens per side). We fine-tune BERT-base and BERT-large~\cite{devlin2019bert}, RoBERTa-large~\cite{liu2019roberta}, ELECTRA-large~\cite{clark2020electra} and DeBERTa-v3-large~\cite{he2023debertav3}. Given a score $f(q,p)$, we minimize the listwise loss
 \[
  \mathcal{L}_{q}=-f(q,p^+)+\log\sum_{p\in\{p^+\}\cup N_q}\exp f(q,p).
 \]
-We sample $N_q$ from the BM25F top 100 excluding the answer, using seven negatives per query. We train for two epochs with dropout 0.1, weight decay 0.01, 10\% warm-up and a learning rate of $2{\times}10^{-5}$ for BERT and $1.5{\times}10^{-5}$ for the others.
+Each set $N_q$ contains seven negatives sampled from the BM25F top 100 after removing the answer. These products already match the query lexically, so the model must learn finer distinctions. We train for two epochs with dropout 0.1, weight decay 0.01, 10\% warm-up and a learning rate of $2{\times}10^{-5}$ for BERT and $1.5{\times}10^{-5}$ for the others.
 
-DeBERTa scores the top 100 candidates. For the top 30 it also scores a second window of up to 256 query tokens from the remaining review text. Very long reviews can still be truncated. Coverage differs by model: both BERT cross-encoders score the first 150 candidates, RoBERTa all 200 and ELECTRA the top 50.
+Both BERT models score the first 150 candidates, RoBERTa scores all 200 and ELECTRA scores the top 50. DeBERTa initially scores the top 100. For the top 30 it also reads up to 256 more query tokens from the remaining review text. One ranker extends the first window to 50 more candidates.
 
 \subsection{Stacked rankers with cross-fitting}
 
-We fit two LambdaMART rankers on DEV, labeled C and E after their entries in our experiment log, because the encoders trained on \textsc{train16}. Five outer folds produce out-of-fold scores. Within each training split, five inner splits provide early stopping. We average the 25 models per ranker at test time.
+The encoders have seen the labels in \textsc{train16}, so we use DEV to train two LambdaMART rankers, C and E. Each of five outer folds receives predictions from models trained on the other four. We use five inner splits for early stopping and average all 25 models per ranker for test.
 
-The shared 23-feature design includes the BERT-base cross-encoder score, rank and gap to the best score, the first ranker's score and rank, BERT cosine and rank, and the fused rank. Five more score/rank/gap triples cover the BERT-large and RoBERTa-large cross-encoders, both DeBERTa windows and the RoBERTa bi-encoder. Unscored entries are missing.
+The first eight features describe the initial ranking. We use the BERT-base cross-encoder score, rank and gap to the best score, the first ranker's score and rank, the BERT bi-encoder cosine and rank, and the fused rank. Each of five additional signals contributes a score, rank and gap. These signals come from BERT-large, RoBERTa-large, the two DeBERTa windows and the RoBERTa bi-encoder. We leave unscored entries missing.
 
-The two rankers differ in coverage. Ranker~C extends the first DeBERTa window from the top 100 to include the 50 additional RoBERTa candidates. Ranker~E keeps the original top-100 coverage and adds an ELECTRA triple for 50 candidates (26 features). We scale each ranker's scores to unit standard deviation, average them equally and rescale the mixture to unit standard deviation.
+Ranker~C uses these 23 features and extends first-window DeBERTa scoring to the 50 candidates added by RoBERTa. Ranker~E retains the original top-100 coverage and adds three ELECTRA features (26 in total). We divide each ranker's scores by their standard deviation, average the two sets of scores and scale the result $m$ to unit standard deviation.
 
 \section{Evidence from labeled reviews and from the query set}
 \label{sec:final}
 
 \subsection{Neighbor-review evidence}
 
-For each candidate we retrieve the 3, 8 and 24 most similar labeled products by title and feature text. Products are assigned to five groups by a hash of the product ID, and a candidate's neighbors come only from the other four groups, which also excludes the candidate itself. At each neighborhood size we compare the query with neighboring reviews using TF-IDF similarity, three date-agreement statistics, a rating gap and a text--date interaction. The 18 features provide evidence even for candidates without labeled reviews. The neighbor pool is \textsc{train16} for DEV and all 20,000 labeled products for test. We fit the review TF-IDF vocabulary and IDF on labeled reviews.
+Some candidates lack labeled reviews. We retrieve similar products using title and feature text, taking neighbors from \textsc{train16} on DEV and all 20,000 labeled products on test. We hash product IDs into five groups and exclude the candidate's group to avoid self-matches.
 
-We combine the mixed ranker score $m$ and the 18 features in a conditional logit, $P(p\mid q)\propto\exp(w^\top x_{q,p})$, normalized over candidates with an L2 penalty of 0.1 on the weights. We cross-fit on DEV, rescale each fit to give $m$ coefficient one, then divide the scores by their global standard deviation to obtain $s$.
+For each of three neighborhood sizes (3, 8 and 24), we compute TF-IDF similarity, three date-agreement statistics, a rating gap and a text--date interaction. We fit TF-IDF on labeled reviews.
+
+A conditional logit combines $m$ with these 18 features. Given feature vector $x_{q,p}$, it assigns $P(p\mid q)\propto\exp(\theta^\top x_{q,p})$ over the candidates for $q$. We fit the weights with an L2 penalty of 0.1 using cross-fitting on DEV. We rescale each fit so that the coefficient of $m$ is one and divide the resulting scores by their global standard deviation to obtain $s$.
 
 \subsection{Hub correction over the query set}
 
-We use a one-sided correction inspired by cross-domain similarity local scaling (CSLS)~\cite{conneau2018csls}. For product $p$, let $r_{20}(q,p)$ be the mean of its 20 highest \emph{pre-neighbor} scores $m$ among other queries that retrieved it. We pad missing entries with the global median of $m$. A separate competition term uses \emph{post-neighbor} scores $s$. Write $\pi(q,p)$ for the softmax of $\beta s$ over the query's candidates and $o=\pi/\max(1-\pi,1/16)$ for its odds, capped at 16 and set to zero for absent candidates. The corrected score is
+We apply two penalties. The first follows the product side of cross-domain similarity local scaling (CSLS)~\cite{conneau2018csls}. Let $r_{20}(q,p)$ be the mean of the 20 highest scores $m$ for product $p$ among other queries that retrieved it, padding missing entries with the global median of $m$.
+
+The second penalty uses scores $s$ after adding neighbor evidence. Let $\pi(q,p)$ be the softmax of $\beta s$ over the candidates for query $q$. Define $o=\pi/\max(1-\pi,1/16)$ and set $o=0$ for absent candidates. The corrected score is
 \[
  S(q,p)=s(q,p)-\lambda\,r_{20}(q,p)-\frac{w}{\beta}\log\!\left(1+\sum_{q'\ne q}o(q',p)\right).
 \]
-We set $\lambda=0.2$, $\beta=1.5$ and $w=2.5$ on DEV. The last term lowers a product that other queries already claim with high probability. The correction uses no test labels. It is transductive because changing the batch of test queries can change the ranking for a given query.
+We use $\lambda=0.2$, $\beta=1.5$ and $w=2.5$. The first penalty discounts products that score highly across queries. The second grows when other queries assign the product high probability. This step uses no test labels, but the ranking depends on which other queries are in the batch.
 
+\clearpage
 \subsection{Refilling top-ten slots using a product's own reviews}
 
-A candidate is eligible if its product has a labeled review bundle, which we call its document. In the top ten under $S$, we freeze the positions of all ineligible products. If $h$ slots remain, we fill them in order with the $h$ highest-scoring eligible products from \emph{all 200 candidates} under a new score. Thus an eligible product at rank 11 can enter the top ten, but the number of eligible products in it stays fixed.
+We call a product's own labeled review bundle its document. We keep every top-ten product without a document in its current position under $S$. If $h$ positions remain, we fill them with the $h$ best products with documents from the entire pool of 200, using the score below. For example, a product in 11th place can enter the top ten only by replacing another product with a document.
 
-A conditional logit with an L2 penalty of 0.01 combines $S$ with 16 measures of agreement. Three TF-IDF similarities compare whole bundles and pairs of reviews. We also compare mean ratings, verified-purchase shares and mean log-transformed helpful votes. Ten measures capture timing. Three summarize nearest-date gaps and four compare the first, last and median dates and the two date ranges. Three use the function $1/(1+(\Delta/t)^2)$ of the gap $\Delta$ in days, at scales of 30, 180 and 365 days. Each measure enters as a z-score and a negative log rank among 20,000 documents.
+The new score combines $S$ with 16 measures of agreement in a conditional logit (L2 penalty 0.01). We compute three TF-IDF similarities across bundles and individual reviews. We also compare mean ratings, verified-purchase shares and mean log-transformed helpful votes.
 
-Each DEV answer lacks a \textsc{train16} document. An answer in the top ten therefore stays in place, and one outside the top ten cannot enter. To simulate a match, we use the first three reviews of each DEV query against documents formed from the last two reviews of each labeled bundle. We cross-fit over five folds, fitting only on queries whose answer is in the pool and evaluating all 4,000. Upstream scores still use all five reviews, limiting the simulation to comparisons of slot rules. For test, we fit once on all usable simulated queries and compare five query reviews with five document reviews. The earlier fixed rule used weights of 0.1 for text, 0.75 for date agreement and 0.1 for rating.
+Ten measures capture timing. Three summarize the gaps between each query review and its nearest document date. Four compare first dates, last dates, median dates and the separation between date ranges. The other three use $1/(1+(\Delta/t)^2)$ for a gap of $\Delta$ days at scales $t$ of 30, 180 and 365 days. Each of the 16 measures enters as a z-score and a negative log rank among 20,000 documents.
+
+No DEV answer has a document in \textsc{train16}. Its top-ten membership therefore cannot change. To compare rules, we form a query from the first three reviews of each DEV bundle and documents from the last two reviews of each labeled bundle. We fit on queries whose answer is in the pool and evaluate all 4,000 by five-fold cross-fitting. Earlier stages still see all five reviews, so this simulation cannot estimate performance on independent bundles.
+
+For test, we refit on all usable simulated queries and compare five reviews with five labeled reviews. The earlier submission used fixed weights of 0.1 for text, 0.75 for the average of two date signals and 0.1 for rating.
 
 \subsection{How the settings were chosen}
 
-Earlier comparisons accepted a change only when the lower end of its paired interval was positive. That rule is conservative, so for the final search over 2,972 settings of the stages preceding slot refilling we relaxed it and ranked settings by the upper end of the interval. This criterion can favor lucky settings, so we checked the choice in two ways. Compared with ranker~C using fixed CSLS ($k=10$, $\lambda=0.35$, 3,240 hits), the selected setting recovered 138 hits and lost 45, a net change of $+93$~\ci{+66}{+120}, so its lower end is also positive. Repeating the selection with one fold excluded and scoring that fold gave $+80$ in total. Both checks reuse the same DEV split and do not provide independent validation.
+In earlier experiments we generally required the lower bound of the paired interval to exceed zero. To explore changes that this rule might miss, we ranked 2,972 settings before slot refilling by the upper bound. This can favor noisy estimates. The setting with the highest upper bound also had the most DEV hits. Against ranker~C with fixed CSLS ($k=10$, $\lambda=0.35$), it recovered 138 hits and lost 45, a net gain of 93~\ci{+66}{+120}. When we repeated selection with one fold held out at a time, the gains on those folds summed to 80. Both estimates reuse DEV. The positive lower bound for the selected setting does not account for the search.
 
-\section{Training strategies}
+\section{Training choices}
 
-\textbf{Hard negatives and regularization.} BM25F supplies hard negatives for both types of encoder. We use weight decay in neural training, dropout in the cross-encoders, layer-wise learning-rate decay for RoBERTa-base, early stopping for the rankers and L2 penalties in both conditional logits.
+\textbf{Regularization.} We use weight decay and dropout during cross-encoder training. For RoBERTa-base we reduce the learning rate in lower layers to limit changes to pretrained representations. The L2 penalties constrain the weights of correlated review features.
 
-\textbf{Augmentation.} We tried five cross-encoder variants. Three used a three-review view in epoch two, masked distinctive title words in half the queries, or dropped the title from half the products. Two used masked-language-model predictions to replace or precede 15\% of review words. Each lost 0.18--1.03 percentage points against the 150-candidate stack (2,824 hits). Even changing only the training seed flipped 255 outcomes (127 gained, 128 lost).
+\textbf{Augmentation.} We tested shorter review bundles, masking distinctive title words, dropping the product title, and replacing or inserting review words using a masked language model. All five variants lost 0.18--1.03 percentage points on DEV relative to the 150-candidate baseline. We kept the original inputs.
 
-\textbf{Self-training.} Among the 400 DEV queries with the highest cross-encoder confidence, 378 top predictions were correct (94.5\%). Using even this subset as pseudo-labels would introduce 22 errors. We did not train on pseudo-labels.
 
-\textbf{Ensembling.} Averaging C and E reduces hits from 3,216 to 3,200 before post-processing. In the full pipeline, removing E costs 13 hits, but the interval includes zero (Table~\ref{tab:ablation}). The apparent value of ensembling thus depends on where we measure it.
 
+\textbf{Ensembling.} Compared with C alone, averaging C and E reduced hits from 3,216 to 3,200 before post-processing. Removing E from the full system cost 13 hits, but the interval includes zero (Table~\ref{tab:ablation}).
+
+\clearpage
 \section{Results}
 \label{sec:results}
 
 \begin{table}[!htbp]
-\caption{Development milestones and public Recall@10. Each baseline was submitted separately. A dash indicates no public score reported here. Adjacent rows may differ in evaluation or post-processing.}
+\caption{Recall@10 on DEV and the Kaggle public leaderboard. Each baseline was submitted separately. A dash indicates that no public score is reported here. The middle rows track development and can differ in more than one setting.}
 \label{tab:main}\centering
 \footnotesize
 \begin{tabular}{lrrr}
 \toprule
 Method & DEV hits & DEV R@10 & Public R@10 \\
 \midrule
-\multicolumn{4}{l}{\emph{Required baselines}}\\
+\multicolumn{4}{l}{\emph{Baselines}}\\
 BM25, all 50,000 products & 728 & 18.20\% & 0.19045 \\
 Dense retrieval, fine-tuned RoBERTa-base alone & 2,220 & 55.50\% & 0.57165 \\
-Learning to rank, LambdaMART on BM25F top 200 & 2,383 & 59.58\% & 0.61345 \\
+Learning to rank (LambdaMART on BM25F top 200) & 2,383 & 59.58\% & 0.61345 \\
 \midrule
 \multicolumn{4}{l}{\emph{Development milestones}}\\
 BM25F & 2,056 & 51.40\% & --- \\
 LambdaMART fused with BERT bi-encoder cosine & 2,485 & 62.13\% & --- \\
 BERT-base cross-encoder on top 100 & 2,769 & 69.23\% & --- \\
-Expanded pool with 50 BERT candidates (150) & 2,824 & 70.60\% & --- \\
-BERT-large cross-encoder and CSLS & 2,879 & 71.98\% & --- \\
-Addition of RoBERTa-large cross-encoder & 2,976 & 74.40\% & 0.76664 \\
+BERT-base with 50 more candidates (150) & 2,824 & 70.60\% & --- \\
+
+Stack with BERT-large, RoBERTa-large and CSLS & 2,976 & 74.40\% & 0.76664 \\
 RoBERTa bi-encoder candidates and features (200) & 3,024 & 75.60\% & 0.78275 \\
 DeBERTa-v3-large first window on top 100 & 3,189 & 79.73\% & --- \\
 Second review window on top 30 & 3,209 & 80.23\% & --- \\
@@ -191,9 +202,9 @@ Full pipeline with fixed slot weights & 3,333 & 83.33\% & 0.87994 \\
 \end{tabular}
 \end{table}
 
-In Table~\ref{tab:main}, dense retrieval exceeds BM25 by 37.30 percentage points on DEV. The first cross-encoder adds 284 hits over the fused ranking. DeBERTa adds 165 with its first window and 20 more with the second. For base23, nested selection of CSLS settings used a reference pool that included unlabeled test scores. Ranker~C with CSLS uses fixed settings on DEV.
+BM25F gains 1,328 DEV hits over BM25 (Table~\ref{tab:main}). The base23 row uses nested CSLS selection with unlabeled test scores in the reference pool. To isolate DeBERTa coverage, we also compared both rankers with fixed CSLS and only DEV queries. Hits rose from 3,217 to 3,240, a gain of 23~\ci{+2}{+44}.
 
-The last two submissions share the same upstream pipeline. Changing the slot evidence and weights raises public Recall@10 by 1.138 percentage points, while ordinary DEV is insensitive to the change by construction.
+The last two submissions differ only in the slot rule. Public Recall@10 rises by 1.138 percentage points. Ordinary DEV cannot measure this change because no answer has a labeled document in \textsc{train16}.
 
 \begin{table}[!htbp]
 \caption{Slot refilling on 4,000 simulated queries. A uses three query reviews and two document reviews. B reverses the split sizes without refitting. Changes compare five-fold predictions in A with the fixed rule. Both simulations reuse the same upstream scores.}
@@ -215,17 +226,18 @@ Text, dates and rating (14) & 3,569 & 3,573 & $+9$ \ci{-10}{+28} \\
 \end{tabular}
 \end{table}
 
-\textbf{Slot evidence (Table~\ref{tab:slot}).} Refitting the fixed rule's inputs costs one hit in A. Adding helpful votes to the 14-measure model gains 55 hits, versus 11 for verified-purchase share. Together they recover 105 hits and lose 26 against the fixed rule. In B, the full model ties the variant without verification.
+\textbf{Slot evidence (Table~\ref{tab:slot}).} Fitting weights on the original inputs costs one hit in A. Adding helpful votes to the 14-measure model gains 55 hits, versus 11 for verification. The full model gains 105 and loses 26 against the fixed rule in A. In B it ties the variant without verification.
 
+\clearpage
 \begin{table}[!htbp]
-\caption{DEV ablation with the final settings fixed. We refit the neighbor model per fold when its inputs change. Changes compare each ablation with the full model. The bottom panel adds stages in sequence.}
+\caption{Ablations on the same 4,000 DEV queries. We keep the selected settings and refit the neighbor model when its inputs change. Gains and losses count queries that change from miss to hit or hit to miss after removal. The bottom panel follows the ranking stages in order.}
 \label{tab:ablation}\centering
 \footnotesize
 \begin{tabular}{lrrr}
 \toprule
 Variant & DEV hits & Difference [95\% interval] & Gained / lost \\
 \midrule
-Submitted settings & 3,333 & & \\
+Full pipeline & 3,333 & & \\
 \quad without neighbor-review evidence & 3,256 & $-77$ \ci{-102}{-53} & 40 / 117 \\
 \quad without CSLS and competition penalty & 3,283 & $-50$ \ci{-70}{-31} & 26 / 76 \\
 \quad without competition penalty & 3,307 & $-26$ \ci{-42}{-11} & 19 / 45 \\
@@ -250,10 +262,10 @@ Rankers C + E, no post-processing & 3,200 & & \\
 \end{tabular}
 \end{table}
 
-\textbf{Ablation (Table~\ref{tab:ablation}).} Removing neighbor evidence costs 77 hits. Removing just the nine date features costs 54 and removing the text similarities costs 16. Both variants retain text--date interactions. The two penalties also interact. Removing them separately costs 12 and 26 hits, while removing them jointly costs 50.
+\textbf{Neighbor evidence (Table~\ref{tab:ablation}).} Removing the full block loses 117 hits and recovers 40. Removing the nine date features alone costs 54 net hits, compared with 16 for the three text similarities. Both variants retain the text--date interactions. Removing both penalties costs 50 hits, more than the sum of the two separate losses (12 and 26).
 
 \begin{table}[!htbp]
-\caption{Selected alternatives. The first row holds the pool size at 250. The next three compare against 3,333 DEV hits. Keyword results use base23.}
+\caption{Alternatives evaluated on DEV. The first comparison uses two pools of 250 candidates. The next three use the full pipeline (3,333 hits) as the reference. Keyword experiments use base23.}
 \label{tab:rejected}\centering
 \footnotesize
 \begin{tabular}{lr}
@@ -270,8 +282,9 @@ GPT-4o mini catalog keywords before CSLS (274 calls) & $+6$ \ci{-6}{+18} \\
 \end{tabular}
 \end{table}
 
-\textbf{Alternatives (Table~\ref{tab:rejected}).} Reciprocal rank fusion increased answers in the extra 50 from 46 to 57, but only one reached the top ten. Keywords failed the earlier lower-bound criterion before CSLS. The final pipeline uses no API output.
+\textbf{Alternatives (Table~\ref{tab:rejected}).} Combining retrieval rankings by reciprocal rank fusion increased the number of answers in the extra 50 candidates from 46 to 57. Only one of those 57 reached the top ten. Catalog keywords improved the score after CSLS, but the interval before CSLS included zero. We kept the earlier rule requiring improvement at both stages. The final prediction pipeline uses no API output.
 
+\clearpage
 \section{Error analysis and case studies}
 \label{sec:cases}
 
@@ -293,29 +306,45 @@ Miss, not among the 200 candidates & 167 & 4.18\% & & \\
 \end{tabular}
 \end{table}
 
-Of the 667 misses in Table~\ref{tab:errors}, 500 are ranking failures. In 217 cases the answer sits just below the cutoff at ranks 11--20. The two smallest-margin groups account for 470 misses (70.5\%) despite containing only 40\% of queries. A small margin identifies difficult queries, although it cannot tell us which alternative is correct.
+Of the 667 misses in Table~\ref{tab:errors}, 500 occur after retrieval. In 217 cases the answer ranks 11--20. The two groups with the smallest margins contain 40\% of the queries and 470 of the 667 misses (70.5\%). The margin helps identify difficult queries but does not tell us which product to promote.
 
-We compare ranker~C with fixed CSLS against the full pipeline. We also refit the model without specific groups of features. Title coverage counts distinct title words found in a query after lowercasing, removing common words and discarding tokens shorter than three characters.
+\begin{table}[!htbp]
+\centering
+\caption{Rank of the correct product as we add each step. In both cases the answer crosses the top-ten cutoff when we add the neighbor features (bold).}
+\label{tab:cases}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Product & C and E average & + neighbors & + CSLS & + competition \\
+\midrule
+Platform bed frame & 48 & \textbf{4} & 2 & 1 \\
+Vacuum sealer & 8 & \textbf{27} & 28 & 27 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\textbf{A platform bed frame moves from rank 21 to 1.} The correct listing is titled ``Metal Bed Platform Frame with Headboard and Footboard\ldots'' and one competitor ``Heavy Duty Twin Bed Frame, Metal Platform Bed Frames No Box Spring Needed\ldots''. The query covers 6 of 21 words in the correct title and 7 of 18 and 7 of 21 in two competing titles. Removing all neighbor evidence drops the correct product to rank 17. Removing just the nine date features leaves it first. The aggregate effect of dates in Table~\ref{tab:ablation} does not explain this individual success.
+For each case in Table~\ref{tab:cases}, we compare the correct title with the three highest-ranked incorrect titles in the final list. We count distinct title words that occur in the five reviews, ignoring case, common words and tokens shorter than three characters.
 
-\textbf{A vacuum sealer falls from rank 6 to 27.} The query covers 6 of 21 words in the correct title, versus 7 of 14, 6 of 18 and 9 of 20 in the leading alternatives. Without neighbor evidence the correct sealer ranks seventh. Removing only the nine date features brings it back to rank 18, still outside the top ten. Here the model loses a hit by borrowing evidence from similar products.
+\textbf{Success.} The query matches six of the 21 words in the correct bed frame title. The three competing listings match seven, seven and eight words. Only one of the six matches for the correct product is absent from all three competing titles, and it occurs in just one review. The answer enters the top ten when we add neighbor evidence. Refitting without that entire block puts it at rank 17. Removing only the nine date features leaves it first, so these date features alone were unnecessary for this hit.
 
-\textbf{A near miss.} A set of citronella candles rises from rank 13 to 11 (12 without neighbor evidence). The leading listings are also candle sets, and the first two titles differ by only one word. A two-place gain leaves Recall@10 unchanged.
+\textbf{Failure.} The vacuum sealer also has six of its 21 title words in the query. Here every matched word occurs in at least one of the competing titles, and one competitor matches nine words. Adding neighbor evidence moves the answer below the cutoff. Without that block the answer finishes seventh. Dropping only the nine date features improves its final rank to 18, still a miss.
 
-\textbf{A retrieval failure.} A stainless-steel serving utensil never enters the 200 candidates. The query covers 5 of 14 title words and the description has only 18 words. This is one of the 167 misses that no reordering of the pool can repair.
 
-\textbf{Limits.} These cases show how ranks change under refitting. They cannot identify a unique cause for each error. Repeated use of DEV limits generalization claims, and both cross-query penalties depend on batch composition. The slot simulation also shares reviews with upstream scoring. A stronger evaluation would hold out separate query and document reviews before computing any retrieval scores.
 
+\textbf{Retrieval failure.} A stainless-steel serving utensil matches five of 14 title words but never enters the candidate pool. No reranking step can recover this or the other 166 missing products.
+
+\textbf{Limits.} The cases show where the rankings changed. They cannot identify a unique cause. The slot simulation reuses reviews already seen by upstream models. A stricter evaluation would separate query and document reviews before retrieval and test the chosen rule on independent bundles.
+
+\clearpage
 \section{Reproducibility and resources}
 
-We used a course AWS L4 instance and Kaggle T4 sessions for neural training. The split and bootstrap use seed 42. The BERT-large cross-encoder uses seed 7. Starting from archived model scores and local feature files, \texttt{scripts/reproduce\_final.sh} rebuilds the final CSV on CPU in about 22 minutes and checks the DEV counts and file hash. The repository lists the artifacts required outside version control. Retraining the encoders may yield different scores.
+The encoders ran on AWS L4 and Kaggle T4 GPUs. The BERT-large cross-encoder used seed 7. The README links to the archived inputs. The script \texttt{scripts/reproduce\_final.sh} rebuilds the final CSV on CPU from saved scores and checks both the DEV counts and the CSV hash. Retraining the encoders may yield different scores.
 
 We made 274 calls to the GPT-4o mini API (limit 1,000), all with catalog text only. The repository folder \texttt{llm\_calls/} holds both system prompts, every request and raw response, and the account's usage page.
 
 \section{Conclusion}
 
-The submitted pipeline reaches 0.89132 public Recall@10, compared with 0.19045 for BM25, and finds 3,333 of 4,000 answers on a product-disjoint split. After retrieval, three components matter most: stacking five cross-encoders with different coverage, borrowing the reviews of similar products, and comparing a query with a candidate's own labeled reviews. The remaining errors are mostly ranking errors. Of the 3,833 retrieved DEV answers, 500 still fall outside the top ten, and the vacuum sealer shows that neighboring reviews can also displace a correct match. A natural next step is to learn when to trust that evidence, tested on a split that is held out before any score is computed.
+The system reached 0.89132 public Recall@10. Among 3,833 DEV queries with the correct product in the candidate pool, 500 still missed the top ten. Adding neighboring reviews recovered 117 hits and lost 40. A useful next test is whether the score margin before adding this evidence can identify queries likely to benefit. We would fix that decision rule before testing it on new queries.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{refs}
